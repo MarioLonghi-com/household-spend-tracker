@@ -46,6 +46,8 @@ history this repository does not have.
 
 ### Fixed
 
+- The self-update tests no longer collide with the proxy GitHub's runners now keep
+  on port 443. Nothing an instance runs has changed.
 - Losing the only device with your passkey now costs one recovery code, not
   two: signing in with it offers to set up an authenticator straight away
   (#464).

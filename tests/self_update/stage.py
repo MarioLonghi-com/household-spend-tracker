@@ -1,6 +1,6 @@
 """Build the releases the end-to-end scenarios update between (design notes 15.5).
 
-    python -m tests.self_update.stage registry --out DIR [--publish 0.0.0.0:443] [--network NET]
+    python -m tests.self_update.stage registry --out DIR [--publish 127.0.0.1:443] [--network NET]
     python -m tests.self_update.stage build --out DIR --base <commit> [--only A,B]
 
 Runs on the **build host**: a machine with the `docker` CLI and git -- the
@@ -480,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="what", required=True)
     r = sub.add_parser("registry")
     r.add_argument("--out", type=Path, required=True)
-    r.add_argument("--publish", default="", help="where to publish the TLS registry, e.g. 0.0.0.0:443")
+    r.add_argument("--publish", default="", help="where to publish the TLS registry, e.g. 127.0.0.1:443")
     r.add_argument("--network", default=None)
     b = sub.add_parser("build")
     b.add_argument("--out", type=Path, required=True)
