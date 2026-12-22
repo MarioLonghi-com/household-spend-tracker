@@ -90,6 +90,8 @@ history this repository does not have.
   server error.
 - The housekeeping that deletes receipt pictures nothing points at no longer
   reads the pictures into memory to do it.
+- Importing a file with more than about sixteen thousand different amounts no
+  longer fails while looking for transfers.
 
 ### Security
 

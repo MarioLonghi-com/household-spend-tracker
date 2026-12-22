@@ -730,8 +730,18 @@ def find(
     wanted = {abs(t.amount) for t in among}
     if not wanted:
         return Findings()
-    query = query.where(or_(Transaction.amount.in_(wanted), Transaction.amount.in_([-a for a in wanted])))
-    pool = [t for t in session.execute(query).scalars() if _is_candidate(t)]
+    # Both signs of every figure, in chunks: SQLite refuses more than 32,766
+    # bound variables (#231), and each different amount costs two. A row has
+    # one amount, so no row is in two chunks.
+    amounts = sorted(wanted | {-a for a in wanted})
+    pool = [
+        t
+        for start in range(0, len(amounts), 500)
+        for t in session.execute(
+            query.where(Transaction.amount.in_(amounts[start : start + 500]))
+        ).scalars()
+        if _is_candidate(t)
+    ]
     focus = {t.id for t in among}
     # The rows asked about may not be in the database at all -- a preview
     # asks with stand-ins for lines it has not written. Those that are, and

@@ -8,6 +8,7 @@ with every number made up.
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, timedelta
 
 import pytest
@@ -438,3 +439,32 @@ def test_unlinking_resolves_the_bank_payee_through_the_households_rules(
     }
     assert fold("PAGO MOVIL EN MERCADONA") not in folded
     assert fold("BIZUM DE ANA LOPEZ") not in folded
+
+
+def test_an_import_of_more_amounts_than_one_statement_can_bind_still_finds_its_pairs(
+    session, owner, household, ledger
+):
+    """SQLite takes a limited number of bound variables (#231), and every
+    different amount cost two in one statement: a long first import of nothing
+    but new amounts ended in an error. The limit is lowered here so that a few
+    hundred rows stand for sixteen thousand."""
+    out_a = _row(session, owner, household, ledger["current"], -7_001, "TRF TO 33334444")
+    in_a = _row(session, owner, household, ledger["saver"], 7_001, "TRF FROM 11112222")
+    out_b = _row(session, owner, household, ledger["current"], -90_002, "TRF TO 33334444")
+    in_b = _row(session, owner, household, ledger["saver"], 90_002, "TRF FROM 11112222")
+    others = [
+        Transaction(
+            id=f"line:{n}", household_id=household.id, account_id=ledger["current"].id,
+            date=DAY, amount=-(10_000 + n), import_payee_original=f"SHOP {n}",
+        )
+        for n in range(700)
+    ]
+    connection = session.connection().connection.driver_connection
+    before = connection.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 1_000)
+    try:
+        with session.no_autoflush:
+            found = transfers.find(session, household.id, among=[in_a, in_b, *others])
+    finally:
+        connection.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, before)
+    pairs = {(p.out_leg.id, p.in_leg.id) for p in found.strong}
+    assert pairs == {(out_a.id, in_a.id), (out_b.id, in_b.id)}
