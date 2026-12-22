@@ -18,6 +18,7 @@ file says it.
 from __future__ import annotations
 
 import copy
+import json
 import pathlib
 import re
 import shlex
@@ -144,6 +145,22 @@ def dockerfile_problems(text: str) -> list[str]:
 
 def test_the_dockerfile_builds_the_updater_as_the_design_says():
     assert dockerfile_problems(DOCKERFILE.read_text()) == []
+
+
+def test_the_client_is_built_with_the_node_major_ci_tests():
+    """One major in the image, `.nvmrc` and both workflows, that the client's
+    `engines` names, and that Dependabot does not move on its own."""
+    major = (ROOT / ".nvmrc").read_text().strip().removeprefix("v").split(".")[0]
+    pinned = re.findall(r"^FROM node:([0-9]+)-alpine@sha256:[0-9a-f]{64} AS client$", DOCKERFILE.read_text(), re.M)
+    assert pinned == [major]
+    for name in ("tests.yml", "release.yml"):
+        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+        assert workflow["env"]["NODE_VERSION"] == major, name
+    engines = json.loads((ROOT / "client" / "package.json").read_text())["engines"]["node"]
+    assert major in re.findall(r"\^([0-9]+)\.", engines)
+    updates_ = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())["updates"]
+    (docker,) = [u for u in updates_ if u["package-ecosystem"] == "docker" and u["directory"] == "/"]
+    assert {"dependency-name": "node", "update-types": ["version-update:semver-major"]} in docker["ignore"]
 
 
 def test_the_label_names_are_the_ones_the_updater_reads():

@@ -42,6 +42,8 @@ history this repository does not have.
   read, now says so in a sentence.
 - The updater refuses a malformed request, and passes over a file of the wrong
   type in its shared volume, instead of stopping on it.
+- The Docker image's web client is built with Node 22, the supported release
+  the tests run on, instead of Node 25, which no longer gets fixes.
 - The Mac App Store upload step reads Apple's answer again. Xcode 26.3's
   altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
