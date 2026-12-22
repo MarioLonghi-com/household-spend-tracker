@@ -60,6 +60,8 @@ history this repository does not have.
 
 ### Changed
 
+- Ticking a row in the register, or typing in its search box, no longer draws
+  every row on the page again, so a long page answers at once.
 - The app opens faster: the first visit downloads about a third less code. Each
   screen other than Transactions is fetched when you first open it. If one
   cannot be fetched, because the app was updated while the page was open or
