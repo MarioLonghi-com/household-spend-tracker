@@ -133,7 +133,7 @@ def test_on_an_engine_the_copy_differs_only_in_the_image_and_auto_migrate(name):
     fake.images[NEW] = {"Id": "sha256:" + "c" * 64, "RepoDigests": [NEW], "Config": new_cfg}
     project = project_of(prev)
     with Running(fake) as running:
-        client = EngineClient(running.socket_path, Scope(project=project))
+        client = EngineClient(running.socket_path, Scope(project=project, sidecar_id=sidecar_id(name)))
         client.negotiate()
         body = shapes.copy_app(prev, NEW, image_config=old_cfg, sidecar_id=sidecar_id(name))
         if refused:

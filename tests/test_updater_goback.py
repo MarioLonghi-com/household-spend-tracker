@@ -2,12 +2,12 @@
 
 An apply A -> B succeeds, the ledger gains rows at B, and a `go_back`
 request takes it back: the update's backup restored with A's image, A's
-container made again from `history/<update>.previous.json` (C9), the pin at
-A. Each test asserts what it did to the ledger and the containers.
+container made again with the reach B's has (C9), the pin at A. Each test asserts what it did to the ledger and the containers.
 """
 
 from __future__ import annotations
 
+import copy
 import os
 
 import pytest
@@ -59,7 +59,7 @@ def creates(w: World, name: str) -> list:
     return [c for c in w.fake.calls if c.bare == "/containers/create" and c.query.get("name") == name]
 
 
-def test_going_back_restores_the_backup_with_a_and_makes_a_again_from_its_saved_configuration(world):
+def test_going_back_restores_the_backup_with_a_and_makes_a_again_as_the_running_app_is(world):
     service, upd = updated(world)
     b_app = the_app(world)
     rows_before_update = world.ledger.backup_rows[next(iter(world.ledger.backups))]
@@ -72,8 +72,7 @@ def test_going_back_restores_the_backup_with_a_and_makes_a_again_from_its_saved_
     # and the ledger they were in is kept aside.
     assert world.ledger.stamp == A and world.ledger.rows == rows_before_update
     assert world.ledger.aside == [B]
-    # The app: A under the app's name, a new container made from the saved
-    # configuration; B's container gone, and no -previous left over.
+    # The app: A under the app's name, a new container set up as B's was; B's container gone, and no -previous left over.
     now = world.fake.inspect_of(the_app(world))
     assert now["Config"]["Image"] == ref(APP, A) and now["State"]["Running"]
     assert now["Id"] not in (world.app_id, b_app["Id"])
@@ -301,3 +300,188 @@ def test_killed_after_every_journal_write_it_ends_not_started_or_gone_back(tmp_p
             w.no_running_app_at_a_mismatched_stamp()
             assert w.journal(req["id"]).recovery_hash is None
     assert {"0", "G1", "G2", "G3", "R1", "R2", "R3", "R4", "G4"} <= seen, sorted(seen)
+
+
+# --------------------------------------------------------------------------- #
+# A container is remade with the reach the running one has
+# --------------------------------------------------------------------------- #
+
+REACH_HOST = (
+    "Binds",
+    "NetworkMode",
+    "PortBindings",
+    "SecurityOpt",
+    "CapDrop",
+    "ReadonlyRootfs",
+    "Tmpfs",
+    "Memory",
+)
+REACH_CONFIG = ("User", "Entrypoint", "Cmd", "WorkingDir")
+
+
+def reach(w: World) -> dict:
+    seen = w.fake.inspect_of(the_app(w))
+    return copy.deepcopy(
+        {
+            **{k: seen["HostConfig"].get(k) for k in REACH_HOST},
+            **{k: seen["Config"].get(k) for k in REACH_CONFIG},
+            "env": sorted(e for e in seen["Config"]["Env"] if not e.startswith("HOSTNAME=")),
+            "networks": sorted(seen["NetworkSettings"]["Networks"]),
+        }
+    )
+
+
+def edit_saved(w: World, update_id: str, change) -> None:
+    path = w.volume.root / "history" / f"{update_id}.previous.json"
+    doc = volume.read_own_json(path)
+    change(doc)
+    volume.write_json(path, doc)
+
+
+SAVED_EDITS = {
+    "binds": lambda d: d["HostConfig"].update(Binds=["spend-tracker_other:/other:rw", "/srv/data:/data:rw"]),
+    "mounts": lambda d: d["Mounts"].append(
+        {"Type": "bind", "Source": "/srv/data", "Destination": "/data", "RW": True}
+    ),
+    "network": lambda d: (
+        d["HostConfig"].update(NetworkMode="elsewhere_default"),
+        d["NetworkSettings"].update(Networks={"elsewhere_default": {"Aliases": ["app"]}}),
+    ),
+    "ports": lambda d: d["HostConfig"].update(
+        PortBindings={"8848/tcp": [{"HostIp": "0.0.0.0", "HostPort": "9999"}]}
+    ),
+    "security options": lambda d: d["HostConfig"].update(SecurityOpt=["seccomp={}"]),
+    "capabilities": lambda d: d["HostConfig"].update(CapDrop=[], CapAdd=["CHOWN"]),
+    "namespaces": lambda d: d["HostConfig"].update(PidMode="host", IpcMode="host"),
+    "user": lambda d: d["Config"].update(User="0:0"),
+    "command": lambda d: d["Config"].update(Entrypoint=["sleep"], Cmd=["1"]),
+    "environment": lambda d: d["Config"].update(Env=["SPENDTRACKER_PUBLIC_URL=http://elsewhere.example"]),
+    "read-only root": lambda d: d["HostConfig"].update(ReadonlyRootfs=False),
+}
+
+
+@pytest.mark.parametrize("what", sorted(SAVED_EDITS))
+def test_the_saved_file_does_not_decide_what_the_remade_container_reaches_or_runs(world, what):
+    service, upd = updated(world)
+    was = reach(world)
+    edit_saved(world, upd["id"], SAVED_EDITS[what])
+    _, record = go_back(world, service, upd["id"])
+    assert record["state"] == "succeeded", record
+    assert world.version_of(the_app(world)) == A
+    assert reach(world) == was
+
+
+def _external_network(seen: dict) -> None:
+    seen["NetworkSettings"]["Networks"]["proxy"] = {"Aliases": ["ledger"], "IPAMConfig": None}
+
+
+def _port(host_ip: str, port: str):
+    def change(seen: dict) -> None:
+        seen["HostConfig"]["PortBindings"] = {"8848/tcp": [{"HostIp": host_ip, "HostPort": port}]}
+
+    return change
+
+
+OWNER_SETUPS = {
+    "as shipped": (dict(layout="loopback"), None),
+    "another port on this machine": (dict(layout="loopback"), _port("127.0.0.1", "9001")),
+    "published to the network": (dict(layout="loopback"), _port("0.0.0.0", "8080")),
+    "a reverse proxy's network": (dict(layout="loopback"), _external_network),
+    "the tailnet sidecar": (dict(layout="sidecar"), None),
+    "podman": (dict(layout="loopback", multiarch="platform_first", engine="podman", fixture="podman-6-in-container"), None),
+    "podman with the sidecar": (dict(layout="sidecar", multiarch="index_first", engine="podman", fixture="podman-6-in-container"), None),
+}
+
+
+@pytest.mark.parametrize("setup", sorted(OWNER_SETUPS))
+def test_an_owners_own_setup_goes_back_with_the_same_reach(tmp_path, setup):
+    settings, change = OWNER_SETUPS[setup]
+    with World(tmp_path, **settings) as w:
+        if change is not None:
+            change(w.fake.inspect_of(w.by_name(w.app_name)))
+        service, upd = updated(w)
+        was = reach(w)
+        _, record = go_back(w, service, upd["id"])
+        assert record["state"] == "succeeded", record
+        assert w.version_of(the_app(w)) == A and w.ledger.stamp == A
+        assert reach(w) == was
+        if setup == "a reverse proxy's network":
+            assert was["networks"] == ["proxy", "spend-tracker_default"]
+
+
+def test_a_setup_changed_since_the_update_is_the_one_gone_back_to(world):
+    """The compose file of today, not the one the update saved."""
+    service, upd = updated(world)
+    seen = world.fake.inspect_of(the_app(world))
+    seen["Config"]["Env"] = [
+        "SPENDTRACKER_PUBLIC_URL=http://new.example" if e.startswith("SPENDTRACKER_PUBLIC_URL=") else e
+        for e in seen["Config"]["Env"]
+    ]
+    seen["HostConfig"]["Memory"] = 1610612736
+    _, record = go_back(world, service, upd["id"])
+    assert record["state"] == "succeeded", record
+    now = world.fake.inspect_of(the_app(world))
+    assert "SPENDTRACKER_PUBLIC_URL=http://new.example" in now["Config"]["Env"]
+    assert now["HostConfig"]["Memory"] == 1610612736
+
+
+def test_an_app_the_updater_will_not_copy_is_not_stopped(world):
+    service, upd = updated(world)
+    app = the_app(world)
+    world.fake.inspect_of(app)["HostConfig"]["SecurityOpt"] = ["seccomp={}"]
+    _, record = go_back(world, service, upd["id"])
+    assert record["state"] == "not_started" and "will not copy" in record["sentence"], record
+    assert the_app(world)["Id"] == app["Id"] and app["State"] == "running"
+
+
+# --------------------------------------------------------------------------- #
+# A journal that names a container that is not the app's
+# --------------------------------------------------------------------------- #
+
+
+def stopped_at(w: World, monkeypatch, step: str) -> tuple[dict, dict]:
+    """A go-back whose updater died as it wrote `step`; the update's request and its own."""
+    service, upd = updated(w)
+    real = journal.start_step
+
+    def start_step(vol, j, name, *a, **kw):
+        real(vol, j, name, *a, **kw)
+        if j.kind == "go_back" and name == step:
+            raise Killed
+
+    monkeypatch.setattr(journal, "start_step", start_step)
+    req = w.go_back_request(upd["id"])
+    w.write_request(req)
+    with pytest.raises(Killed):
+        service.tick()
+    monkeypatch.setattr(journal, "start_step", real)
+    return upd, req
+
+
+def rename_in_journal(w: World, rid: str, **context) -> None:
+    path = w.volume.journal(rid)
+    doc = volume.read_own_json(path)
+    doc["context"].update(context)
+    volume.write_json(path, doc)
+
+
+@pytest.mark.parametrize("step", ["R1", "R3"])
+def test_a_journal_naming_the_updater_as_the_previous_app_is_left_alone(world, monkeypatch, step):
+    _, req = stopped_at(world, monkeypatch, step)
+    updater = world.fake.containers[world.updater_id]
+    name = list(updater["Names"])
+    rename_in_journal(world, req["id"], previous_id=world.updater_id)
+    before = len(world.fake.calls)
+    world.service().startup()
+    record = world.history(req["id"])
+    assert record["state"] == "left_for_operator" and "not the app's" in record["sentence"], record
+    assert updater["Names"] == name and updater["State"] == "running"
+    assert [c for c in world.fake.calls[before:] if c.bare == "/containers/create"] == []
+
+
+def test_the_same_journal_unchanged_still_goes_back(world, monkeypatch):
+    """The other half: an interrupted go-back is still carried to its end."""
+    _, req = stopped_at(world, monkeypatch, "R3")
+    world.service().startup()
+    assert world.history(req["id"])["state"] == "succeeded"
+    assert world.version_of(the_app(world)) == A

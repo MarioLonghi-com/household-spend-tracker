@@ -39,6 +39,16 @@ history this repository does not have.
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
   builds Apple had accepted at once, and went red.
 
+### Security
+
+- Going back to the previous version, and finishing an update that was
+  interrupted, now set the app up exactly as the app you are running is: the
+  same ports, networks, volumes, user and settings, read from the container
+  engine itself. If you changed the compose file since the update, going back
+  keeps your change. The updater also holds the app's containers to a tighter
+  list of what they may ask for, and leaves an interrupted update's record
+  alone, saying so, when it names a container that is not the app's.
+
 ## 0.17.1 — 2026-11-13
 
 **Reversible: none** — no migration in this release. To go back to

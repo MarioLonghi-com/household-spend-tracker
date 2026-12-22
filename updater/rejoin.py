@@ -48,7 +48,7 @@ from __future__ import annotations
 import contextlib
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from updater import contract, shapes, survey, volume
 from updater import detect as det
@@ -235,7 +235,8 @@ class Rejoin:
             return "limited"
         self.attempts.append(now)
         client = self.kit.client
-        client.scope = replace(client.scope, sidecar=found.sidecar.name)
+        survey.adopt_sidecar(client, found.sidecar)
+        survey.adopt_networks(client, found.app)
         app_id = str(found.app.get("Id"))
         try:
             if found.how == "restart":
