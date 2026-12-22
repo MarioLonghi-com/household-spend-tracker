@@ -34,6 +34,13 @@ history this repository does not have.
 
 ### Security
 
+- Dependencies with published advisories move to their fixed versions.
+  In what an instance runs: dnspython 2.9.2, in the updater. In the build and
+  test tools only: vite 8.3.7, tar, minimatch, glob, cross-spawn, semver,
+  parse5 and filelock. Two advisories stay open because nothing here can reach
+  them: Pillow's `ImageMath` division has no fixed release and the app never
+  calls it, and plist's binary parser is used only on the desktop build's own
+  files.
 - Links an owner has sent -- invitations and account resets -- stop working
   when that owner is demoted or disabled.
 - The last owner who can still sign in can no longer step down. A disabled
@@ -43,6 +50,13 @@ history this repository does not have.
   holds the link it carried.
 - Asking for passkey sign-ins over and over no longer stops other people from
   signing in with one.
+- Going back to the previous version, and finishing an update that was
+  interrupted, now set the app up exactly as the app you are running is: the
+  same ports, networks, volumes, user and settings, read from the container
+  engine itself. If you changed the compose file since the update, going back
+  keeps your change. The updater also holds the app's containers to a tighter
+  list of what they may ask for, and leaves an interrupted update's record
+  alone, saying so, when it names a container that is not the app's.
 
 ### Fixed
 
@@ -55,9 +69,6 @@ history this repository does not have.
   they are recorded once a minute.
 - A number or a date out of range in a list or match request is refused, or
   stops at the end of the calendar, instead of failing with an error 500.
-
-### Fixed
-
 - A backup that fails halfway, on a full disk for instance, is no longer
   listed under *Backups* as if it were a good one.
 - `make snapshot` no longer leaves a half-made copy behind when it stops
@@ -126,16 +137,6 @@ history this repository does not have.
   search over a large ledger answers sooner. The figures are the same.
 - History, and a file of exchange rates entered by hand, no longer ask the
   database once for every entry or line.
-
-### Security
-
-- Going back to the previous version, and finishing an update that was
-  interrupted, now set the app up exactly as the app you are running is: the
-  same ports, networks, volumes, user and settings, read from the container
-  engine itself. If you changed the compose file since the update, going back
-  keeps your change. The updater also holds the app's containers to a tighter
-  list of what they may ask for, and leaves an interrupted update's record
-  alone, saying so, when it names a container that is not the app's.
 
 ## 0.17.1 — 2026-11-13
 
