@@ -3944,6 +3944,12 @@ export function TransactionPanel({
   //: A field left while a save was in flight (#445). Nothing re-ran the save
   //: when the first one settled, so the second edit was never sent.
   const again = useRef(false);
+  //: Asked to close, and waiting for what is unsaved to be answered. The panel
+  //: used to go at once, and a save the server then refused went with it: no
+  //: message, and the edit gone.
+  const [leaving, setLeaving] = useState(false);
+  //: Whether to discard, asked when closing would lose something.
+  const [asking, setAsking] = useState(false);
 
   /**
    * Save on the way out of a field.
@@ -3961,47 +3967,70 @@ export function TransactionPanel({
    * The split panel is deliberately not like this. A half-entered split does
    * not add up, and saving one on the way past is the one thing the service
    * refuses outright.
+   *
+   * Says whether a save went, or waits for the one in flight.
    */
-  function autoSave(closing = false, next: PanelFields = fields) {
+  function autoSave(next: PanelFields = fields): boolean {
     // `next` is for a change made in this same event, which the render's
     // fields do not hold yet: a category picked (#462).
     const body = panelChanges(row, next, currency, isTransfer);
-    if (Object.keys(body).length === 0 || theirs !== null) return;
+    if (Object.keys(body).length === 0 || theirs !== null) return false;
     // A locked row takes one edit: setting it back to cleared, alone, which is
     // how it is unlocked.
     if (locked && !(Object.keys(body).length === 1 && body.cleared && body.cleared !== "reconciled")) {
-      return;
+      return false;
     }
-    // Closing, there is no later to wait for: this goes beside the one in
-    // flight. Both carry that one's fields with the same values.
-    if (save.isPending && !closing) {
+    if (save.isPending) {
       again.current = true;
-      return;
+      return true;
     }
     save.mutate({ body, sent: next });
+    return true;
   }
 
-  // The save in flight has settled: send what was left while it was out,
-  // measured against its answer. Not after a failure -- the error is on
-  // screen, the edit is still in its field, and leaving one saves it.
+  // A save has settled: send what was left while it was out, measured against
+  // its answer. Not after a failure -- the error is on screen, the edit is
+  // still in its field, and leaving one saves it. Somebody closing the panel
+  // is let go once nothing is left unsaved, and asked if something is.
   useEffect(() => {
-    if (save.isPending || !again.current) return;
+    if (save.isPending || save.isIdle) return;
+    const more = again.current || leaving;
     again.current = false;
-    if (save.isSuccess) autoSave();
-    // Runs when a save settles, with this render's fields and row.
+    if (save.isSuccess && more && autoSave()) return;
+    if (!leaving) return;
+    if (save.isSuccess && !dirty) {
+      onClose();
+      return;
+    }
+    setLeaving(false);
+    setAsking(true);
+    // Runs when a save settles, with this render's fields and row. The time it
+    // was sent tells two saves apart that settle between two renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [save.isPending]);
+  }, [save.status, save.submittedAt]);
 
   /**
-   * Escape, the cross and Done. Each sends what is still unsaved before the
-   * panel goes, as leaving a field would -- including an edit made while a
-   * save was in flight, which used to be dropped with the panel (#445).
+   * Escape, the cross, the backdrop and Done. Each sends what is still unsaved,
+   * as leaving a field would -- including an edit made while a save was in
+   * flight (#445) -- and the panel goes when that is saved. What cannot be
+   * saved is asked about instead of dropped: a save refused, an edit held back
+   * because the row changed somewhere else, or one typed into a locked row. So
+   * is a second try at closing while a save hangs.
    */
   function finish() {
-    autoSave(true);
-    onClose();
+    // Leaving with a clean form and a save in flight only waits for it.
+    if (!dirty && !save.isPending) {
+      onClose();
+      return;
+    }
+    if (leaving || (dirty && !autoSave())) setAsking(true);
+    else setLeaving(true);
   }
 
+  function stay() {
+    setAsking(false);
+    setLeaving(false);
+  }
 
   if (splitting) {
     return (
@@ -4105,7 +4134,7 @@ export function TransactionPanel({
             value={categoryId}
             onPick={(id) => {
               setCategoryId(id);
-              autoSave(false, { ...fields, categoryId: id });
+              autoSave({ ...fields, categoryId: id });
             }}
           />
         )}
@@ -4205,7 +4234,7 @@ export function TransactionPanel({
             closes. */}
         <button
           className="primary"
-          disabled={save.isPending}
+          disabled={leaving}
           onClick={finish}
         >
           <Trans comment="Button on the Register screen: finish and close">
@@ -4258,6 +4287,26 @@ export function TransactionPanel({
             </button>
           </div>
           <Problem error={remove.error} />
+        </Dialog>
+      )}
+      {asking && (
+        <Dialog title={t`Close without saving your changes?`} onClose={stay}>
+          <Problem error={save.error} />
+          <p className="small">
+            <Trans>Your last changes to this transaction have not been saved.</Trans>
+          </p>
+          <div className="dialog-choices">
+            <button className="primary" autoFocus onClick={stay}>
+              <Trans comment="Button on the Register screen">
+                Keep editing
+              </Trans>
+            </button>
+            <button className="danger" onClick={onClose}>
+              <Trans comment="Button on the Register screen: verb, throw away what was not saved">
+                Discard
+              </Trans>
+            </button>
+          </div>
         </Dialog>
       )}
       <hr className="rule" />

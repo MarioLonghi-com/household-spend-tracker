@@ -1272,6 +1272,7 @@ msgid "This update changes your ledger in a way that cannot be undone"
 msgstr "This update changes your ledger in a way that cannot be undone"
 
 #. Button on the Register screen
+#. Button on the Register screen
 #: src/screens/Register.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
@@ -2375,6 +2376,10 @@ msgstr "Anything you change here is recorded, and can be put back from the Histo
 msgid "Undo"
 msgstr "Undo"
 
+#: src/screens/Register.tsx
+msgid "Your last changes to this transaction have not been saved."
+msgstr "Your last changes to this transaction have not been saved."
+
 #. Review mode: the suggestion was saved
 #: src/components/SuggestWording.tsx
 msgid "Saved. It is in the next download of suggestions, on Application management."
@@ -3152,6 +3157,7 @@ msgid "or"
 msgstr "or"
 
 #. Button on the Import screen: verb, throw away what was not saved
+#. Button on the Register screen: verb, throw away what was not saved
 #. Button on the Register screen: verb, throw away what was not saved
 #. Button: throw the prepared update away; deletes the downloaded images
 #: src/screens/Import.tsx
@@ -9787,6 +9793,10 @@ msgstr "The recovery code you signed in with covers this, so no other code is as
 msgctxt "setup wizard"
 msgid "Import statements from that date onward, as far back as your bank lets you download them."
 msgstr "Import statements from that date onward, as far back as your bank lets you download them."
+
+#: src/screens/Register.tsx
+msgid "Close without saving your changes?"
+msgstr "Close without saving your changes?"
 
 #: src/screens/Categories.tsx
 msgid "New transactions arrive blank and you choose each time. Right for a payee that is genuinely different every time."

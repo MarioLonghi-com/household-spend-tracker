@@ -143,6 +143,10 @@ history this repository does not have.
   switch.
 - Picking a suggested payee and then typing on keeps what you typed. Choosing
   "Tesco" and carrying on to "Tesco Express" used to save "Tesco".
+- Closing a transaction's panel with an edit the server refuses no longer
+  loses the edit without a word. The panel stays open, says why, and asks
+  before it discards anything. It asks too when the transaction was changed
+  somewhere else, or is locked.
 
 ## 0.17.1 — 2026-11-13
 
