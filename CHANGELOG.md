@@ -34,6 +34,12 @@ history this repository does not have.
 
 ### Fixed
 
+- A backup that fails halfway, on a full disk for instance, is no longer
+  listed under *Backups* as if it were a good one.
+- `make snapshot` no longer leaves a half-made copy behind when it stops
+  partway; the last good snapshot stays where it was.
+- Restoring from a zip that has a password, or is packed in a way this cannot
+  read, now says so in a sentence.
 - The Mac App Store upload step reads Apple's answer again. Xcode 26.3's
   altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on

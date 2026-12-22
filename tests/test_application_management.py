@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import HEADERS, _setup_owner
 from tests.test_invitations import _accept, _invite
 
@@ -379,6 +381,42 @@ def test_a_backup_is_a_real_database_that_holds_the_same_rows(client):
         backup["name"]
     )
     assert _instance(client)["latest_backup"]["name"] == backup["name"]
+
+
+def test_a_backup_that_fails_halfway_is_not_listed_as_one(client, monkeypatch):
+    """A disk that fills partway: the owner is told, and nothing half made is offered."""
+    import sqlite3
+
+    from app.services import platform as platform_service
+
+    _setup_owner(client)
+    whole = client.post("/api/admin/application/backups", headers=HEADERS).json()
+    folder = Path(whole["path"]).parent
+    # The first backup's name holds this second; the next one needs its own.
+    Path(whole["path"]).rename(folder / "spendtracker-20260101T000000Z.sqlite3")
+    real = sqlite3.connect
+
+    class FullDisk:
+        def __init__(self, *args, **kwargs):
+            self.inner = real(*args, **kwargs)
+
+        def execute(self, sql, parameters=()):
+            if sql.startswith("VACUUM INTO"):
+                Path(parameters[0]).write_bytes(b"SQLite format 3\0" + b"\0" * 4096)
+                raise sqlite3.OperationalError("database or disk is full")
+            return self.inner.execute(sql, parameters)
+
+        def close(self):
+            self.inner.close()
+
+    with monkeypatch.context() as m:
+        m.setattr(sqlite3, "connect", FullDisk)
+        with pytest.raises(platform_service.BackupFailed, match="disk is full"):
+            platform_service.make_backup()
+
+    listed = client.get("/api/admin/application/backups", headers=HEADERS).json()
+    assert [b["name"] for b in listed] == ["spendtracker-20260101T000000Z.sqlite3"]
+    assert [p.name for p in folder.iterdir()] == ["spendtracker-20260101T000000Z.sqlite3"]
 
 
 def test_the_upstream_check_answers_rather_than_failing_when_there_is_no_route(client):

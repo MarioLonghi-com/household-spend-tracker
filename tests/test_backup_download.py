@@ -561,13 +561,16 @@ def test_a_download_zip_a_crash_left_behind_is_swept_after_an_hour(client):
     fresh = backups / ".download-spendtracker-y-def.zip"
     stale.write_bytes(b"old")
     fresh.write_bytes(b"new")
+    half = backups / ".spendtracker-20260101T000000Z.sqlite3.partial"
+    half.write_bytes(b"half")
     hour_and_a_bit = time.time() - backup_bundle.LEFTOVER_SECONDS - 60
     os.utime(stale, (hour_and_a_bit, hour_and_a_bit))
+    os.utime(half, (hour_and_a_bit, hour_and_a_bit))
 
     removed = housekeeping.sweep(client.app_module.db_engine)
 
-    assert removed["backup_downloads"] == 1
-    assert not stale.exists()
+    assert removed["backup_downloads"] == 2
+    assert not stale.exists() and not half.exists()
     assert fresh.exists(), "one still being sent is not touched"
     assert Path(made["path"]).exists(), "and a backup is never a leftover"
 
@@ -620,6 +623,27 @@ def test_a_member_that_inflates_past_its_claim_is_stopped_and_removed(tmp_path, 
     with pytest.raises(backup_bundle.BundleRefused, match="manifest.json"):
         backup_bundle.unpack(liar, into)
     assert not (into / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("why", ["a password", "a compression nobody has"])
+def test_a_zip_that_cannot_be_read_is_refused_in_a_sentence(tmp_path, why):
+    """Re-zipped with a password, say. `zipfile` raises RuntimeError and
+    NotImplementedError for these, which reached the operator as a traceback."""
+    from app.services import backup_bundle
+
+    path, into = _bundle_with(tmp_path, "sealed.zip")
+    raw = bytearray(path.read_bytes())
+    # The flags (bit 0: encrypted) and the method, in the local and the central header.
+    local, central = raw.index(b"PK\x03\x04"), raw.index(b"PK\x01\x02")
+    for at in (local + 6, central + 8):
+        if why == "a password":
+            raw[at] |= 1
+        else:
+            raw[at + 2] = 97
+    path.write_bytes(raw)
+    with pytest.raises(backup_bundle.BundleRefused, match="behind a password or packed"):
+        backup_bundle.unpack(path, into)
+    assert list(into.iterdir()) == []
 
 
 def test_a_real_bundle_still_unpacks_under_the_ceilings(tmp_path):
