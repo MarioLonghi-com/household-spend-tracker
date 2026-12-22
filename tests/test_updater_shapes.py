@@ -405,3 +405,18 @@ def test_a_one_off_logging_anywhere_else_is_refused(log):
     body = shapes.oneoff(APP, NEW, "measure", RID, ["python"], ledger_volume="spike157_ledger", ledger_mode="ro")
     with pytest.raises(NotAllowed, match="logs to json-file"):
         eng.guard_create({**body, "HostConfig": {**body["HostConfig"], "LogConfig": log}}, scope())
+
+
+@pytest.mark.parametrize("was,now,same", [
+    (0, -1, True), (None, -1, True), (-1, 0, True),
+    (2048, -1, False), (0, 2048, False), (2048, 4096, False),
+])  # fmt: skip
+def test_no_limit_on_processes_is_one_setting_however_the_engine_writes_it(was, now, same):
+    """#483: Podman 6.2 inspects as -1 what was created with 0."""
+    diff = differences({"HostConfig": {"PidsLimit": was}}, {"HostConfig": {"PidsLimit": now}}, {}, {})
+    assert diff == ({} if same else {"HostConfig.PidsLimit": (was, now)})
+
+
+def test_no_other_limit_treats_zero_and_minus_one_as_one():
+    diff = differences({"HostConfig": {"MemorySwap": 0}}, {"HostConfig": {"MemorySwap": -1}}, {}, {})
+    assert diff == {"HostConfig.MemorySwap": (0, -1)}
