@@ -78,6 +78,10 @@ history this repository does not have.
 - An amount with an absurd exponent, such as `1E999999`, is refused as too
   large to record as money, in a statement and in an agent's search alike,
   instead of ending in a server error.
+- Adding or renaming a category or a group to a name that is already there,
+  when the name starts with or contains an accented capital such as
+  *Économie*, says the name is taken instead of ending in a server error, and
+  an import finds such a category instead of trying to make it twice.
 
 ### Security
 
