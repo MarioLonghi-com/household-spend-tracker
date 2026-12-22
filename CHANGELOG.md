@@ -151,6 +151,11 @@ history this repository does not have.
   refused. The next one used to be added beside the old receipt instead of
   taking its place. Picking more than three files as the replacement no longer
   leaves the fourth and later ones out.
+- Snap a Receipt sends a photo even when the phone has no room left to keep a
+  copy of it. The photo, and any picked with it, used to disappear without
+  being sent. Signing out now clears the photos kept on the device while the
+  Snap page is open in another tab, and a note you are typing stays put when
+  another photo finishes sending.
 
 ## 0.17.1 — 2026-11-13
 
