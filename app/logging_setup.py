@@ -190,6 +190,14 @@ class TimestampedRotatingFileHandler(logging.handlers.RotatingFileHandler):
                 old.unlink()
 
 
+def loggable_path(path: str) -> str:
+    """A request's path as a log line may hold it: a link's token taken out, as
+    `access.log` has it, and nothing in it that could start a line of its own
+    (the path arrives percent-decoded, newlines included)."""
+    cleaned = RedactRequestLines()._clean(path)
+    return "".join(one if one.isprintable() else "?" for one in cleaned)
+
+
 class RedactRequestLines(logging.Filter):
     """What `access.log` may not say: an invitation or reset token, or a query string.
 

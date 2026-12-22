@@ -121,6 +121,36 @@ describe("recovery mode", () => {
     expect(screen.queryByRole("button", { name: /authenticator after all/ })).toBeNull();
   });
 
+  it("offers a passkey-only member an authenticator, and says which passkeys still work", async () => {
+    vi.mocked(api.post).mockImplementation(async (path: string) => {
+      if (path === "/session")
+        return { authenticated: false, needs_code: true, user: null, second_steps: ["code"] };
+      if (path === "/session/recovery")
+        return {
+          authenticated: true,
+          needs_code: false,
+          user: JANE,
+          passkeys_live: 2,
+          reenrolment_grant: "grant-2",
+          reenrolment_reason: "passkey_only",
+        };
+      if (path === "/me/authenticator") return OFFER;
+      throw new Error(`unexpected POST ${path}`);
+    });
+    render(<SignIn onDone={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: JANE.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "a long password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(await screen.findByRole("button", { name: /recovery code/ }));
+    fireEvent.change(await screen.findByLabelText("Recovery code"), { target: { value: "aaaaa11111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText(/If the device with your passkey is gone/)).toBeTruthy();
+    expect(screen.queryByText(/secret key was replaced/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    expect(await screen.findByText(/2 passkeys/)).toBeTruthy();
+  });
+
   it("goes from one recovery code to a new authenticator, proved by the grant", async () => {
     replacedKey();
     const done = await toTheCode();

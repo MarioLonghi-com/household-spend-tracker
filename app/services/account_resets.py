@@ -211,6 +211,11 @@ def lookup(session: Session, token: str) -> AccountReset:
     user = session.get(User, reset.user_id)
     if user is None or user.disabled_at is not None:
         raise NotFound(_NOT_VALID, code="reset.link_invalid")
+    # None is the server's own link (`scripts.reset_account`), which stands.
+    if reset.created_by_id is not None:
+        sender = session.get(User, reset.created_by_id)
+        if sender is None or sender.role is not Role.owner or sender.disabled_at is not None:
+            raise NotFound(_NOT_VALID, code="reset.link_invalid")
     return reset
 
 
@@ -311,6 +316,16 @@ def withdraw(session: Session, reset: AccountReset, *, by: User | None) -> None:
     if by is not None and by.role is not Role.owner:
         raise ValidationError("only an owner can withdraw a reset link", code="reset.owner_only_withdraw")
     _delete(session, reset, refusal=Conflict(_OVERTAKEN, code="reset.overtaken"))
+
+
+def withdraw_all_from(session: Session, user: User) -> int:
+    """Withdraw every unused link this person issued, as `withdraw` does one:
+    the accounts stay shut until another owner issues a new link. Call inside
+    the batch that demotes or disables them (`users._after_losing_an_owner`)."""
+    theirs = [one for one in pending(session) if one.created_by_id == user.id]
+    for reset in theirs:
+        _delete(session, reset, refusal=Conflict(_OVERTAKEN, code="reset.overtaken"))
+    return len(theirs)
 
 
 def pending(session: Session) -> list[AccountReset]:

@@ -204,7 +204,8 @@ def submit_recovery_code(
 
     In recovery mode -- the server's key cannot open this member's
     authenticator (#287) -- the answer also carries a `reenrolment_grant`, so
-    setting up a new authenticator does not cost a second recovery code.
+    setting up a new authenticator does not cost a second recovery code. So
+    does the answer to a member whose only second step is a passkey (#464).
     """
     user_id = session_service.claim_pending(db.engine, cookies.pending_value(request))
     user = session.get(User, user_id) if user_id else None
@@ -226,16 +227,19 @@ def submit_recovery_code(
     )
     cookies.set_session(response, request, result.session_value)
     cookies.clear_pending(response, request)
-    grant = (
-        profile_service.grant_key_recovery(user, session_value=result.session_value)
-        if keycheck.locked_by_key(user)
-        else None
-    )
+    grant = reason = None
+    if keycheck.locked_by_key(user):
+        reason = "key_replaced"
+        grant = profile_service.grant_key_recovery(user, session_value=result.session_value)
+    elif factors.passkey_only(session, user):
+        reason = "passkey_only"
+        grant = profile_service.grant_second_step(user, session_value=result.session_value)
     return SignInState(
         authenticated=True,
         user=UserOut.model_validate(user),
         keys_revoked=keys_revoked,
         reenrolment_grant=grant,
+        reenrolment_reason=reason,
         # Left alone by decision (#47, decision 1), and counted so the screen
         # can say so rather than leave a passkey on a lost phone to be found.
         passkeys_live=passkeys.usable_count(session, user),

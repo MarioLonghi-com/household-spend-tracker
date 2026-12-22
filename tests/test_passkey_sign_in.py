@@ -184,6 +184,24 @@ def test_failures_have_their_own_rate_limit(client, passkey_world):
     assert last.status_code == 429
 
 
+def test_a_flood_of_unanswered_challenges_turns_nobody_away(client, passkey_world, monkeypatch):
+    """At the ceiling the next caller was refused, so anybody could keep passkey
+    sign-in switched off for the whole instance."""
+    from app.auth import passkeys
+    from app.models import WebAuthnChallenge
+
+    monkeypatch.setattr(passkeys, "MAX_LIVE_SIGN_IN_CHALLENGES", 3)
+    browser = _browser(client)
+    seen: list[set] = []
+    for _ in range(6):
+        answer = browser.post("/api/session/passkey/options", headers=HEADERS)
+        assert answer.status_code == 200, answer.text
+        seen.append({row.id_hash for row in _rows(client, WebAuthnChallenge)
+                     if row.purpose == passkeys.SIGN_IN})
+    assert [len(one) for one in seen] == [1, 2, 3, 3, 3, 3]
+    assert not seen[2] & seen[5], "the oldest went, not the newest"
+
+
 def test_nothing_is_offered_where_passkeys_are_unavailable(client, passkey_world, monkeypatch):
     import app.config as config
 

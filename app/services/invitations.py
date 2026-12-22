@@ -62,6 +62,13 @@ def create(
     return invitation, value
 
 
+def _still_an_owners(session: Session, invitation: Invitation) -> bool:
+    """Whether whoever sent it could still send it. `withdraw_all_from` is what
+    normally ends these; this holds for a row it never saw."""
+    sender = session.get(User, invitation.invited_by_id)
+    return sender is not None and sender.role is Role.owner and sender.disabled_at is None
+
+
 def lookup(session: Session, token: str) -> Invitation:
     """The invitation behind a link, if it is still good.
 
@@ -77,7 +84,7 @@ def lookup(session: Session, token: str) -> Invitation:
     # from an invented one hands out information to somebody holding neither.
     if invitation.accepted_at is not None or invitation.revoked_at is not None:
         raise NotFound("that invitation link is not valid", code="invite.link_invalid")
-    if invitation.expires_at <= utcnow():
+    if invitation.expires_at <= utcnow() or not _still_an_owners(session, invitation):
         raise NotFound("that invitation link is not valid", code="invite.link_invalid")
     return invitation
 
@@ -116,6 +123,16 @@ def revoke(session: Session, invitation: Invitation, *, by: User) -> Invitation:
     invitation.revoked_at = utcnow()
     session.flush()
     return invitation
+
+
+def withdraw_all_from(session: Session, user: User) -> int:
+    """Withdraw every link this person sent that nobody has used. Call inside
+    the batch that demotes or disables them (`users._after_losing_an_owner`)."""
+    theirs = [one for one in outstanding(session) if one.invited_by_id == user.id]
+    for invitation in theirs:
+        invitation.revoked_at = utcnow()
+    session.flush()
+    return len(theirs)
 
 
 def spend_after_refusal(session: Session, invitation_id: str) -> None:
@@ -190,6 +207,6 @@ def lookup_by_id(session: Session, invitation_id: str) -> Invitation:
     # from an invented one hands out information to somebody holding neither.
     if invitation.accepted_at is not None or invitation.revoked_at is not None:
         raise NotFound("that invitation link is not valid", code="invite.link_invalid")
-    if invitation.expires_at <= utcnow():
+    if invitation.expires_at <= utcnow() or not _still_an_owners(session, invitation):
         raise NotFound("that invitation link is not valid", code="invite.link_invalid")
     return invitation

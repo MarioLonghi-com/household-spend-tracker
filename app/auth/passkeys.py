@@ -64,7 +64,7 @@ from webauthn.helpers.structs import (
 )
 
 from .. import config
-from ..errors import Conflict, NotFound, TooManyAttempts, Unauthorized, ValidationError
+from ..errors import Conflict, NotFound, Unauthorized, ValidationError
 from ..hosts import _is_ip_literal, request_host
 from ..models import Passkey, User, WebAuthnChallenge, utcnow
 from . import ratelimit
@@ -634,7 +634,9 @@ REFUSED = "that passkey cannot sign in here"
 
 #: A ceiling on unanswered sign-in challenges. They are issued to anybody
 #: before signing in, five minutes each; this keeps a loop asking for options
-#: from filling the table between sweeps. Far above what a household makes.
+#: from filling the table between sweeps. Far above what a household makes. At
+#: the ceiling the oldest go, rather than the next person being refused: a
+#: refusal let whoever ran the loop switch passkey sign-in off for everybody.
 MAX_LIVE_SIGN_IN_CHALLENGES = 500
 
 
@@ -647,17 +649,17 @@ def sign_in_options(session: Session, request: Request) -> dict:
     verified assertion stands in for both factors.
     """
     refuse_unless_available(request)
-    live = session.execute(
-        select(func.count())
-        .select_from(WebAuthnChallenge)
-        .where(WebAuthnChallenge.purpose == SIGN_IN, WebAuthnChallenge.expires_at > utcnow())
-    ).scalar_one()
-    if live >= MAX_LIVE_SIGN_IN_CHALLENGES:
-        raise TooManyAttempts(
-            "too many sign-ins at once. Try again in a minute.",
-            retry_after=60,
-            code="passkey.too_many_at_once",
-        )
+    kept = (
+        select(WebAuthnChallenge.id_hash)
+        .where(WebAuthnChallenge.purpose == SIGN_IN)
+        .order_by(WebAuthnChallenge.created_at.desc())
+        .limit(MAX_LIVE_SIGN_IN_CHALLENGES - 1)
+    )
+    session.execute(  # audit-exempt: webauthn_challenges is not audited
+        delete(WebAuthnChallenge)
+        .where(WebAuthnChallenge.purpose == SIGN_IN, WebAuthnChallenge.id_hash.not_in(kept))
+        .execution_options(synchronize_session=False)
+    )
     options = webauthn.generate_authentication_options(
         rp_id=config.settings.rp_id,
         challenge=issue_challenge(session, purpose=SIGN_IN, user_id=None),

@@ -400,7 +400,6 @@ REGISTRY: dict[str, Code] = {
     "passkey.none_here": Code("You have no passkey that works here"),
     "passkey.not_found": Code("No such passkey"),
     "passkey.needs_name": Code("A passkey needs a name"),
-    "passkey.too_many_at_once": Code("Too many sign-ins at once. Try again in a minute."),
     "passkey.refused": Code("That passkey cannot sign in here"),
     "passkey.not_an_answer": Code("That is not a passkey answer"),
     # -- password: app/auth/passwords.py `refuse_weak` (#267) -------------------- #

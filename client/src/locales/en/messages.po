@@ -4834,11 +4834,6 @@ msgstr "That passkey could not be registered here. Start again."
 msgid "error.passkey.refused"
 msgstr "That passkey cannot sign in here"
 
-#. js-lingui-explicit-id
-#: src/lib/errorMessages.ts
-msgid "error.passkey.too_many_at_once"
-msgstr "Too many sign-ins at once. Try again in a minute."
-
 #. Why passkeys cannot be used here; {reason} picks the sentence. See GLOSSARY.md (passkey)
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -9167,6 +9162,10 @@ msgstr "{said} It finished at {at}."
 msgid "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
 msgstr "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
 
+#: src/screens/SignIn.tsx
+msgid "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
+msgstr "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
+
 #: src/screens/Profile.tsx
 msgid "Have one of your recovery codes ready: it proves it is you in place of the old authenticator. (The recovery code you signed in with covers it only in the tab where you used it, while you stay signed in, and for a day.)"
 msgstr "Have one of your recovery codes ready: it proves it is you in place of the old authenticator. (The recovery code you signed in with covers it only in the tab where you used it, while you stay signed in, and for a day.)"
@@ -11347,6 +11346,10 @@ msgstr "while recording the update"
 #: src/lib/historyWords.ts
 msgid "group"
 msgstr "group"
+
+#: src/screens/SignIn.tsx
+msgid "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
+msgstr "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
 
 #: src/screens/Accounts.tsx
 msgid "Nothing to suggest."

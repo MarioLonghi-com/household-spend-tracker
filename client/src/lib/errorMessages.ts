@@ -783,9 +783,6 @@ export const ERROR_MESSAGES: Record<string, ErrorMessage> = {
   "passkey.needs_name": {
     message: msg({ id: "error.passkey.needs_name", message: "A passkey needs a name" }),
   },
-  "passkey.too_many_at_once": {
-    message: msg({ id: "error.passkey.too_many_at_once", message: "Too many sign-ins at once. Try again in a minute." }),
-  },
   "passkey.refused": {
     message: msg({ id: "error.passkey.refused", message: "That passkey cannot sign in here" }),
   },

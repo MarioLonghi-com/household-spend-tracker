@@ -40,6 +40,7 @@ from ...services import insights, review, search_query
 from ...services import transactions as txn_service
 from ...services.net_worth import Split
 from ..deps import CurrentAgent
+from ..paging import MAX_INTEGER
 from . import agent
 from . import fx as human_fx
 from . import reporting as human_reports
@@ -209,7 +210,7 @@ def register(
     category_id: str | None = None,
     payee_id: str | None = None,
     limit: int = Query(default=200, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
 ) -> AgentRegisterOut:
     """The register's own filter, through the register's own code.
 
@@ -549,7 +550,7 @@ def fx_rates(
     until: Date | None = None,
     source: Annotated[str | None, Query(pattern="^(ecb|manual)$")] = None,
     limit: int = Query(default=500, ge=1, le=human_fx.MAX_RATES),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
     granularity: human_fx.GranularityParam = "day",
     sort: human_fx.SortParam = "date",
     direction: human_fx.DirectionParam = "desc",

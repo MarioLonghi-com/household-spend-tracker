@@ -631,7 +631,10 @@ function replacedText(done: { devices_revoked: number; other_sessions_ended: num
  * where the server's key cannot open the old one, by a recovery code or by
  * the grant the recovery sign-in left in this tab.
  *
- * The grant is sent only when the server says this member is locked by the
+ * A passkey-only member who signed in with a recovery code holds one too
+ * (#464), good for fifteen minutes: it stands in for the passkey they lost.
+ *
+ * Otherwise the grant is sent only when the server says this member is locked by the
  * key: put the original key back and the old authenticator works again, and
  * the grant is worth nothing. A grant the server refuses -- a day old, or from
  * a session that has since ended -- is dropped, and the screen asks for a
@@ -662,7 +665,7 @@ function AuthenticatorSection({ user, titled = true }: { user: User; titled?: bo
   });
   const locked = status.data?.locked_by_key === true;
   const adding = status.data?.enrolled === false;
-  const spendGrant = locked && grant !== null;
+  const spendGrant = (locked || adding) && grant !== null;
   const usePasskey = adding && !withRecoveryCode;
   const canRemove = status.data?.enrolled === true && (status.data?.passkeys ?? 0) > 0;
 
