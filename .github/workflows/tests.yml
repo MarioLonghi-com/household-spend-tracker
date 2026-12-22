@@ -1505,8 +1505,10 @@ jobs:
             exit 1
           fi
 
+      # On 127.0.0.1 alone: a hosted runner's own outbound proxy listens on
+      # 127.0.0.2:443, and asking for every address collides with it.
       - name: a registry that answers as ghcr.io
-        run: python -m tests.self_update.stage registry --out "$STAGED" --publish 0.0.0.0:443
+        run: python -m tests.self_update.stage registry --out "$STAGED" --publish 127.0.0.1:443
 
       # The engine under test resolves ghcr.io to the registry and trusts its
       # certificate, at the runner's loopback, where both engines pull from.

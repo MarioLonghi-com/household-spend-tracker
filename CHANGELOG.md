@@ -34,6 +34,13 @@ history this repository does not have.
 
 ### Security
 
+- Dependencies with published advisories move to their fixed versions.
+  In what an instance runs: dnspython 2.9.2, in the updater. In the build and
+  test tools only: vite 8.3.7, tar, minimatch, glob, cross-spawn, semver,
+  parse5 and filelock. Two advisories stay open because nothing here can reach
+  them: Pillow's `ImageMath` division has no fixed release and the app never
+  calls it, and plist's binary parser is used only on the desktop build's own
+  files.
 - Links an owner has sent -- invitations and account resets -- stop working
   when that owner is demoted or disabled.
 - The last owner who can still sign in can no longer step down. A disabled
@@ -43,9 +50,27 @@ history this repository does not have.
   holds the link it carried.
 - Asking for passkey sign-ins over and over no longer stops other people from
   signing in with one.
+- Going back to the previous version, and finishing an update that was
+  interrupted, now set the app up exactly as the app you are running is: the
+  same ports, networks, volumes, user and settings, read from the container
+  engine itself. If you changed the compose file since the update, going back
+  keeps your change. The updater also holds the app's containers to a tighter
+  list of what they may ask for, and leaves an interrupted update's record
+  alone, saying so, when it names a container that is not the app's.
+
+### Changed
+
+- Ticking a row in the register, or typing in its search box, no longer draws
+  every row on the page again, so a long page answers at once.
+- The app opens faster: the first visit downloads about a third less code. Each
+  screen other than Transactions is fetched when you first open it. If one
+  cannot be fetched, because the app was updated while the page was open or
+  the connection dropped, the page says so and offers to reload or try again.
 
 ### Fixed
 
+- The self-update tests no longer collide with the proxy GitHub's runners now keep
+  on port 443. Nothing an instance runs has changed.
 - Losing the only device with your passkey now costs one recovery code, not
   two: signing in with it offers to set up an authenticator straight away
   (#464).
@@ -53,9 +78,6 @@ history this repository does not have.
   they are recorded once a minute.
 - A number or a date out of range in a list or match request is refused, or
   stops at the end of the calendar, instead of failing with an error 500.
-
-### Fixed
-
 - A backup that fails halfway, on a full disk for instance, is no longer
   listed under *Backups* as if it were a good one.
 - `make snapshot` no longer leaves a half-made copy behind when it stops
@@ -124,16 +146,32 @@ history this repository does not have.
   search over a large ledger answers sooner. The figures are the same.
 - History, and a file of exchange rates entered by hand, no longer ask the
   database once for every entry or line.
-
-### Security
-
-- Going back to the previous version, and finishing an update that was
-  interrupted, now set the app up exactly as the app you are running is: the
-  same ports, networks, volumes, user and settings, read from the container
-  engine itself. If you changed the compose file since the update, going back
-  keeps your change. The updater also holds the app's containers to a tighter
-  list of what they may ask for, and leaves an interrupted update's record
-  alone, saying so, when it names a container that is not the app's.
+- Switching household from the menu while its settings are open no longer
+  keeps the first household's name, currency and note in the form, where Save
+  wrote them over the second household's. Every screen now starts afresh on a
+  switch.
+- Picking a suggested payee and then typing on keeps what you typed. Choosing
+  "Tesco" and carrying on to "Tesco Express" used to save "Tesco".
+- Closing a transaction's panel with an edit the server refuses no longer
+  loses the edit without a word. The panel stays open, says why, and asks
+  before it discards anything. It asks too when the transaction was changed
+  somewhere else, or is locked.
+- Replacing a receipt replaces it even when the first file you pick is
+  refused. The next one used to be added beside the old receipt instead of
+  taking its place. Picking more than three files as the replacement no longer
+  leaves the fourth and later ones out.
+- Snap a Receipt sends a photo even when the phone has no room left to keep a
+  copy of it. The photo, and any picked with it, used to disappear without
+  being sent. Signing out now clears the photos kept on the device while the
+  Snap page is open in another tab, and a note you are typing stays put when
+  another photo finishes sending.
+- Desktop app: large downloads and backups no longer slow to a crawl. A 100 MB
+  file spent half a minute being copied over and over on its way to the window.
+- The sample agent client (`agent/mcp/`) keeps its key to the server it was
+  given. A redirect to another address used to be followed with the key
+  attached; it is now refused, and the error names the address. If your
+  instance is reached by a redirect, from `http` to `https` for example, give
+  the client the final address.
 
 ## 0.17.1 — 2026-11-13
 

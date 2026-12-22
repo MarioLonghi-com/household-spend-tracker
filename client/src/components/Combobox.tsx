@@ -229,6 +229,9 @@ export function Combobox({
         value={value}
         onChange={(event) => {
           picked.current = undefined;
+          // Typed over: what is in the field is the answer now, not the
+          // suggestion taken before it.
+          justTaken.current = null;
           onChange(event.target.value);
           setOpen(true);
           setActive(-1);

@@ -40,6 +40,7 @@ function request<T>(result: T) {
 function fakeIndexedDb() {
   const rows = new Map(PARKED.map((one) => [one.id, one]));
   const db = {
+    close: () => undefined,
     transaction: () => {
       const tx: { oncomplete?: () => void; onerror?: () => void; objectStore: () => unknown } = {
         objectStore: () => ({

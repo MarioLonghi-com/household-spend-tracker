@@ -190,7 +190,7 @@ export function ApplicationManagement({
   section?: "updates" | null;
   /** Called once it has scrolled, so it happens once. */
   onSectionShown?: () => void;
-} = {}) {
+}) {
   const client = useQueryClient();
   const it = useQuery({
     queryKey: ["application"],

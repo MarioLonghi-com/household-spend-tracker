@@ -507,6 +507,10 @@ msgstr ""
 msgid "Change password and sign in"
 msgstr ""
 
+#: src/components/ScreenBoundary.tsx
+msgid "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
+msgstr ""
+
 #: src/screens/reports/NetWorth.tsx
 msgid "The exchange-rate effect is what the balances held at the start would be worth at the end rates, less what they were worth at the start rates: {fxEffect}. The rest of the change, {moneyMoved}, is money added or spent, including money that arrived during the range and then moved with the rate."
 msgstr ""
@@ -1271,6 +1275,7 @@ msgstr ""
 msgid "This update changes your ledger in a way that cannot be undone"
 msgstr ""
 
+#. Button on the Register screen
 #. Button on the Register screen
 #: src/screens/Register.tsx
 msgid "Keep editing"
@@ -2059,6 +2064,8 @@ msgid "Each spelling a bank uses for someone in this household. A payment naming
 msgstr ""
 
 #. Title of the help panel, opened from Help in the menu
+#. Title of the help panel, opened from Help in the menu
+#: src/App.tsx
 #: src/help/HelpPanel.tsx
 msgid "Ask how to…"
 msgstr ""
@@ -2373,6 +2380,10 @@ msgstr ""
 #: ../desktop/src/words.ts
 #: src/lib/historyWords.ts
 msgid "Undo"
+msgstr ""
+
+#: src/screens/Register.tsx
+msgid "Your last changes to this transaction have not been saved."
 msgstr ""
 
 #. Review mode: the suggestion was saved
@@ -3152,6 +3163,7 @@ msgid "or"
 msgstr ""
 
 #. Button on the Import screen: verb, throw away what was not saved
+#. Button on the Register screen: verb, throw away what was not saved
 #. Button on the Register screen: verb, throw away what was not saved
 #. Button: throw the prepared update away; deletes the downloaded images
 #: src/screens/Import.tsx
@@ -6368,6 +6380,8 @@ msgid "Create household"
 msgstr ""
 
 #. Title of a panel on the Your account panel
+#. Title of a panel on the Your account panel
+#: src/App.tsx
 #: src/screens/Profile.tsx
 msgid "Your account"
 msgstr ""
@@ -7458,6 +7472,11 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
+#. Button: load the whole page again in the browser
+#: src/components/ScreenBoundary.tsx
+msgid "Reload"
+msgstr ""
+
 #. placeholder {0}: format(Math.abs(left), currency)
 #: src/screens/Register.tsx
 msgid "{0} left to account for"
@@ -8465,8 +8484,10 @@ msgid "The server reset {user}'s password"
 msgstr ""
 
 #. Button on the app's menu and frame
+#. Button on the app's menu and frame
 #. Button: prepare the same release again
 #: src/App.tsx
+#: src/components/ScreenBoundary.tsx
 #: src/screens/Updates.tsx
 msgid "Try again"
 msgstr ""
@@ -9780,6 +9801,10 @@ msgstr ""
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
 msgid "Import statements from that date onward, as far back as your bank lets you download them."
+msgstr ""
+
+#: src/screens/Register.tsx
+msgid "Close without saving your changes?"
 msgstr ""
 
 #: src/screens/Categories.tsx
@@ -11443,6 +11468,7 @@ msgstr ""
 #. Text on the Income vs Expense report
 #. Text on the Net Worth report
 #. Text on the Reimbursements report
+#. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
