@@ -75,6 +75,9 @@ history this repository does not have.
   meanwhile. The database's statistics were refreshed after each part of the
   import, while the import itself still held the write lock; they are now
   refreshed once, after it is committed.
+- An amount with an absurd exponent, such as `1E999999`, is refused as too
+  large to record as money, in a statement and in an agent's search alike,
+  instead of ending in a server error.
 
 ### Security
 
