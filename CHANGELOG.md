@@ -141,6 +141,8 @@ history this repository does not have.
   keeps the first household's name, currency and note in the form, where Save
   wrote them over the second household's. Every screen now starts afresh on a
   switch.
+- Picking a suggested payee and then typing on keeps what you typed. Choosing
+  "Tesco" and carrying on to "Tesco Express" used to save "Tesco".
 
 ## 0.17.1 — 2026-11-13
 
