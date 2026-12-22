@@ -517,6 +517,49 @@ def test_the_history_list_costs_the_same_however_many_imports_it_shows(
     assert not [one for one in edits if "alone" in one], edits
 
 
+def test_the_history_list_reads_every_batchs_tally_at_once(
+    engine, session, owner, member, household, other_household, accounts
+):
+    """Batches that are not imports are said from a tally per table, and each
+    one was a query of its own: 107 for a page of a hundred."""
+    from app.models import Account
+    from app.services import payees as payee_service
+    from app.services import transactions as txn_service
+
+    checking, card = accounts["checking"], accounts["card"]
+    with batch(session, kind=BatchKind.admin, actor_id=member.id, household_id=other_household.id):
+        theirs = Account(
+            household_id=other_household.id, name="Theirs", type=checking.type, currency="GBP"
+        )
+        session.add(theirs)
+
+    def act(n: int) -> None:
+        with batch(session, kind=BatchKind.manual, actor_id=owner.id, household_id=household.id):
+            for account in (checking, card):
+                txn_service.create(session, account=account, date=date(2026, 5, 1), amount=-(10 + n))
+        with batch(session, kind=BatchKind.admin, actor_id=owner.id, household_id=household.id):
+            for k in range(3):
+                payee_service.get_or_create(session, household.id, f"Shop {n} {k}")
+        with batch(session, kind=BatchKind.manual, actor_id=member.id, household_id=other_household.id):
+            for k in range(2):
+                txn_service.create(session, account=theirs, date=date(2026, 5, 1), amount=-(90 + k))
+        session.commit()
+
+    costs, said = [], []
+    for rounds in (2, 6):
+        for n in range(rounds):
+            act(n + 10 * rounds)
+        with statements(engine) as seen:
+            page = _history(session, household)
+        costs.append(len(seen))
+        said.append([row for row in page if row.detail in {"2 transactions added.", "3 payees added."}])
+    assert costs[0] == costs[1], costs
+    assert [len(rows) for rows in said] == [4, 16]
+    assert {(row.detail, row.change_count) for row in said[1]} == {
+        ("2 transactions added.", 2), ("3 payees added.", 3),
+    }
+
+
 def test_the_history_list_says_what_describing_each_batch_alone_says(
     engine, session, owner, member, household, accounts, shops
 ):

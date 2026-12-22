@@ -122,6 +122,8 @@ history this repository does not have.
   asked for and had nothing on are not asked for again on every press.
 - The register counts its rows once rather than two or three times, so a
   search over a large ledger answers sooner. The figures are the same.
+- History, and a file of exchange rates entered by hand, no longer ask the
+  database once for every entry or line.
 
 ### Security
 

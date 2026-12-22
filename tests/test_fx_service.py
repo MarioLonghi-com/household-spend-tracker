@@ -8,7 +8,7 @@ on a figure. The rates are the ECB's for late October 2026, as recorded in
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -31,8 +31,9 @@ from app.models import (
     utcnow,
 )
 from app.money import to_minor
-from app.services import fx, fx_fetching, fx_sources
+from app.services import fx, fx_fetching, fx_manual, fx_sources
 from app.services import transactions as txn_service
+from tests.test_ledger_performance import statements
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "tests/fixtures/fx/ecb-gbp-sek-usd-2026-10-29-to-11-04.csv"
@@ -422,3 +423,46 @@ def test_importing_the_adapters_performs_no_io(monkeypatch):
     monkeypatch.setattr(socket, "create_connection", refuse)
     importlib.reload(fx_sources)
     importlib.reload(fx_fetching)
+
+
+def test_a_file_of_manual_rates_is_checked_against_the_stored_ones_in_one_read(
+    engine, session, household, other_household, owner, member
+):
+    """Each line looked its own rate up: a thousand lines, a thousand queries.
+
+    Two currencies, a day and a month of each, and another household whose
+    rates for the same days are not this one's to replace. It keeps its
+    accounts in pounds, so its other currency is the dollar.
+    """
+    days = [date(2026, 1, 1) + timedelta(days=n) for n in range(120)]
+
+    def file(rate: str, count: int, other: str = "GBP") -> list[tuple[int, str, str, str]]:
+        entries = [
+            (code, day.isoformat(), rate) for day in days[:count] for code in (other, "sek")
+        ] + [(other, "2026-01", rate), ("SEK", "2026-01", "11.5")]
+        return [(line, *entry) for line, entry in enumerate(entries, start=2)]
+
+    def save(house, actor, entries, dry_run=False):
+        with statements(engine) as said:
+            outcome = fx_manual.save_rates(
+                session, household=house, actor_id=actor.id, entries=entries, dry_run=dry_run,
+                today=date(2026, 6, 1),
+            )
+        reads = [one for one in said if one.startswith("SELECT") and "FROM fx_manual_rates" in one]
+        return (outcome.added, outcome.replaced, outcome.unchanged), len(reads), outcome
+
+    assert save(other_household, member, file("0.90", 5, "USD"))[0] == (12, 0, 0)
+    assert save(household, owner, file("0.80", 10))[:2] == ((22, 0, 0), 1)
+    # The first ten days again at another rate, and more: only the monthly
+    # SEK rate is the one already stored.
+    counts, reads, outcome = save(household, owner, file("0.81", 120), dry_run=True)
+    assert (counts, reads) == ((220, 21, 1), 1)
+    assert {row.replaces for row in outcome.rows} == {None, "0.80"}
+    assert save(household, owner, file("0.81", 120))[:2] == ((220, 21, 1), 1)
+
+    mine = {(r.currency, r.date, r.period.value): r.rate for r in fx_manual.list_rates(session, household.id)}
+    assert len(mine) == 242
+    assert mine["GBP", days[0], "day"] == mine["GBP", days[0], "month"] == "0.81"
+    assert mine["SEK", days[0], "month"] == "11.5"
+    theirs = [r.rate for r in fx_manual.list_rates(session, other_household.id)]
+    assert sorted(set(theirs)) == ["0.90", "11.5"], "another household's rates are left alone"
