@@ -10146,6 +10146,12 @@ msgstr ""
 msgid "notice.statement.read.no_rows"
 msgstr ""
 
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"

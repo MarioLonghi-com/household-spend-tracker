@@ -90,7 +90,10 @@ def to_minor(value: str | int | float | Decimal, currency: str) -> int:
     try:
         scaled = dec * minor_factor(currency)
         minor = int(scaled.quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    except (InvalidOperation, OverflowError, ValueError) as exc:
+    except (ArithmeticError, ValueError) as exc:
+        # `ArithmeticError` rather than `InvalidOperation`: a finite figure can
+        # still leave the range on the multiplication ("1E999999" times a
+        # hundred), and that raises `decimal.Overflow`, which is neither.
         # An amount too large to represent is one bad row, not a broken file.
         # Raising MoneyError makes it a 422 that the importer can turn into a
         # rejected line, rather than a 500 that loses the whole statement.

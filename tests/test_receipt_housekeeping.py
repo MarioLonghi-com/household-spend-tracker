@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.audit.batch import batch
 from app.audit.undo import undo_batch
@@ -311,3 +311,41 @@ def test_undoing_that_split_puts_the_receipt_back_on_one_row(
     assert rows[0].transaction_id == original_id, "attached to the row that came back"
     assert session.get(Transaction, original_id) is not None
     assert receipt_service.blob_for(session, SHA_A, BlobRole.display) is not None
+
+
+def test_the_sweep_never_reads_the_bytes_it_marks_adopts_or_deletes(session, household, write):
+    """Two of each, and not one picture loaded to change a timestamp beside it.
+
+    The sweep used to select whole rows: a few hundred orphaned photographs
+    came into memory together, on the timer, on the smallest machine this runs on.
+    """
+    now = utcnow()
+    fresh, adopted, old = (["1" * 64, "2" * 64], ["3" * 64, "4" * 64], ["5" * 64, "6" * 64])
+    for sha in fresh:
+        _blob(session, sha)
+    for sha in adopted:
+        _blob(session, sha, orphaned_at=now - timedelta(hours=30))
+    for sha in old:
+        _blob(session, sha, orphaned_at=now - timedelta(hours=25))
+    with write():
+        for sha in adopted:
+            _receipt(session, household.id, sha, None)
+    session.commit()
+    session.expire_all()
+
+    said: list[str] = []
+
+    def heard(_conn, _cursor, statement, *_rest):
+        said.append(statement)
+
+    event.listen(session.get_bind(), "before_cursor_execute", heard)
+    try:
+        gone = receipt_service.sweep_orphan_blobs(session, now=now)
+    finally:
+        event.remove(session.get_bind(), "before_cursor_execute", heard)
+    session.commit()
+
+    assert gone == 2
+    assert said and not [one for one in said if "receipt_blobs.data" in one]
+    clocks = dict(session.execute(select(ReceiptBlob.sha256, ReceiptBlob.orphaned_at)).all())
+    assert clocks == {**dict.fromkeys(fresh, now), **dict.fromkeys(adopted, None)}

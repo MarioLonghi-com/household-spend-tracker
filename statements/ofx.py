@@ -41,6 +41,9 @@ _OPEN = re.compile(r"<STMTTRN>", re.IGNORECASE)
 _CLOSE = re.compile(r"</STMTTRN>", re.IGNORECASE)
 #: `<TAG>value</TAG>` and `<TAG>value` both, because 1.x leaves are unclosed.
 _LEAF = re.compile(r"<([A-Z0-9.]+)>([^<\r\n]*)", re.IGNORECASE)
+#: Where each account's statement starts: a bank's, a card's, an
+#: investment account's. One file may hold several.
+_STATEMENT = re.compile(r"<(?:CC|INV)?STMTRS>", re.IGNORECASE)
 _CURDEF = re.compile(r"<CURDEF>\s*([A-Z]{3})", re.IGNORECASE)
 _ACCTID = re.compile(r"<ACCTID>\s*([^<\r\n]+)", re.IGNORECASE)
 #: A transaction whose amount is in a currency other than the statement's
@@ -50,8 +53,22 @@ _ACCTID = re.compile(r"<ACCTID>\s*([^<\r\n]+)", re.IGNORECASE)
 #: opening tag is looked at -- a bounded read, whatever the block holds (#85).
 _TXN_CURRENCY = re.compile(r"<CURRENCY>", re.IGNORECASE)
 _TXN_CURRENCY_SPAN = 200
+_ACCTTYPE = re.compile(r"<ACCTTYPE>\s*([A-Z]+)", re.IGNORECASE)
 _CURSYM = re.compile(r"<CURSYM>\s*([A-Z]{3})\b", re.IGNORECASE)
 _CURRATE = re.compile(r"<CURRATE>\s*([0-9.,]{1,32})", re.IGNORECASE)
+
+
+#: The currencies written with three decimals, in which "1,234" is a decimal
+#: comma and nothing else. Said here because this library imports nothing from
+#: the app; `tests/test_ofx_statements.py` holds it to `app/money.py`.
+THREE_DECIMALS = frozenset({"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"})
+#: One comma, and what stands before it could be a thousands group: "1,234"
+#: and "-12,500", not "0,500" or "1234,567".
+_COULD_BE_THOUSANDS = re.compile(r"[-+]?[1-9]\d{0,2},\d{3}")
+
+#: The most of a file's own words an account in it is called by: as much as
+#: `accounts.statement_product` holds, which is where a person types it back.
+_ACCOUNT_LABEL = 40
 
 
 #: TRNTYPE values from the OFX specification. HOLD is the one that changes
@@ -82,6 +99,12 @@ class OfxTransaction:
     #: The bank's `CURRATE` from that `<CURRENCY>`, as written, when it gave
     #: one. Said back to the person, never used to convert.
     currency_rate: str | None = None
+    #: Which of the file's accounts this is in, in the file's own words. None
+    #: when the file holds one, whatever it is called.
+    account: str | None = None
+    #: The amount as written, when it reads either way ("1,234") and was read
+    #: as thousands.
+    either_way: str | None = None
     #: Everything else the bank said about this transaction. Kept whole so the
     #: row can still be explained years later, when the statement it came from
     #: is long gone.
@@ -90,6 +113,8 @@ class OfxTransaction:
 
 @dataclass(slots=True)
 class OfxStatement:
+    #: The one currency and the one account the file is in. None when it does
+    #: not say, and None when it holds several: each transaction then says.
     currency: str | None
     account: str | None
     transactions: list[OfxTransaction]
@@ -173,19 +198,42 @@ def parse_ofx_date(value: str) -> date | None:
         return None
 
 
-def _amount(value: str) -> Decimal | None:
-    cleaned = (value or "").strip().replace(",", "")
+def _amount(value: str, currency: str | None) -> tuple[Decimal | None, bool]:
+    """``(the amount, whether it reads either way)``.
+
+    OFX allows a comma or a point before the decimals, and no grouping at all;
+    banks group anyway. So with both marks the last one is the decimal, and a
+    comma on its own is the decimal mark: "-12,50" is twelve and a half, and
+    was read as 1,250 while every comma was taken for grouping.
+
+    "1,234" is the one shape that is neither: a thousand and something, or one
+    and something in a currency with three decimals. In such a currency it is
+    the latter. In any other it is read as thousands, as it always was, and
+    said to be a guess.
+    """
+    cleaned = (value or "").strip()
+    either_way = False
+    if cleaned.rfind(",") > cleaned.rfind("."):
+        if cleaned.count(",") > 1 and "." not in cleaned:
+            cleaned = cleaned.replace(",", "")
+        elif _COULD_BE_THOUSANDS.fullmatch(cleaned) and currency not in THREE_DECIMALS:
+            either_way = True
+            cleaned = cleaned.replace(",", "")
+        else:
+            cleaned = cleaned.replace(".", "").replace(",", ".")
+    else:
+        cleaned = cleaned.replace(",", "")
     if not cleaned:
-        return None
+        return None, False
     try:
         amount = Decimal(cleaned)
     except InvalidOperation:
-        return None
+        return None, False
     # NaN, sNaN and Infinity all parse, and none is an amount a bank can move.
     # None becomes "no usable amount in 'NaN'" one step down, which is the
     # one-bad-row contract; a NaN let through made the staging sort raise and
     # the whole upload a 500 (issue #218).
-    return amount if amount.is_finite() else None
+    return (amount, either_way) if amount.is_finite() else (None, False)
 
 
 def _currency_of(block: str) -> tuple[str | None, str | None]:
@@ -216,24 +264,101 @@ def _leaves(block: str) -> dict[str, str]:
     return found
 
 
+@dataclass(slots=True)
+class _Section:
+    """One account's part of a file: what it says it is, and its transactions."""
+
+    account: str | None
+    kind: str | None
+    currency: str | None
+    blocks: list[str]
+
+
+def _sections(body: str) -> list[_Section]:
+    """The file cut at each ``<STMTRS>`` and read one account at a time.
+
+    What an account says about itself is looked for before its first
+    transaction, because a transfer names the *other* account in an `ACCTID`
+    of its own. A file with one statement, or with none marked, is read whole
+    as it always was, wherever in it those tags are.
+    """
+    starts = [found.start() for found in _STATEMENT.finditer(body)]
+    # Anything ahead of the first one belongs to it.
+    edges = [0, *starts[1:], len(body)]
+    sections: list[_Section] = []
+    for start, end in zip(edges, edges[1:], strict=False):
+        part = body[start:end]
+        blocks = _transaction_blocks(part)
+        if not blocks and len(edges) > 2:
+            continue
+        first = _OPEN.search(part) if len(edges) > 2 else None
+        said = part[: first.start()] if first else part
+        account, kind, currency = (
+            one.search(said) for one in (_ACCTID, _ACCTTYPE, _CURDEF)
+        )
+        sections.append(
+            _Section(
+                account=" ".join(account.group(1).split()) or None if account else None,
+                kind=kind.group(1).upper() if kind else None,
+                currency=currency.group(1).upper() if currency else None,
+                blocks=blocks,
+            )
+        )
+    return sections
+
+
+def _account_labels(sections: list[_Section]) -> list[str | None]:
+    """What to call each section's account, or None each when there is only one.
+
+    Its number, and beside it whatever tells it from another with the same
+    number: checking and savings under one, or one in two currencies.
+    """
+    if len({(one.account, one.kind, one.currency) for one in sections}) < 2:
+        return [None] * len(sections)
+    kinds: dict[str | None, set[str | None]] = {}
+    currencies: dict[str | None, set[str | None]] = {}
+    for one in sections:
+        kinds.setdefault(one.account, set()).add(one.kind)
+        currencies.setdefault(one.account, set()).add(one.currency)
+    labels: list[str | None] = []
+    for one in sections:
+        words = [one.account or "no account number"]
+        if len(kinds[one.account]) > 1:
+            words.append(one.kind or "no type")
+        if len(currencies[one.account]) > 1:
+            words.append(one.currency or "no currency")
+        # Cut at the front: a long number differs at its end.
+        labels.append(" ".join(words)[-_ACCOUNT_LABEL:].strip())
+    return labels
+
+
 def read(raw: bytes) -> OfxStatement:
-    """Every transaction in the file, in the order the bank listed them."""
+    """Every transaction in the file, in the order the bank listed them.
+
+    A file may hold several accounts, each its own statement with its own
+    currency. Each transaction then carries both: read under the first one's,
+    a second account's dollars were staged as the first one's euros.
+    """
     text = _decode(raw)
     warnings: list[str] = []
 
     start = _BODY.search(text)
     body = text[start.start() :] if start else text
 
-    currency_match = _CURDEF.search(body)
-    account_match = _ACCTID.search(body)
-    statement_currency = currency_match.group(1).upper() if currency_match else None
+    sections = _sections(body)
+    listed = [
+        (block, section, label)
+        for section, label in zip(sections, _account_labels(sections), strict=True)
+        for block in section.blocks
+    ]
 
     transactions: list[OfxTransaction] = []
-    for block in _transaction_blocks(body):
+    for block, section, label in listed:
         fields = _leaves(block)
         own_currency, own_rate = _currency_of(block)
         posted = parse_ofx_date(fields.get("DTPOSTED", ""))
-        amount = _amount(fields.get("TRNAMT", ""))
+        currency = own_currency or section.currency
+        amount, either_way = _amount(fields.get("TRNAMT", ""), currency)
         kind = (fields.get("TRNTYPE") or "").upper() or None
         # Everything the bank said, minus what already has a home of its own.
         # Kept rather than dropped: REFNUM and CHECKNUM are how you find a row
@@ -253,8 +378,10 @@ def read(raw: bytes) -> OfxStatement:
             kind=kind,
             raw=" ".join(block.split())[:500],
             details=carried,
-            currency=own_currency or statement_currency,
+            currency=currency,
             currency_rate=own_rate,
+            account=label,
+            either_way=fields.get("TRNAMT") if either_way else None,
         )
         if posted is None:
             transaction.problem = f"no usable date in {fields.get('DTPOSTED', '')!r}"
@@ -287,12 +414,21 @@ def read(raw: bytes) -> OfxStatement:
             "this looks like an OFX file but has no transactions in it -- some banks export an "
             "empty statement when the date range has nothing in it"
         )
-    if currency_match is None:
+    if any(one.currency is None for one in sections) or (not sections and not _CURDEF.search(body)):
         warnings.append("this file does not say which currency it is in")
+    guessed = [one for one in transactions if one.either_way and one.problem is None]
+    if guessed:
+        warnings.append(
+            f'an amount like "{guessed[0].either_way}" reads as thousands or with a decimal comma, and '
+            f"nothing in the file says which. Amounts read as thousands: {len(guessed)}. "
+            "Check them in the preview before importing"
+        )
 
+    accounts = {one.account for one in sections}
+    currencies = {one.currency for one in sections}
     return OfxStatement(
-        currency=statement_currency,
-        account=account_match.group(1).strip() if account_match else None,
+        currency=currencies.pop() if len(currencies) == 1 else None,
+        account=accounts.pop() if len(accounts) == 1 else None,
         transactions=transactions,
         warnings=warnings,
     )

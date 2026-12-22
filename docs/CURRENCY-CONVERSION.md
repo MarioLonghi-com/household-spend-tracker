@@ -54,8 +54,12 @@ fetch when a page loads. ECB rates arrive only when a member presses **Fetch
 now** on the Exchange rates page, and that press is recorded: who, when, what
 was asked for, how many rates came back.
 
-- *Fetch now* asks for every date not stored yet: the first time from the
-  earliest transaction in each currency, afterwards from the last stored rate.
+- *Fetch now* asks for the dates not stored yet, from the earliest transaction
+  in each currency to today. When nothing older is missing it starts at the
+  last stored rate; when an import or a new account has brought in older
+  transactions, it starts at the first date they need. Dates the ECB was
+  asked for and had no rate on are not asked for again while that fetch is
+  kept in the history, which is 90 days.
   It asks only for currencies the ECB publishes: one it never has is listed
   under *Not covered* instead, and one it stopped publishing (RUB, HRK, BGN,
   the currencies the euro replaced) is complete once its last published day

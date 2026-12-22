@@ -70,6 +70,60 @@ history this repository does not have.
   altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
   builds Apple had accepted at once, and went red.
+- A One-time import of a few thousand rows no longer stands still for five
+  seconds per thousand of them, with every other screen refused as busy
+  meanwhile. The database's statistics were refreshed after each part of the
+  import, while the import itself still held the write lock; they are now
+  refreshed once, after it is committed.
+- An amount with an absurd exponent, such as `1E999999`, is refused as too
+  large to record as money, in a statement and in an agent's search alike,
+  instead of ending in a server error.
+- Adding or renaming a category or a group to a name that is already there,
+  when the name starts with or contains an accented capital such as
+  *Économie*, says the name is taken instead of ending in a server error, and
+  an import finds such a category instead of trying to make it twice.
+- The import preview shows the category a line will really land in when a
+  rewrite rule has renamed its payee. It looked the payee up by the bank's
+  words, and the commit by the rewritten name.
+- A receipt photograph with a damaged metadata block is kept, the right way up
+  when its orientation can still be read, instead of being refused with a
+  server error.
+- The housekeeping that deletes receipt pictures nothing points at no longer
+  reads the pictures into memory to do it.
+- Importing a file with more than about sixteen thousand different amounts no
+  longer fails while looking for transfers.
+- An OFX file that writes its amounts with a decimal comma is read right:
+  `-12,50` was read as 1,250. A comma on its own is now the decimal mark, and
+  where a file has both marks the last one is. An amount like `1,234` can mean
+  either; it is still read as thousands, and the preview now says so and how
+  many there are. **If you have imported OFX files from a bank that writes
+  decimal commas, check those amounts in the register**: a wrong one is a
+  hundred times too large (ten times where the bank wrote one decimal).
+  History can undo a whole import, and the file can then be read again.
+- An OFX file that holds several accounts is read one account at a time, each
+  in its own currency. Everything in it was read as the first account's, in
+  the first account's currency. The import now asks which of them an account
+  is, as it does for a Revolut export: set the account's *statement product*
+  on the Accounts screen to the number the message shows. **If you have
+  imported such a file, check that account for rows that belong to another
+  one**, and for amounts recorded in the wrong currency.
+- An amount written with an abbreviated currency is read whole: `Rs.500` in a
+  CSV, spreadsheet or PDF was read as 0.50, and `45,20 kr.` could make a whole
+  file read with the wrong decimal mark. **If your bank writes amounts like
+  that, check the ones already imported**: they are too small, or in the
+  second case a hundred times too large.
+- A statement with an empty row of cells in the title block above its table
+  can be read again. The header was looked for one row too low, so every line
+  was refused.
+- *Fetch now* brings in the exchange rates that older transactions need. After
+  an import had added rows from before the first stored rate, only dates after
+  the last stored one were ever asked for, and those rows stayed without a
+  rate unless the range was refetched by hand. Dates the ECB has already been
+  asked for and had nothing on are not asked for again on every press.
+- The register counts its rows once rather than two or three times, so a
+  search over a large ledger answers sooner. The figures are the same.
+- History, and a file of exchange rates entered by hand, no longer ask the
+  database once for every entry or line.
 
 ### Security
 
