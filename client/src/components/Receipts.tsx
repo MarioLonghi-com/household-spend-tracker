@@ -340,6 +340,9 @@ type Job = {
   id: number;
   file: File;
   preview: string;
+  /** The receipt this file was picked to replace, as of the pick. The target
+   *  names whichever is on screen, and after a replacement that is the new one. */
+  replaces: string | null;
   state: "waiting" | "sending" | "done" | "failed";
   why?: string;
 };
@@ -364,6 +367,7 @@ export function ReceiptDrop({
   icon,
   primary = false,
   onDone,
+  onSettled,
   listenForPaste = false,
 }: {
   target: UploadTarget;
@@ -374,6 +378,8 @@ export function ReceiptDrop({
   primary?: boolean;
   /** Called once per successful upload, so the list behind it stays current. */
   onDone: (result: ReceiptUpload) => void;
+  /** Called when every file picked has gone up, none waiting and none failed. */
+  onSettled?: () => void;
   listenForPaste?: boolean;
 }) {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -386,6 +392,15 @@ export function ReceiptDrop({
   latest.current = target;
   const report = useRef(onDone);
   report.current = onDone;
+  const settled = useRef(onSettled);
+  settled.current = onSettled;
+  // The receipts already replaced, and the ones an upload is replacing now.
+  // "Replace" names one receipt, so one file takes its place and the rest are
+  // added beside it -- and which file that is is only known once one is
+  // accepted: tied to the first one picked, a first file the server refused
+  // left every later one added beside the receipt it was meant to replace.
+  const replaced = useRef(new Set<string>());
+  const replacing = useRef(new Set<string>());
   // Every preview URL still alive. A ref, not the state: the unmount cleanup
   // below runs with the first render's closure, whose `jobs` is always empty,
   // so reading the state there revoked nothing and every dropped photo stayed
@@ -399,19 +414,19 @@ export function ReceiptDrop({
   const send = useCallback(
     async (job: Job) => {
       update(job.id, { state: "sending" });
+      const replaces = job.replaces && !replaced.current.has(job.replaces) ? job.replaces : null;
+      if (replaces) replacing.current.add(replaces);
       try {
         const form = new FormData();
         form.append("file", job.file);
         if (latest.current.transactionId)
           form.append("transaction_id", latest.current.transactionId);
-        // Only the first of a batch may replace: "replace" names one receipt,
-        // and applying it to all of them would detach the same row repeatedly.
-        if (latest.current.replacesId && job.id === 0)
-          form.append("replaces_id", latest.current.replacesId);
+        if (replaces) form.append("replaces_id", replaces);
         const result = await api.upload<ReceiptUpload>(
           `/households/${latest.current.householdId}/receipts`,
           form,
         );
+        if (replaces) replaced.current.add(replaces);
         update(job.id, { state: "done" });
         // A finished job is no longer drawn, so its preview can go now.
         URL.revokeObjectURL(job.preview);
@@ -424,6 +439,7 @@ export function ReceiptDrop({
           why: problem instanceof ApiError ? problem.message : String(problem),
         });
       } finally {
+        if (replaces) replacing.current.delete(replaces);
         running.current -= 1;
       }
     },
@@ -436,9 +452,12 @@ export function ReceiptDrop({
     for (const job of jobs) {
       if (running.current >= AT_ONCE) break;
       if (job.state !== "waiting") continue;
+      // Waits to learn whether the one replacing got there: if not, this does.
+      if (job.replaces && replacing.current.has(job.replaces)) continue;
       running.current += 1;
       void send(job);
     }
+    if (jobs.length > 0 && jobs.every((one) => one.state === "done")) settled.current?.();
   }, [jobs, send]);
 
   const accept = useCallback((files: FileList | File[] | null | undefined) => {
@@ -450,7 +469,13 @@ export function ReceiptDrop({
       // in img-src for exactly this.
       const preview = URL.createObjectURL(file);
       previews.current.add(preview);
-      return { id: next.current++, file, preview, state: "waiting" as const };
+      return {
+        id: next.current++,
+        file,
+        preview,
+        replaces: latest.current.replacesId ?? null,
+        state: "waiting" as const,
+      };
     });
     setJobs((was) => [...was.filter((one) => one.state !== "done"), ...made]);
   }, []);

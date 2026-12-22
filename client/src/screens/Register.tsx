@@ -4598,7 +4598,6 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
 
   function refresh(message: string | null) {
     setWarning(message);
-    setReplacing(false);
     void client.invalidateQueries({ queryKey: ["receipts", householdId, txn.id] });
     void client.invalidateQueries({ queryKey: ["register"] });
   }
@@ -4609,6 +4608,7 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
     mutationFn: (id: string) => api.patch(`/receipts/${id}`, { detach: true }),
     onSuccess: () => {
       setDetaching(null);
+      setReplacing(false);
       refresh(null);
     },
   });
@@ -4712,6 +4712,8 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
             label={t`Choose the replacement`}
             primary
             onDone={(result) => refresh(result.warning)}
+            // Not on the first one up: closing this drops the files behind it.
+            onSettled={() => setReplacing(false)}
           />
           <button onClick={() => setReplacing(false)}>
             <Trans comment="Button on the Register screen">Cancel</Trans>

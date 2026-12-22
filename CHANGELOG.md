@@ -147,6 +147,10 @@ history this repository does not have.
   loses the edit without a word. The panel stays open, says why, and asks
   before it discards anything. It asks too when the transaction was changed
   somewhere else, or is locked.
+- Replacing a receipt replaces it even when the first file you pick is
+  refused. The next one used to be added beside the old receipt instead of
+  taking its place. Picking more than three files as the replacement no longer
+  leaves the fourth and later ones out.
 
 ## 0.17.1 — 2026-11-13
 
