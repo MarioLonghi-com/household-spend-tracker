@@ -507,6 +507,10 @@ msgstr "One of the newest five update backups: kept so an update can be undone"
 msgid "Change password and sign in"
 msgstr "Change password and sign in"
 
+#: src/components/ScreenBoundary.tsx
+msgid "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
+msgstr "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
+
 #: src/screens/reports/NetWorth.tsx
 msgid "The exchange-rate effect is what the balances held at the start would be worth at the end rates, less what they were worth at the start rates: {fxEffect}. The rest of the change, {moneyMoved}, is money added or spent, including money that arrived during the range and then moved with the rate."
 msgstr "The exchange-rate effect is what the balances held at the start would be worth at the end rates, less what they were worth at the start rates: {fxEffect}. The rest of the change, {moneyMoved}, is money added or spent, including money that arrived during the range and then moved with the rate."
@@ -2060,6 +2064,8 @@ msgid "Each spelling a bank uses for someone in this household. A payment naming
 msgstr "Each spelling a bank uses for someone in this household. A payment naming one is your own money moving, not income or spending."
 
 #. Title of the help panel, opened from Help in the menu
+#. Title of the help panel, opened from Help in the menu
+#: src/App.tsx
 #: src/help/HelpPanel.tsx
 msgid "Ask how to…"
 msgstr "Ask how to…"
@@ -6374,6 +6380,8 @@ msgid "Create household"
 msgstr "Create household"
 
 #. Title of a panel on the Your account panel
+#. Title of a panel on the Your account panel
+#: src/App.tsx
 #: src/screens/Profile.tsx
 msgid "Your account"
 msgstr "Your account"
@@ -7465,6 +7473,11 @@ msgstr "Nothing to look at."
 msgid "Added"
 msgstr "Added"
 
+#. Button: load the whole page again in the browser
+#: src/components/ScreenBoundary.tsx
+msgid "Reload"
+msgstr "Reload"
+
 #. placeholder {0}: format(Math.abs(left), currency)
 #: src/screens/Register.tsx
 msgid "{0} left to account for"
@@ -8472,8 +8485,10 @@ msgid "The server reset {user}'s password"
 msgstr "The server reset {user}'s password"
 
 #. Button on the app's menu and frame
+#. Button on the app's menu and frame
 #. Button: prepare the same release again
 #: src/App.tsx
+#: src/components/ScreenBoundary.tsx
 #: src/screens/Updates.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -11459,6 +11474,7 @@ msgstr "Ignore it and carry on"
 #. Text on the Income vs Expense report
 #. Text on the Net Worth report
 #. Text on the Reimbursements report
+#. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame

@@ -6,7 +6,8 @@
  * wants to make one.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLedgerListener } from "./lib/ledgerListener";
 import { UpdatedNotice } from "./components/UpdatedNotice";
@@ -14,37 +15,23 @@ import { api, setUnauthorizedHandler } from "./lib/api";
 import { EVERYTHING, loadCapabilities, productNameNow, useCapabilities, useProductName } from "./lib/capabilities";
 import type { Capabilities } from "./lib/capabilities";
 import { seedLocale } from "./lib/seedWords";
-import { Field, Problem } from "./components/bits";
+import { Field, Panel, Problem } from "./components/bits";
 import { RecoveryModeBanner } from "./components/RecoveryModeBanner";
 import { ReenrolmentDue } from "./components/ReenrolmentDue";
 import { ScreenBoundary } from "./components/ScreenBoundary";
+import { lazyScreen } from "./components/lazyScreen";
 import { SignInNotice } from "./components/SignInNotice";
 import { AcceptInvite } from "./screens/AcceptInvite";
 import { ResetAccount } from "./screens/ResetAccount";
-import { Accounts } from "./screens/Accounts";
-import { Categories } from "./screens/Categories";
-import { Admin } from "./screens/Admin";
-import { ApplicationManagement } from "./screens/ApplicationManagement";
-import { History } from "./screens/History";
-import { HouseholdPage } from "./screens/Household";
-import { ExchangeRates } from "./screens/ExchangeRates";
-import { Import } from "./screens/Import";
-import { Payees } from "./screens/Payees";
-import { PayeeCategorisation } from "./screens/PayeeCategorisation";
-import { Receipts } from "./screens/Receipts";
 import { REPORTS, Report, Reports, reportFor, reportScreen } from "./screens/Reports";
 import type { ReportPreset, ReportScreen } from "./screens/Reports";
 import { Register } from "./screens/Register";
 import type { RegisterPreset } from "./screens/Register";
 import { registerPresetFrom } from "./lib/registerLink";
-import { Profile } from "./screens/Profile";
 import { applyColours } from "./lib/theme";
 import { claimScreens, readSticky, writeSticky } from "./lib/sticky";
 import { forgetTheBrowser } from "./lib/signedOut";
-import { Rules } from "./screens/Rules";
-import { Setup } from "./screens/Setup";
 import { SignIn } from "./screens/SignIn";
-import { Transfers } from "./screens/Transfers";
 import type { Household, User } from "./lib/types";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -58,7 +45,25 @@ import { HelpContext } from "./help/HelpMark";
 
 // The help panel and its search, fetched the first time somebody asks (#460):
 // neither belongs in the bundle every page load pays for.
-const HelpPanel = lazy(() => import("./help/HelpPanel"));
+const HelpPanel = lazyScreen(() => import("./help/HelpPanel").then((it) => it.HelpPanel));
+
+// The other screens, each fetched when it is first opened. Signing in and the
+// register stay in the bundle: they are what the app opens on.
+const Accounts = lazyScreen(() => import("./screens/Accounts").then((it) => it.Accounts));
+const Admin = lazyScreen(() => import("./screens/Admin").then((it) => it.Admin));
+const ApplicationManagement = lazyScreen(() => import("./screens/ApplicationManagement").then((it) => it.ApplicationManagement));
+const Categories = lazyScreen(() => import("./screens/Categories").then((it) => it.Categories));
+const ExchangeRates = lazyScreen(() => import("./screens/ExchangeRates").then((it) => it.ExchangeRates));
+const History = lazyScreen(() => import("./screens/History").then((it) => it.History));
+const HouseholdPage = lazyScreen(() => import("./screens/Household").then((it) => it.HouseholdPage));
+const Import = lazyScreen(() => import("./screens/Import").then((it) => it.Import));
+const PayeeCategorisation = lazyScreen(() => import("./screens/PayeeCategorisation").then((it) => it.PayeeCategorisation));
+const Payees = lazyScreen(() => import("./screens/Payees").then((it) => it.Payees));
+const Profile = lazyScreen(() => import("./screens/Profile").then((it) => it.Profile));
+const Receipts = lazyScreen(() => import("./screens/Receipts").then((it) => it.Receipts));
+const Rules = lazyScreen(() => import("./screens/Rules").then((it) => it.Rules));
+const Setup = lazyScreen(() => import("./screens/Setup").then((it) => it.Setup));
+const Transfers = lazyScreen(() => import("./screens/Transfers").then((it) => it.Transfers));
 
 /**
  * Where How import works used to be a screen of its own (#73), the article it
@@ -470,12 +475,16 @@ export function App() {
     );
   if (setupNeeded)
     return (
-      <Setup
-        onDone={(owner) => {
-          setSetupNeeded(false);
-          setUser(owner);
-        }}
-      />
+      <ScreenBoundary resetKey="setup">
+        <Suspense fallback={null}>
+          <Setup
+            onDone={(owner) => {
+              setSetupNeeded(false);
+              setUser(owner);
+            }}
+          />
+        </Suspense>
+      </ScreenBoundary>
     );
   // Before "already signed in": following the link signs nobody in and
   // swaps no session, so whoever this browser is does not matter to it.
@@ -948,6 +957,13 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
             as it mounts, so one carried across a switch showed the first
             household's name and settings and saved them over the second's. */}
         <ScreenBoundary key={household.id} resetKey={`${screen}:${household.id}`}>
+        <Suspense
+          fallback={
+            <p className="muted">
+              <Trans comment="Text on the app's menu and frame">Loading…</Trans>
+            </p>
+          }
+        >
         {/* The register has an Import button of its own, and navigation lives
             here rather than in a screen. `onGo` takes the screen's name as a
             string, so the cast is the boundary: an unknown name would land on
@@ -1013,28 +1029,69 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
             household={household}
           />
         )}
+        </Suspense>
         </ScreenBoundary>
         </HelpContext.Provider>
       </main>
 
       {help && (
-        <Suspense fallback={null}>
+        <LazyPanel
+          name="help"
+          title={t({ message: "Ask how to…", comment: "Title of the help panel, opened from Help in the menu" })}
+          onClose={() => setHelp(null)}
+        >
           <HelpPanel
             screen={screen}
             start={help.start}
             onClose={() => setHelp(null)}
             onScreen={(name) => go(name as Screen)}
           />
-        </Suspense>
+        </LazyPanel>
       )}
 
       {profileOpen && (
-        <Profile user={user} households={list} onClose={() => setProfileOpen(false)} />
+        <LazyPanel
+          name="profile"
+          title={t({ message: "Your account", comment: "Title of a panel on the Your account panel" })}
+          onClose={() => setProfileOpen(false)}
+        >
+          <Profile user={user} households={list} onClose={() => setProfileOpen(false)} />
+        </LazyPanel>
       )}
       {review && TRANSLATED_LOCALES.includes(i18n.locale) && (
         <SuggestWording household={household} locale={i18n.locale} />
       )}
     </div>
+  );
+}
+
+/**
+ * A panel fetched when it is opened. It stands outside the page, so what went
+ * wrong is said in a panel of its own, with a way to close it, and the page
+ * behind is left as it was.
+ */
+function LazyPanel({
+  name,
+  title,
+  onClose,
+  children,
+}: {
+  name: string;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <ScreenBoundary
+      resetKey={name}
+      frame={(message) => (
+        <Panel title={title} onClose={onClose}>
+          {message}
+        </Panel>
+      )}
+    >
+      <Suspense fallback={null}>{children}</Suspense>
+    </ScreenBoundary>
   );
 }
 

@@ -58,6 +58,13 @@ history this repository does not have.
   list of what they may ask for, and leaves an interrupted update's record
   alone, saying so, when it names a container that is not the app's.
 
+### Changed
+
+- The app opens faster: the first visit downloads about a third less code. Each
+  screen other than Transactions is fetched when you first open it. If one
+  cannot be fetched, because the app was updated while the page was open or
+  the connection dropped, the page says so and offers to reload or try again.
+
 ### Fixed
 
 - The self-update tests no longer collide with the proxy GitHub's runners now keep
