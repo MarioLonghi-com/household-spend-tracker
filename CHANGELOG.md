@@ -158,6 +158,11 @@ history this repository does not have.
   another photo finishes sending.
 - Desktop app: large downloads and backups no longer slow to a crawl. A 100 MB
   file spent half a minute being copied over and over on its way to the window.
+- The sample agent client (`agent/mcp/`) keeps its key to the server it was
+  given. A redirect to another address used to be followed with the key
+  attached; it is now refused, and the error names the address. If your
+  instance is reached by a redirect, from `http` to `https` for example, give
+  the client the final address.
 
 ## 0.17.1 — 2026-11-13
 
