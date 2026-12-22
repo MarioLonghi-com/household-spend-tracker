@@ -70,6 +70,11 @@ history this repository does not have.
   altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
   builds Apple had accepted at once, and went red.
+- A One-time import of a few thousand rows no longer stands still for five
+  seconds per thousand of them, with every other screen refused as busy
+  meanwhile. The database's statistics were refreshed after each part of the
+  import, while the import itself still held the write lock; they are now
+  refreshed once, after it is committed.
 
 ### Security
 
