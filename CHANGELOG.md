@@ -107,6 +107,11 @@ history this repository does not have.
   on the Accounts screen to the number the message shows. **If you have
   imported such a file, check that account for rows that belong to another
   one**, and for amounts recorded in the wrong currency.
+- An amount written with an abbreviated currency is read whole: `Rs.500` in a
+  CSV, spreadsheet or PDF was read as 0.50, and `45,20 kr.` could make a whole
+  file read with the wrong decimal mark. **If your bank writes amounts like
+  that, check the ones already imported**: they are too small, or in the
+  second case a hundred times too large.
 
 ### Security
 
