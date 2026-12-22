@@ -120,6 +120,8 @@ history this repository does not have.
   the last stored one were ever asked for, and those rows stayed without a
   rate unless the range was refetched by hand. Dates the ECB has already been
   asked for and had nothing on are not asked for again on every press.
+- The register counts its rows once rather than two or three times, so a
+  search over a large ledger answers sooner. The figures are the same.
 
 ### Security
 

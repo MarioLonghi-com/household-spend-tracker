@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date as Date
 from decimal import Decimal
 
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import and_, false, func, or_, select, true
 from sqlalchemy.orm import Session, aliased
 
 from ..errors import Conflict, CurrencyMismatch, NotFound, ValidationError
@@ -995,6 +995,89 @@ def _reimbursement_is(household_id: str, view: ReimbursementView):
     return Transaction.reimbursement == ReimbursementState.written_off
 
 
+def _held_in(household_id: str, currencies: list[str]):
+    """The row's account is held in one of these codes."""
+    # An alias, so the amount sort's join onto `Account` -- added to the
+    # statement later -- cannot correlate the subquery away.
+    held = aliased(Account)
+    return Transaction.account_id.in_(
+        select(held.id).where(held.household_id == household_id, held.currency.in_(currencies))
+    )
+
+
+def _picked(uncategorised: bool, category_ids: list[str] | None, categorised: bool):
+    """The category picker's ticks as one clause, or None when none narrows."""
+    slices = []
+    if uncategorised:
+        # A boolean rather than ``category_id="__none"``: "no category" is not
+        # a category id, and overloading one parameter with a sentinel is how
+        # ``__none`` leaks into an API and then into every client that has to
+        # spell it.
+        #
+        # Transfers are excluded because they have no category *by design* --
+        # see ``transfer()`` -- so without this they would sit in the backlog
+        # permanently and it would never reach zero. The backlog is a worklist,
+        # and a worklist with rows nobody can action is not one.
+        #
+        # Collected rather than applied, so the picker's other ticks can join
+        # it as alternatives -- see `filtered`.
+        slices.append(
+            and_(
+                Transaction.category_id.is_(None),
+                Transaction.transfer_account_id.is_(None),
+            )
+        )
+    if category_ids:
+        slices.append(Transaction.category_id.in_(category_ids))
+    if categorised:
+        slices.append(Transaction.category_id.is_not(None))
+    return or_(*slices) if slices else None
+
+
+@dataclass(frozen=True, slots=True)
+class RegisterCounts:
+    """The three figures beside a page of the register."""
+
+    #: The rows every filter matches.
+    total: int
+    #: Those needing a category, the category picker set aside.
+    needs_category: int
+    #: Those every filter but the currency toggle matches, and it leaves out.
+    hidden_by_currency: int
+
+
+def register_counts(
+    session: Session,
+    household_id: str,
+    *,
+    uncategorised: bool = False,
+    category_ids: list[str] | None = None,
+    categorised: bool = False,
+    currencies: list[str] | None = None,
+    **rest,
+) -> RegisterCounts:
+    """What `filtered` matches with these filters, counted three ways at once.
+
+    The three differ only in whether the category picker and the currency
+    toggle apply, so the rows every *other* filter matches are read once and
+    those two are decided per row. As three statements, each ran the whole
+    filter again -- a search of every payee and memo included.
+    """
+    picked = _picked(uncategorised, category_ids, categorised)
+    needs = _picked(True, None, False)
+    shown = _held_in(household_id, currencies) if currencies else true()
+    picked = true() if picked is None else picked
+    total, needing, any_currency = session.execute(
+        filtered(household_id, **rest).with_only_columns(
+            func.count().filter(and_(picked, shown)),
+            func.count().filter(and_(needs, shown)),
+            func.count().filter(picked),
+            maintain_column_froms=True,
+        )
+    ).one()
+    return RegisterCounts(total, needing, any_currency - total)
+
+
 def filtered(
     household_id: str,
     *,
@@ -1071,48 +1154,16 @@ def filtered(
     if account_ids:
         stmt = stmt.where(Transaction.account_id.in_(account_ids))
     if currencies:
-        # An alias, so the amount sort's join onto `Account` -- added to this
-        # statement later -- cannot correlate the subquery away.
-        held = aliased(Account)
-        stmt = stmt.where(
-            Transaction.account_id.in_(
-                select(held.id).where(
-                    held.household_id == household_id, held.currency.in_(currencies)
-                )
-            )
-        )
+        stmt = stmt.where(_held_in(household_id, currencies))
     if since:
         stmt = stmt.where(Transaction.date >= since)
     if until:
         stmt = stmt.where(Transaction.date <= until)
     if cleared is not None:
         stmt = stmt.where(Transaction.cleared == cleared)
-    slices = []
-    if uncategorised:
-        # A boolean rather than ``category_id="__none"``: "no category" is not
-        # a category id, and overloading one parameter with a sentinel is how
-        # ``__none`` leaks into an API and then into every client that has to
-        # spell it.
-        #
-        # Transfers are excluded because they have no category *by design* --
-        # see ``transfer()`` -- so without this they would sit in the backlog
-        # permanently and it would never reach zero. The backlog is a worklist,
-        # and a worklist with rows nobody can action is not one.
-        #
-        # Collected rather than applied, so the picker's other ticks can join
-        # it as alternatives -- see the docstring.
-        slices.append(
-            and_(
-                Transaction.category_id.is_(None),
-                Transaction.transfer_account_id.is_(None),
-            )
-        )
-    if category_ids:
-        slices.append(Transaction.category_id.in_(category_ids))
-    if categorised:
-        slices.append(Transaction.category_id.is_not(None))
-    if slices:
-        stmt = stmt.where(or_(*slices))
+    picked = _picked(uncategorised, category_ids, categorised)
+    if picked is not None:
+        stmt = stmt.where(picked)
     if category_id:
         stmt = stmt.where(Transaction.category_id == category_id)
     if payee_id:
