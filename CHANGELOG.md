@@ -85,6 +85,11 @@ history this repository does not have.
 - The import preview shows the category a line will really land in when a
   rewrite rule has renamed its payee. It looked the payee up by the bank's
   words, and the commit by the rewritten name.
+- A receipt photograph with a damaged metadata block is kept, the right way up
+  when its orientation can still be read, instead of being refused with a
+  server error.
+- The housekeeping that deletes receipt pictures nothing points at no longer
+  reads the pictures into memory to do it.
 
 ### Security
 
