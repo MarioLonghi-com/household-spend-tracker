@@ -4,15 +4,19 @@ The design notes' sketch (Part 17): a `go_back` request, behind the owner's
 step-up and the version typed; only to the version immediately before, and
 only while its image and the update's backup still exist; the backup
 restored with the previous image *exactly as rollback R1-R4 does*. Since
-revision 4 (C9) the previous container is **recreated** from the
-configuration step 9 saved, `history/<update>.previous.json`, rather than
-depended on: a later `compose up` may have removed the parked one.
+revision 4 (C9) the previous container is **recreated** rather than depended
+on: a later `compose up` may have removed the parked one. It is remade **with
+the reach the running one has**: the app's container as the engine describes
+it now, with the previous image. `history/<update>.previous.json`, which step
+9 saves, is a file in a volume the app can write, so it says that the update
+kept a previous version and nothing about what the container may do. An owner
+who changed the compose file since the update gets the setup of today.
 
 | # | Step | If it fails |
 |---|---|---|
 | 0 | The request was validated and the journal begun, holding the recovery code's hash (`intake`). | refused |
-| G1 | **Preflight**: the app runs the version the update went to; the previous image is present and still verifies as the release it says it is; the saved configuration is there and is a shape the engine client accepts; the update's backup is on the disk and verifies; the sidecar runs; disk and memory. | not started |
-| G2 | The previous container recreated from the saved configuration, stopped, as `<name>-previous`, parked with restart policy `no` (a stopped leftover of that name is removed first). | not started |
+| G1 | **Preflight**: the app runs the version the update went to; the previous image is present and still verifies as the release it says it is; the app's container is a shape the engine client accepts back; the update's backup is on the disk and verifies; the sidecar runs; disk and memory. | not started |
+| G2 | The previous container recreated as the running app is set up, stopped, as `<name>-previous`, parked with restart policy `no` (a stopped leftover of that name is removed first). | not started |
 | G3 | The app stopped (30 s), and the maintenance page started where it was, from the previous image. | the app is started again; not started |
 | R1 | The app removed. The maintenance page stays. | 4.3's rule |
 | R2 | The update's backup restored **with the previous image**. The ledger it replaces is kept beside it as `.before-restore-<stamp>`. | 4.3's rule |
@@ -39,7 +43,6 @@ from __future__ import annotations
 import contextlib
 import json
 import os
-from dataclasses import replace
 
 from updater import contract, journal, oneoff, pin, prepare, shapes, survey, verify, volume
 from updater import engine as eng
@@ -49,7 +52,6 @@ from updater.apply import (
     Apply,
     StepFailed,
     previous_name,
-    restart_policy,
 )
 from updater.site import APP_REPOSITORY, UPDATER_REPOSITORY, Kit, Records
 from updater.volume import UnsafeFile, Volume
@@ -218,8 +220,7 @@ class GoBack(Apply):
                 or "That is no longer the last update, so it cannot be gone back from."
             )
         source = source_context(self.vol, update_id)
-        saved = previous_config(self.vol, update_id)
-        assert source is not None and saved is not None  # last_update checked both
+        assert source is not None  # last_update checked it
         app = survey.app(client)
         running = app.running_app
         if running.local_build:
@@ -240,16 +241,15 @@ class GoBack(Apply):
             sidecar = survey.sidecar_of(client, app.inspect)
             if sidecar is None or not sidecar.running:
                 raise survey.NotStarted("The Tailscale sidecar is not running.")
-            client.scope = replace(client.scope, sidecar=sidecar.name)
+            survey.adopt_sidecar(client, sidecar)
+        survey.adopt_networks(client, app.inspect)
         try:
             body = shapes.copy_app(
-                saved, old_ref, image_config=image.get("Config"), sidecar_id=sidecar.id if sidecar else None
+                app.inspect, old_ref, image_config=app.image, sidecar_id=sidecar.id if sidecar else None
             )
             eng.guard_create(body, client.scope)
         except (eng.NotAllowed, ValueError) as e:
-            raise survey.NotStarted(
-                f"The saved configuration of {self.back_to} has a setting the updater will not copy: {e}"
-            ) from None
+            raise survey.NotStarted(f"The app container has a setting the updater will not copy: {e}") from None
         try:
             measured = prepare.measure(self.kit, app, self.id)
         except prepare.PrepareFailed as e:
@@ -260,7 +260,7 @@ class GoBack(Apply):
             measured,
             engine=self.kit.site.engine,
             new_image_bytes=0,
-            memory_needed=prepare.app_memory(saved) + prepare.MEMORY_SPARE,
+            memory_needed=prepare.app_memory(app.inspect) + prepare.MEMORY_SPARE,
             update_backups=prepare.update_backup_names(self.vol),
         )
         if problem:
@@ -272,7 +272,6 @@ class GoBack(Apply):
                 "verify, so going back would have nothing to restore."
             )
         labels = (app.inspect.get("Config") or {}).get("Labels") or {}
-        own = source.get("previous_restart_policy")
         self.remember(
             app_name=app.name,
             current_id=app.inspect["Id"],
@@ -285,7 +284,7 @@ class GoBack(Apply):
             old_version=self.back_to,
             old_revision=((image.get("Config") or {}).get("Labels") or {}).get(verify.REVISION_LABEL),
             backup=folder,
-            previous_restart_policy=dict(own) if isinstance(own, dict) and own.get("Name") else restart_policy(app.inspect),
+            previous_restart_policy=self.own_restart_policy(app.inspect),
             sidecar=(
                 {"id": sidecar.id, "name": sidecar.name, "service": sidecar.service, "started_at": sidecar.started_at}
                 if sidecar
@@ -341,8 +340,14 @@ class GoBack(Apply):
         return found == folder
 
     def g2(self) -> None:
-        """C9: the previous container from its saved configuration, stopped and parked."""
-        self.start("G2", f"Making the container of {self.back_to} again from its saved configuration.")
+        """The previous version's container, stopped and parked: the running app's, with the image changed.
+
+        What it mounts, joins, publishes, runs and runs as is what the engine
+        says of the app's container now, never what a file in the shared
+        volume says (`history/<update>.previous.json` and the journal are
+        both files the app can write).
+        """
+        self.start("G2", f"Making the container of {self.back_to} again, set up as the app is now.")
         parked = previous_name(self.app_name)
         stale = survey.find(self.client, parked)
         if stale is not None and stale.get("Id") != self.ctx.get("previous_id"):
@@ -351,16 +356,14 @@ class GoBack(Apply):
             self.client.remove(stale["Id"], force=True)
         if self.ctx.get("previous_id") and self.by_id(str(self.ctx["previous_id"])) is not None:
             return
-        saved = previous_config(self.vol, str(self.ctx["update_id"]))
-        if saved is None:
-            raise StepFailed("the previous version's saved configuration is gone")
-        old_ref = str(self.ctx["old_ref"])
-        image = prepare.present(self.client, old_ref)
-        sidecar = self.sidecar_now(self.client.inspect(str(self.ctx["current_id"]))) if self.ctx.get("layout") == "sidecar" else None
+        current = self.client.inspect(str(self.ctx["current_id"]))
+        survey.app_only(self.client, current)
+        survey.adopt_networks(self.client, current)
+        sidecar = self.sidecar_now(current) if self.ctx.get("layout") == "sidecar" else None
         body = shapes.copy_app(
-            saved,
-            old_ref,
-            image_config=(image or {}).get("Config"),
+            current,
+            str(self.ctx["old_ref"]),
+            image_config=(survey.image_of(self.client, current) or {}).get("Config"),
             sidecar_id=sidecar.id if sidecar else None,
         )
         body["HostConfig"]["RestartPolicy"] = dict(PARKED_POLICY)
@@ -393,6 +396,8 @@ class GoBack(Apply):
         self.runner.discard(self.name("placard"))
         cid = self.ctx.get("current_id")
         current = self.by_id(str(cid)) if cid else None
+        if current is not None:
+            survey.app_only(self.client, self.client.inspect(str(cid)))
         if current is not None and not survey.running(current):
             self.client.start(str(cid))
 
@@ -441,6 +446,9 @@ class GoBack(Apply):
     def resume(self) -> str:
         """5.6 for a go-back: before R1 nothing is lost, so not started; from R1 on, carry on."""
         step = self.j.step
+        problem = self.names_the_app()
+        if problem is not None and step not in ("0", "G1", "G2", "G3"):
+            return self.left_alone(problem)
         self.records.say("The updater restarted; resuming going back.")
         if step in ("0", "G1", "G2", "G3") or "current_id" not in self.ctx:
             with contextlib.suppress(_STEP_ERRORS):

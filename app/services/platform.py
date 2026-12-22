@@ -42,6 +42,7 @@ from .. import __version__, build, config, logging_setup
 from ..api import dbview
 from ..auth import setup as setup_service
 from ..models import Base, Household, Receipt, Transaction
+from ..permissions import partial_of
 
 
 def _settings():
@@ -662,11 +663,19 @@ def make_backup() -> Backup:
     # transaction, and every session this app hands out is in one.
     import sqlite3
 
-    with contextlib.closing(sqlite3.connect(db, isolation_level=None)) as connection:
-        try:
-            connection.execute("VACUUM INTO ?", (str(target),))
-        except sqlite3.Error as problem:
+    # Under a name `backups()` does not list, and renamed once it is whole: a
+    # copy that ran out of disk is not offered as a backup.
+    partial = partial_of(target)
+    try:
+        with contextlib.closing(sqlite3.connect(db, isolation_level=None)) as connection:
+            connection.execute("VACUUM INTO ?", (str(partial),))
+        os.replace(partial, target)
+    except BaseException as problem:
+        for left in (partial, partial.with_name(partial.name + "-journal")):
+            left.unlink(missing_ok=True)
+        if isinstance(problem, sqlite3.Error | OSError):
             raise BackupFailed(str(problem)) from problem
+        raise
 
     return Backup(
         name=target.name,

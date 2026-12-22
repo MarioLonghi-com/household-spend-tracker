@@ -34,6 +34,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from app import paths  # noqa: E402
 from app.config import settings  # noqa: E402
+from app.permissions import partial_of  # noqa: E402
 
 #: Tables that are nothing but live authentication state. A snapshot has no use
 #: for them and they are the most sensitive rows in the file, so they are
@@ -380,11 +381,31 @@ def _scrub_known_numbers(snap: sqlite3.Connection) -> int:
 
 
 def build(source: pathlib.Path, destination: pathlib.Path) -> dict[str, int]:
+    """The redacted copy of `source`, at `destination` once every redaction is done.
+
+    Made under a temporary name beside it and renamed at the end. A build that
+    stops halfway leaves no copy behind, and the snapshot that was there stays.
+    """
     if not source.exists():
         raise SystemExit(f"no database at {source}. Run `make migrate` first.")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.unlink(missing_ok=True)
+    partial = partial_of(destination)
+    _discard(partial)  # one a killed build left behind
+    try:
+        wiped = _build(source, partial)
+        os.replace(partial, destination)
+    except BaseException:
+        _discard(partial)
+        raise
+    return wiped
 
+
+def _discard(partial: pathlib.Path) -> None:
+    for path in (partial, partial.with_name(partial.name + "-journal")):
+        path.unlink(missing_ok=True)
+
+
+def _build(source: pathlib.Path, destination: pathlib.Path) -> dict[str, int]:
     # Read-only, so a running server is never disturbed. VACUUM INTO writes a
     # consistent copy even while the source is being written to.
     live = sqlite3.connect(f"file:{source}?mode=ro", uri=True)

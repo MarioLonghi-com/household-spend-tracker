@@ -31,6 +31,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import lzma
 import os
 import sqlite3
 import zipfile
@@ -373,7 +374,7 @@ LEFTOVER_SECONDS = 3600
 
 
 def sweep_leftovers(directory: Path, *, now: float | None = None) -> int:
-    """Remove download zips a crash left behind. Returns how many went.
+    """Remove download zips and half-made backups a crash left behind. Returns how many went.
 
     Normally the response removes its own zip once it has been sent. This is
     for the times it did not get to -- and a full copy of the ledger lying in
@@ -385,7 +386,7 @@ def sweep_leftovers(directory: Path, *, now: float | None = None) -> int:
         return 0
     cutoff = (time.time() if now is None else now) - LEFTOVER_SECONDS
     gone = 0
-    for path in directory.glob(".download-*.zip"):
+    for path in (*directory.glob(".download-*.zip"), *directory.glob(".spendtracker-*.partial")):
         try:
             if path.stat().st_mtime < cutoff:
                 path.unlink()
@@ -409,7 +410,7 @@ def unpack(archive: Path, into: Path) -> Path:
     """
     try:
         opened = zipfile.ZipFile(archive)
-    except zipfile.BadZipFile as broken:
+    except (zipfile.BadZipFile, NotImplementedError) as broken:
         raise BundleRefused(f"{archive} is not a zip file ({broken})") from broken
     with opened:
         seen: set[str] = set()
@@ -442,7 +443,18 @@ def unpack(archive: Path, into: Path) -> Path:
                                 f"than a backup's {base} can be"
                             )
                         out.write(chunk)
-            except (zipfile.BadZipFile, zlib.error, EOFError) as broken:
+            except RuntimeError as sealed:
+                # What `zipfile` raises for an entry behind a password, and
+                # for a compression it cannot read. `BundleRefused` is a
+                # RuntimeError too, and already says what it means.
+                target.unlink(missing_ok=True)
+                if isinstance(sealed, BundleRefused):
+                    raise
+                raise BundleRefused(
+                    f"{archive}'s {base} is behind a password or packed in a way this cannot "
+                    "read. Use the zip as it was downloaded"
+                ) from sealed
+            except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError) as broken:
                 # zipfile itself stops at the size the entry claims and then
                 # fails its CRC; that is a damaged backup, not a crash.
                 target.unlink(missing_ok=True)

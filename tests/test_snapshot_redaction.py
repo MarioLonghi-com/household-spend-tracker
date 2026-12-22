@@ -192,3 +192,27 @@ def test_an_ignored_suggestion_is_cut_to_its_last_four_in_the_snapshot(client, t
         ]
     finally:
         snap.close()
+
+
+def test_a_build_that_stops_halfway_leaves_no_copy_and_keeps_the_last_snapshot(tmp_path, monkeypatch):
+    """The copy exists before it is redacted. Stopped in between, it is not left lying there."""
+    import pytest
+
+    from scripts import db_view
+
+    source, destination = tmp_path / "live.sqlite3", tmp_path / "out" / "snapshot.sqlite3"
+    with sqlite3.connect(source) as live:
+        live.execute("CREATE TABLE transactions (id TEXT)")
+        live.execute("CREATE TABLE login_attempts (email_canonical TEXT)")
+        live.execute("INSERT INTO login_attempts VALUES ('someone@example.com')")
+    live.close()
+    db_view.build(source, destination)
+    good = destination.read_bytes()
+    assert b"someone@example.com" not in good
+
+    # A column REDACTIONS blanks is gone: refused, with the copy already made.
+    monkeypatch.setitem(db_view.REDACTIONS, "transactions", {"renamed_away": "NULL"})
+    with pytest.raises(SystemExit, match="renamed_away"):
+        db_view.build(source, destination)
+    assert [p.name for p in destination.parent.iterdir()] == ["snapshot.sqlite3"]
+    assert destination.read_bytes() == good

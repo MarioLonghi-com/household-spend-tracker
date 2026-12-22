@@ -56,10 +56,30 @@ history this repository does not have.
 
 ### Fixed
 
+- A backup that fails halfway, on a full disk for instance, is no longer
+  listed under *Backups* as if it were a good one.
+- `make snapshot` no longer leaves a half-made copy behind when it stops
+  partway; the last good snapshot stays where it was.
+- Restoring from a zip that has a password, or is packed in a way this cannot
+  read, now says so in a sentence.
+- The updater refuses a malformed request, and passes over a file of the wrong
+  type in its shared volume, instead of stopping on it.
+- The Docker image's web client is built with Node 22, the supported release
+  the tests run on, instead of Node 25, which no longer gets fixes.
 - The Mac App Store upload step reads Apple's answer again. Xcode 26.3's
   altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
   recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
   builds Apple had accepted at once, and went red.
+
+### Security
+
+- Going back to the previous version, and finishing an update that was
+  interrupted, now set the app up exactly as the app you are running is: the
+  same ports, networks, volumes, user and settings, read from the container
+  engine itself. If you changed the compose file since the update, going back
+  keeps your change. The updater also holds the app's containers to a tighter
+  list of what they may ask for, and leaves an interrupted update's record
+  alone, saying so, when it names a container that is not the app's.
 
 ## 0.17.1 — 2026-11-13
 

@@ -227,8 +227,9 @@ The updater checks first that the previous image is still on the machine and
 still verifies as that release, and that the backup is on the disk and
 verifies. If one of them is not, nothing is stopped: *Going back did not
 start*. Otherwise it stops the app, restores the backup **with the previous
-image**, starts the previous version from the configuration it saved after
-the update, checks it answers, and pins it in `.env` and `pin/release.env`.
+image**, starts the previous version set up as the app is now (the same
+ports, networks, volumes and settings, so a compose file you changed since the
+update still counts), checks it answers, and pins it in `.env` and `pin/release.env`.
 The ledger it replaced stays beside it as `spendtracker.sqlite3.before-restore-<stamp>`.
 If the restore or the start fails three times, the recovery page opens, with
 the code you saved. The updater stays on its version: a newer updater works

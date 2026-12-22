@@ -1152,7 +1152,7 @@ class Run:
         r.check(app["Image"] == s.image_id(s.app_ref(A)), f"{s.app_name} runs {A}'s digest")
         r.check(
             app["Id"] not in (b.app["Id"], b_app["Id"]),
-            "it is a container made again from the saved configuration, not the parked one or B's",
+            "it is a container made again as the running app was, not the parked one or B's",
         )
         want = ((b.app.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name") or "no"
         got = ((app.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name") or "no"

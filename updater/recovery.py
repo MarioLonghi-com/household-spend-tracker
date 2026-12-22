@@ -83,7 +83,7 @@ from dataclasses import dataclass
 
 from updater import contract, health, journal, oneoff, pin, prepare, shapes, survey, verify, volume
 from updater import engine as eng
-from updater.apply import _STEP_ERRORS, Apply, StepFailed
+from updater.apply import _STEP_ERRORS, LEFT_ALONE, Apply, StepFailed
 from updater.contract import RecoveryRequest, Refusal
 from updater.detect import VERSION_LABEL, label_version
 from updater.goback import for_journal
@@ -475,6 +475,11 @@ class Recovery:
         self.record(j.id, {"kind": kind, "result": "running", "sentence": "Started."})
         self.answer(request, "accepted", "Accepted. The updater is working on it; this page stops meanwhile.")
         a = for_journal(self.kit, j)
+        if a.names_the_app() is not None:
+            # Nothing is stopped or removed on the word of such a journal; the page stays.
+            self.record(j.id, {"kind": kind, "result": "failed", "sentence": LEFT_ALONE}, replace_last=True)
+            self.answer(request, "failed", LEFT_ALONE)
+            return "failed"
         a.remember(recovery_action={"kind": kind, "at": contract.iso(self.now())})
         self.kit.sleep(ACCEPT_GRACE_SECONDS)
         self.busy = True
@@ -721,7 +726,7 @@ class Recovery:
             if last is None or now - last < STUCK_SECONDS:
                 continue
             a = for_journal(self.kit, j)
-            if survey.running(survey.find(a.client, a.app_name)):
+            if survey.running(survey.find(a.client, a.app_name)) or a.names_the_app() is not None:
                 continue
             a.recovery_page(stop_app=False)
             a.remember(recovery_mode=contract.iso(now))
@@ -778,6 +783,9 @@ class Recovery:
         sidecar = None
         if shapes.network_of(seen)[0].startswith(("container:", "service:")):
             sidecar = survey.sidecar_of(client, seen)
+            if sidecar is not None:
+                survey.adopt_sidecar(client, sidecar)
+        survey.adopt_networks(client, seen)
         volume.write_json(self.vol.recovery_mode, contract.recovery_mode("ledger_ahead", None, now))
         body = shapes.placard(
             seen,
