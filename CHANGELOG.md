@@ -115,6 +115,11 @@ history this repository does not have.
 - A statement with an empty row of cells in the title block above its table
   can be read again. The header was looked for one row too low, so every line
   was refused.
+- *Fetch now* brings in the exchange rates that older transactions need. After
+  an import had added rows from before the first stored rate, only dates after
+  the last stored one were ever asked for, and those rows stayed without a
+  rate unless the range was refetched by hand. Dates the ECB has already been
+  asked for and had nothing on are not asked for again on every press.
 
 ### Security
 

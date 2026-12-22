@@ -468,8 +468,8 @@ class WeekStart(enum.StrEnum):
 class FxFetchMode(enum.StrEnum):
     """What one press of Fetch now asks for (#396 §5.1)."""
 
-    #: Every date after the last stored rate, or since the earliest
-    #: transaction in that currency the first time. What the button does.
+    #: Every date since the earliest transaction in that currency that has no
+    #: stored rate, and those after the last one. What the button does.
     missing = "missing"
     #: Since and until, overwriting what it fetches. For repairing a bad
     #: download, behind a secondary control.
