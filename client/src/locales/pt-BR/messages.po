@@ -10152,6 +10152,12 @@ msgstr "Nenhuma coluna de data encontrada -- confira se o arquivo tem uma linha 
 msgid "notice.statement.read.no_rows"
 msgstr "Este arquivo não tem linhas"
 
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "Um valor como “{example}” pode ser lido como milhares ou com vírgula decimal, e nada no arquivo diz qual dos dois. Valores lidos como milhares: {count}. Confira-os na prévia antes de importar"
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"

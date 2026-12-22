@@ -453,9 +453,10 @@ class _Currencies:
     def belongs_elsewhere(self, row: ParsedRow) -> bool:
         """A row in another currency that is another account's, not a problem.
 
-        Never an OFX row: an OFX file is one account (one `ACCTID`), so a
-        transaction there in another currency is still this account's money
-        -- skipping it would drop real spending without a word.
+        Never an OFX row: an OFX file says which account each transaction is
+        in (`ParsedRow.product` when it holds several), so one of this
+        account's in another currency is still this account's money --
+        skipping it would drop real spending without a word.
         """
         return self.several and row.currency_from == "column"
 

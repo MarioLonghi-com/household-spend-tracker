@@ -10152,6 +10152,12 @@ msgstr "No date column found -- check the file has a header row, or add one"
 msgid "notice.statement.read.no_rows"
 msgstr "This file has no rows"
 
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "An amount like “{example}” reads as thousands or with a decimal comma, and nothing in the file says which. Amounts read as thousands: {count}. Check them in the preview before importing"
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"

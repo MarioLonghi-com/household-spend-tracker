@@ -10152,6 +10152,12 @@ msgstr "No se ha encontrado ninguna columna de fecha -- comprueba que el archivo
 msgid "notice.statement.read.no_rows"
 msgstr "Este archivo no tiene filas"
 
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "Un importe como «{example}» se puede leer como miles o con coma decimal, y nada en el archivo dice cuál de los dos es. Importes leídos como miles: {count}. Revísalos en la vista previa antes de importar"
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"

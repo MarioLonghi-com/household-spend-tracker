@@ -41,8 +41,9 @@ class ParsedRow:
     #: Whatever else the format said about this row. Kept so the transaction can
     #: still be explained years later, when the file it came from is gone.
     details: dict = dataclasses.field(default_factory=dict)
-    #: Which account this row belongs to, in a file that holds several (the
-    #: value of the product column). None when the file holds one account.
+    #: Which account this row belongs to, in a file that holds several: the
+    #: value of the product column, or the account number an OFX statement
+    #: gives. None when the file holds one account.
     product: str | None = None
     #: Charged on top of `amount`, as a positive figure. None when the file
     #: has no fee column; the running balance moves by `amount - fee`.
@@ -56,10 +57,11 @@ class ParsedRow:
     #: which is all any row was before issue #260.
     currency: str | None = None
     #: Where `currency` came from: ``"column"`` for a table's currency column,
-    #: ``"ofx"`` for an OFX file, ``"agent"`` for a row an agent posted. It matters to the caller: a table may hold
-    #: several accounts' rows in several currencies, while an OFX file is one
-    #: account (one `ACCTID`), so a row in another currency there is still that
-    #: account's money.
+    #: ``"ofx"`` for an OFX file, ``"agent"`` for a row an agent posted. It
+    #: matters to the caller: a table may hold several accounts' rows in
+    #: several currencies, while an OFX file names the account of every row it
+    #: holds (`product`, when there are several), so a row of this account in
+    #: another currency there is still that account's money.
     currency_from: str | None = None
     #: The bank's rate for a transaction in another currency, as written (OFX
     #: `CURRATE`). For the person to read; nothing converts with it.
@@ -96,6 +98,7 @@ def _parse_ofx(raw: bytes) -> list[ParsedRow]:
         row.payee = transaction.name or transaction.memo
         row.memo = transaction.memo if transaction.name else None
         row.fitid = transaction.fitid
+        row.product = transaction.account
         row.currency = transaction.currency
         row.currency_from = "ofx" if transaction.currency else None
         row.currency_rate = transaction.currency_rate

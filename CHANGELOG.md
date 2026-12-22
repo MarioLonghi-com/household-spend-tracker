@@ -92,6 +92,21 @@ history this repository does not have.
   reads the pictures into memory to do it.
 - Importing a file with more than about sixteen thousand different amounts no
   longer fails while looking for transfers.
+- An OFX file that writes its amounts with a decimal comma is read right:
+  `-12,50` was read as 1,250. A comma on its own is now the decimal mark, and
+  where a file has both marks the last one is. An amount like `1,234` can mean
+  either; it is still read as thousands, and the preview now says so and how
+  many there are. **If you have imported OFX files from a bank that writes
+  decimal commas, check those amounts in the register**: a wrong one is a
+  hundred times too large (ten times where the bank wrote one decimal).
+  History can undo a whole import, and the file can then be read again.
+- An OFX file that holds several accounts is read one account at a time, each
+  in its own currency. Everything in it was read as the first account's, in
+  the first account's currency. The import now asks which of them an account
+  is, as it does for a Revolut export: set the account's *statement product*
+  on the Accounts screen to the number the message shows. **If you have
+  imported such a file, check that account for rows that belong to another
+  one**, and for amounts recorded in the wrong currency.
 
 ### Security
 

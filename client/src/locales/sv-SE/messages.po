@@ -10152,6 +10152,12 @@ msgstr "Ingen datumkolumn hittades -- kontrollera att filen har en rubrikrad, el
 msgid "notice.statement.read.no_rows"
 msgstr "Filen har inga rader"
 
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "Ett belopp som ”{example}” kan läsas som tusental eller med decimalkomma, och inget i filen säger vilket. Belopp som lästes som tusental: {count}. Kontrollera dem i förhandsvisningen innan du importerar"
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"
