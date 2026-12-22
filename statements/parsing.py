@@ -141,11 +141,8 @@ def parse(raw: bytes, fmt: sniffing.Format, *, converted: bool = False) -> list[
         raw = sniffing.as_table_bytes(raw)
 
     text, _ = sniffing.decode(raw)
-    lines = [line for line in text.splitlines() if line.strip()]
-    if not lines:
-        return []
-
-    rows = sniffing.read_rows(lines, fmt.delimiter)
+    # The same rows `sniff` counted `skip_rows` in.
+    rows = sniffing.table_rows(text, fmt.delimiter)
     # The header is wherever the sniffer found it, not row 0. These two used to
     # disagree -- headers from row 0, data from `1 + skip_rows` -- so on any
     # file with a title block above the table every column name was wrong.

@@ -309,6 +309,18 @@ def read_rows(lines, delimiter: str) -> list[list[str]]:
         ) from exc
 
 
+def table_rows(text: str, delimiter: str) -> list[list[str]]:
+    """The rows of a table that say something, for `sniff` and `parse` alike.
+
+    `skip_rows` counts rows, so the two have to count the same ones. `sniff`
+    left out a row of empty cells (``;;``) and `parse` left out only an empty
+    line, so one ``;;`` in a title block above the table moved the header a
+    row down for `parse`: its column names came from the wrong line, and every
+    transaction was a line that could not be read.
+    """
+    return [row for row in read_rows(text.splitlines(), delimiter) if any(cell.strip() for cell in row)]
+
+
 def did_not_happen(record: dict[str, str], fmt: Format) -> str | None:
     """The state a row carries, when that state means no money moved.
 
@@ -804,7 +816,7 @@ def sniff(
         warnings.append(C1_CONTROLS)
 
     delimiter = _guess_delimiter(text[:8000])
-    rows = [row for row in read_rows(text.splitlines(), delimiter) if any(row)]
+    rows = table_rows(text, delimiter)
     if not rows:
         return Sniffed(format=Format(encoding=encoding, delimiter=delimiter), warnings=["this file has no rows"])
 

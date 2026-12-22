@@ -112,6 +112,9 @@ history this repository does not have.
   file read with the wrong decimal mark. **If your bank writes amounts like
   that, check the ones already imported**: they are too small, or in the
   second case a hundred times too large.
+- A statement with an empty row of cells in the title block above its table
+  can be read again. The header was looked for one row too low, so every line
+  was refused.
 
 ### Security
 

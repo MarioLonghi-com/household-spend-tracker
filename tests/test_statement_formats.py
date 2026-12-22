@@ -559,3 +559,27 @@ def test_a_date_with_a_time_is_a_format_not_a_failure():
     assert sniffed.format.date_format == "%Y-%m-%d %H:%M:%S"
     assert not [w for w in sniffed.warnings if "date format" in w], sniffed.warnings
     assert good(rows)[0].when == date(2026, 1, 1)
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        "Extracto de cuenta;;\n;;\n",
+        ";;\nTitular;Jane Doe;\n; ;\n",
+        "Extracto de cuenta;;\n   \n\n;;\n;;\n",
+    ],
+)
+def test_a_row_of_empty_cells_above_the_table_does_not_move_its_header(above):
+    """`sniff` counted the header past the empty row and `parse` did not, so the
+    names of the columns came from the wrong line and no row could be read."""
+    raw = (
+        above
+        + "Fecha;Concepto;Importe\n05/01/2026;MERCADO;-45,20\n;;\n16/01/2026;NOMINA;2.100,00\n"
+    ).encode()
+    sniffed, rows = parsing.read(raw)
+    assert sniffed.format.date_column == "Fecha"
+    assert sniffed.row_count == 2
+    assert [(row.payee, row.amount, row.problem) for row in rows] == [
+        ("MERCADO", Decimal("-45.20"), None), ("NOMINA", Decimal("2100.00"), None),
+    ]
+    assert [row.line_no for row in rows] == [sniffed.format.skip_rows + 2, sniffed.format.skip_rows + 3]
