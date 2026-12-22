@@ -82,6 +82,9 @@ history this repository does not have.
   when the name starts with or contains an accented capital such as
   *Économie*, says the name is taken instead of ending in a server error, and
   an import finds such a category instead of trying to make it twice.
+- The import preview shows the category a line will really land in when a
+  rewrite rule has renamed its payee. It looked the payee up by the bank's
+  words, and the commit by the rewritten name.
 
 ### Security
 

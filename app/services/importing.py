@@ -1810,7 +1810,9 @@ def preview_categories(
         elif parsed.get("payee"):
             # Looked up, never created: a preview that is abandoned should not
             # leave payees behind for statements that were never imported.
-            payee = payees.get(payee_service.fold(str(parsed["payee"])))
+            # By the name the commit will use: a rewrite rule's, where one fired.
+            name = parsed.get("payee_rewritten") or parsed["payee"]
+            payee = payees.get(payee_service.fold(str(name)))
 
         chosen_id = None
         if payee is not None:
