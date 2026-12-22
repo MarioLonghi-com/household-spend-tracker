@@ -4834,11 +4834,6 @@ msgstr "Lösennyckeln kunde inte registreras här. Börja om."
 msgid "error.passkey.refused"
 msgstr "Den lösennyckeln kan inte logga in här"
 
-#. js-lingui-explicit-id
-#: src/lib/errorMessages.ts
-msgid "error.passkey.too_many_at_once"
-msgstr "För många inloggningar samtidigt. Försök igen om en minut."
-
 #. Why passkeys cannot be used here; {reason} picks the sentence. See GLOSSARY.md (passkey)
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -9167,6 +9162,10 @@ msgstr "{said} Den blev klar {at}."
 msgid "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
 msgstr "Det registreras som en riktig transaktion det datumet, inte som en dold siffra, så det syns i registret och kan rättas som allt annat. För ett kort eller ett lån skriver du det du är skyldig som ett negativt tal."
 
+#: src/screens/SignIn.tsx
+msgid "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
+msgstr "Gör det senare genom att öppna ditt konto – ditt namn i menyn. I den här fliken täcker koden du just använde det fortfarande de närmaste 15 minuterna; efter det krävs din lösennyckel eller ytterligare en återställningskod."
+
 #: src/screens/Profile.tsx
 msgid "Have one of your recovery codes ready: it proves it is you in place of the old authenticator. (The recovery code you signed in with covers it only in the tab where you used it, while you stay signed in, and for a day.)"
 msgstr "Ha en av dina återställningskoder redo: den bevisar att det är du i stället för den gamla autentiseringsappen. (Återställningskoden du loggade in med täcker det bara i fliken där du använde den, så länge du är inloggad och i ett dygn.)"
@@ -11347,6 +11346,10 @@ msgstr "när uppdateringen registrerades"
 #: src/lib/historyWords.ts
 msgid "group"
 msgstr "grupp"
+
+#: src/screens/SignIn.tsx
+msgid "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
+msgstr "Du är inloggad. Om enheten med din lösennyckel är borta, ställ in en autentiseringsapp nu, så att nästa inloggning inte kräver en ny återställningskod. Skanna detta med appen och skriv de sex siffror den visar – återställningskoden du just använde täcker detta, så ingen annan går åt."
 
 #: src/screens/Accounts.tsx
 msgid "Nothing to suggest."

@@ -40,7 +40,7 @@ from ..auth import (
 )
 from ..auth import service as auth_service
 from ..errors import ProofRefused, ValidationError
-from ..models import RecoveryCode, User, utcnow
+from ..models import RecoveryCode, User
 from . import agent_keys
 
 #: A re-enrolment in flight, sealed into a token the client hands back. Its own
@@ -70,6 +70,14 @@ KEY_RECOVERY = b"spendtracker/key-recovery-grant/v1"
 #: can never hold one. The day is a ceiling on a sealed blob left in a
 #: browser's storage, not the rule.
 KEY_RECOVERY_SECONDS = 24 * 60 * 60
+
+#: The same leave for a member whose only second step is a passkey (#464): a
+#: recovery code says the device holding it is gone, and proving the passkey
+#: is what they cannot do. Its own purpose, so neither grant opens as the
+#: other, and minutes rather than a day: nothing is wrong with the account's
+#: state that would end it, so its age has to.
+SECOND_STEP = b"spendtracker/second-step-grant/v1"
+SECOND_STEP_SECONDS = 15 * 60
 _GRANT_REFUSED = (
     "that permission to set up a new authenticator has expired, or is not this "
     "session's. Use an unused recovery code in its place."
@@ -228,7 +236,7 @@ def grant_key_recovery(user: User, *, session_value: str) -> str:
     Sealed, not stored: bound to the member and the session the sign-in
     issued, good for as long as that session within `KEY_RECOVERY_SECONDS`,
     and only while the key still cannot open their secret
-    (`_honour_key_recovery_grant`). That last condition is what makes it
+    (`_honour_recovery_grant`). That last condition is what makes it
     single-use: the re-enrolment it pays for seals a secret this key opens,
     and the grant is dead from then on. The browser keeps it for the
     profile's "Set up a new authenticator", so putting it off costs nothing.
@@ -237,16 +245,34 @@ def grant_key_recovery(user: User, *, session_value: str) -> str:
     return crypto.seal_blob(json.dumps(asdict(held)), purpose=KEY_RECOVERY)
 
 
-def _honour_key_recovery_grant(user: User, grant: str, *, session_hash: str | None) -> None:
+def grant_second_step(user: User, *, session_value: str) -> str:
+    """Leave to add an authenticator to a passkey-only account (#464).
+
+    `grant_key_recovery`'s shape and reason: signing in took a recovery code
+    because the passkey's device is gone, and adding an authenticator would ask
+    for that passkey, or a second code -- which a member down to their last one
+    does not have. It buys that one act: no other route reads it. Once the
+    account has an authenticator it is refused, so it is spent by its use.
+    """
+    held = KeyRecoveryGrant(user_id=user.id, session=tokens.fingerprint(session_value))
+    return crypto.seal_blob(json.dumps(asdict(held)), purpose=SECOND_STEP)
+
+
+def _honour_recovery_grant(user: User, grant: str, *, session_hash: str | None) -> None:
     """Stand the grant in for a code from the current authenticator, or refuse.
+
+    Which of the two grants it must be is the account's to say, not the
+    caller's: `SECOND_STEP` where there is no authenticator, else `KEY_RECOVERY`.
 
     No limiter: a grant is sealed with the server's key, so there is nothing
     to guess. Every refusal is a `ProofRefused`, so the session survives it.
     """
+    adding = user.totp_secret is None
+    purpose, seconds = (
+        (SECOND_STEP, SECOND_STEP_SECONDS) if adding else (KEY_RECOVERY, KEY_RECOVERY_SECONDS)
+    )
     try:
-        payload = json.loads(
-            crypto.open_blob(grant, max_age_seconds=KEY_RECOVERY_SECONDS, purpose=KEY_RECOVERY)
-        )
+        payload = json.loads(crypto.open_blob(grant, max_age_seconds=seconds, purpose=purpose))
         held = KeyRecoveryGrant(**payload)
     except Exception as exc:  # noqa: BLE001 -- expired, tampered or not a grant: one answer
         raise ProofRefused(_GRANT_REFUSED, code="profile.recovery_grant_refused") from exc
@@ -254,7 +280,7 @@ def _honour_key_recovery_grant(user: User, grant: str, *, session_hash: str | No
         raise ProofRefused(_GRANT_REFUSED, code="profile.recovery_grant_refused")
     # Computed now, not when the grant was sealed: the original key may be
     # back, or this grant may already have paid for a re-enrolment.
-    if not keycheck.locked_by_key(user):
+    if not adding and not keycheck.locked_by_key(user):
         raise ProofRefused(_GRANT_NOT_NEEDED, code="profile.recovery_grant_not_needed")
 
 
@@ -295,19 +321,21 @@ def _prove_current_factor(
             user, signed_in=True, sentence=auth_service.KEY_REPLACED_REENROL
         )
     held = ratelimit.reserve(engine, email_canonical=user.email_canonical, ip=ip, kind=KIND)
+    refusal = ProofRefused(
+        "that isn't a working code from your current authenticator, or an unused recovery code",
+        code="profile.current_factor_refused",
+    )
+    matched = None
     if candidate.isdigit() and len(candidate) == 6:
         proved = totp.verify_and_consume(user, candidate)
     else:
         matched = auth_service.match_recovery_code(session, user, candidate)
-        if matched is not None:
-            matched.used_at = utcnow()
         proved = matched is not None
     if not proved:
-        raise ProofRefused(
-            "that isn't a working code from your current authenticator, or an unused recovery code",
-            code="profile.current_factor_refused",
-        )
+        raise refusal
     ratelimit.release(engine, held)
+    if matched is not None and not auth_service.spend_recovery_code(session, matched):
+        raise refusal
 
 
 def complete_reenrolment(
@@ -366,7 +394,7 @@ def complete_reenrolment(
         )
 
     if grant is not None:
-        _honour_key_recovery_grant(user, grant, session_hash=keep_session_hash)
+        _honour_recovery_grant(user, grant, session_hash=keep_session_hash)
     elif step_up_token is not None:
         # The password and a second factor, proved within five minutes and
         # spent here (#456): how a passkey-only account adds an authenticator,

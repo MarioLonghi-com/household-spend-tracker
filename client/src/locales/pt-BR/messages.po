@@ -4834,11 +4834,6 @@ msgstr "Essa chave de acesso não pôde ser registrada aqui. Comece de novo."
 msgid "error.passkey.refused"
 msgstr "Essa chave de acesso não pode entrar aqui"
 
-#. js-lingui-explicit-id
-#: src/lib/errorMessages.ts
-msgid "error.passkey.too_many_at_once"
-msgstr "Entradas demais ao mesmo tempo. Tente de novo em um minuto."
-
 #. Why passkeys cannot be used here; {reason} picks the sentence. See GLOSSARY.md (passkey)
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -9167,6 +9162,10 @@ msgstr "{said} Terminou em {at}."
 msgid "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
 msgstr "Ele é registrado como uma transação de verdade nessa data, não como um número escondido, então aparece no registro e pode ser corrigido como qualquer outra coisa. Para um cartão ou um empréstimo, digite o que você deve como negativo."
 
+#: src/screens/SignIn.tsx
+msgid "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
+msgstr "Para fazer isso depois, abra sua conta — seu nome no menu. Nesta aba, pelos próximos 15 minutos, o código que você acabou de usar ainda cobre isso; depois disso, será preciso sua chave de acesso ou mais um código de recuperação."
+
 #: src/screens/Profile.tsx
 msgid "Have one of your recovery codes ready: it proves it is you in place of the old authenticator. (The recovery code you signed in with covers it only in the tab where you used it, while you stay signed in, and for a day.)"
 msgstr "Tenha um dos seus códigos de recuperação à mão: ele comprova que é você no lugar do autenticador antigo. (O código de recuperação com que você entrou só cobre isso na aba em que você o usou, enquanto continuar conectado, e por um dia.)"
@@ -11347,6 +11346,10 @@ msgstr "ao registrar a atualização"
 #: src/lib/historyWords.ts
 msgid "group"
 msgstr "grupo"
+
+#: src/screens/SignIn.tsx
+msgid "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
+msgstr "Você entrou. Se o dispositivo com sua chave de acesso se perdeu, configure um aplicativo autenticador agora, para que sua próxima entrada não precise de outro código de recuperação. Escaneie isto com o aplicativo e digite os seis dígitos que ele mostrar — o código de recuperação que você acabou de usar cobre isso, então nenhum outro é gasto."
 
 #: src/screens/Accounts.tsx
 msgid "Nothing to suggest."

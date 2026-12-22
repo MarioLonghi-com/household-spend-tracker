@@ -37,6 +37,7 @@ from ...schemas import (
 )
 from ...services import fx, fx_browse, fx_dashboard, fx_fetching, fx_manual
 from ..deps import CurrentHousehold, CurrentUser, SessionDep
+from ..paging import MAX_INTEGER
 from ..uploads import read_capped, refuse_declared_size
 
 router = APIRouter(tags=["exchange rates"])
@@ -170,7 +171,7 @@ def get_rates(
     until: Date | None = None,
     source: Annotated[str | None, Query(pattern="^(ecb|manual)$")] = None,
     limit: int = Query(default=500, ge=1, le=MAX_RATES),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
     granularity: GranularityParam = fx_browse.DAY,
     sort: SortParam = "date",
     direction: DirectionParam = "desc",

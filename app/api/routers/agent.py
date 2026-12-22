@@ -99,6 +99,7 @@ from ...services import receipts as receipt_service
 from ...services import transactions as txn_service
 from ..deps import AgentCommitter, AgentSplitter, AgentWriter, CurrentAgent
 from ..offload import run_cpu, run_cpu_sync
+from ..paging import MAX_INTEGER
 from ..uploads import read_body_capped
 
 #: The agent API's own version, which moves independently of the app's. It is
@@ -753,7 +754,7 @@ def delta(
     household_id: str,
     agent: CurrentAgent,
     request: Request,
-    since_seq: int = Query(default=0, ge=0),
+    since_seq: int = Query(default=0, ge=0, le=MAX_INTEGER),
     limit: int = Query(default=1000, ge=1, le=1000),
 ) -> DeltaOut:
     """What moved since a point in the log, and nothing that did not.

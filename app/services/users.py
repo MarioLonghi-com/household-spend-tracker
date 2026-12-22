@@ -49,6 +49,7 @@ def set_disabled(session: Session, *, user: User, disabled: bool, by: User | Non
             code="user.cannot_disable_self",
         )
 
+    was_active_owner = _is_active_owner(user)
     user.disabled_at = utcnow() if disabled else None
     if disabled:
         from ..auth import devices, sessions, unlock
@@ -57,18 +58,50 @@ def set_disabled(session: Session, *, user: User, disabled: bool, by: User | Non
         devices.revoke_all_for(session, user.id)
         unlock.revoke_all_for(session, user.id)
     session.flush()
+    if was_active_owner and disabled:
+        _after_losing_an_owner(session, user, by=by)
     return user
+
+
+def _is_active_owner(user: User) -> bool:
+    return user.role is Role.owner and user.disabled_at is None
+
+
+def _after_losing_an_owner(session: Session, user: User, *, by: User | None) -> None:
+    """What has to hold once somebody stops being an owner who can sign in.
+
+    Somebody else still is one, unless the server did it (``by`` is None): it
+    can also bring one back, which nobody on the web then could. Asked after the flush, so inside SQLite's one
+    write transaction: two owners demoting or disabling each other at the same
+    moment both passed a check made before it, and left nobody.
+
+    And the links they had handed out are withdrawn. An owner invitation is
+    good for 72 hours, so without this an owner removed today could follow
+    their own link tomorrow and be one again; a reset link is a way into
+    somebody else's account.
+    """
+    from . import account_resets, invitations
+
+    if by is not None and not any(_is_active_owner(one) for one in session.execute(
+        select(User).execution_options(populate_existing=True)
+    ).scalars()):
+        raise Conflict("there would be no owner left", code="user.no_owner_left")
+    invitations.withdraw_all_from(session, user)
+    account_resets.withdraw_all_from(session, user)
 
 
 def set_role(session: Session, *, user: User, role: Role, by: User) -> User:
     if by.role is not Role.owner:
         raise ValidationError("only the owner can do that", code="auth.owner_only")
     if user.id == by.id and role is not Role.owner:
-        owners = [u for u in list_users(session) if u.role is Role.owner and u.id != user.id]
+        owners = [u for u in list_users(session) if _is_active_owner(u) and u.id != user.id]
         if not owners:
             raise Conflict("there would be no owner left", code="user.no_owner_left")
+    was_active_owner = _is_active_owner(user)
     user.role = Role(role)
     session.flush()
+    if was_active_owner and not _is_active_owner(user):
+        _after_losing_an_owner(session, user, by=by)
     return user
 
 

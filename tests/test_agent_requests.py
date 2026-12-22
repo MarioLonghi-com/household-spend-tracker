@@ -171,8 +171,8 @@ def test_hammering_a_closed_door_does_not_keep_it_closed(client, keyed, monkeypa
         assert _get(client, keyed["token"]).status_code == 429
 
     lines = _lines(client)
-    assert [line.status for line in lines] == [200, 200, 200, 429, 429, 429, 429], \
-        "every one of them is on the record"
+    assert [line.status for line in lines] == [200, 200, 200, 429], \
+        "the refusals are on the record, one line a minute"
 
     with Session(client.app_module.db_engine) as own:
         key_id = lines[0].agent_key_id

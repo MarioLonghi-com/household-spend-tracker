@@ -51,6 +51,7 @@ from ...services import describing, importing
 from ...services import payees as payee_service
 from ..deps import CurrentHousehold, CurrentUser, SessionDep
 from ..offload import run_cpu
+from ..paging import MAX_INTEGER
 from ..uploads import read_capped, refuse_declared_size
 
 router = APIRouter(tags=["import"])
@@ -743,7 +744,7 @@ def batch_detail(
     household: CurrentHousehold,
     session: SessionDep,
     limit: int = Query(default=200, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
 ) -> BatchDetail:
     """One batch, row by row -- a page of rows at a time.
 

@@ -212,6 +212,13 @@ who has not re-enrolled, but it brings back nothing a recovery code has
 already revoked, so a key that was only misplaced is worth finding before
 anybody signs in.
 
+A member whose **only** second step is a passkey, and who loses the device
+holding it, gets back in with one recovery code (#464). Signing in with it
+carries leave to add an authenticator, sealed to that member and that session,
+good for 15 minutes, refused once the account has an authenticator, and
+accepted by no other act: agent keys, backups, invitations, promotions and
+updates still ask for the password and a second factor.
+
 So it is not a backup you can skip. And if an older install still keeps its
 data in the checkout's own `./data`, that directory is gitignored, so `git
 clean -xdf` takes the database *and* the key; the default location is outside

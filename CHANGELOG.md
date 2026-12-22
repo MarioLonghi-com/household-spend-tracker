@@ -32,6 +32,28 @@ history this repository does not have.
 
 ## Unreleased
 
+### Security
+
+- Links an owner has sent -- invitations and account resets -- stop working
+  when that owner is demoted or disabled.
+- The last owner who can still sign in can no longer step down. A disabled
+  owner used to count as the one left.
+- A recovery code is accepted once, even by two requests at the same moment.
+- When the ledger is busy, the log line about the refused request no longer
+  holds the link it carried.
+- Asking for passkey sign-ins over and over no longer stops other people from
+  signing in with one.
+
+### Fixed
+
+- Losing the only device with your passkey now costs one recovery code, not
+  two: signing in with it offers to set up an authenticator straight away
+  (#464).
+- An agent key stuck in a loop no longer fills the ledger with its refusals:
+  they are recorded once a minute.
+- A number or a date out of range in a list or match request is refused, or
+  stops at the end of the calendar, instead of failing with an error 500.
+
 ### Fixed
 
 - The Mac App Store upload step reads Apple's answer again. Xcode 26.3's

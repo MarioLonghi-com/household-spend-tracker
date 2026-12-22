@@ -36,7 +36,6 @@ import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date as Date
-from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import func, select
@@ -97,6 +96,15 @@ class Evidence:
     account_id: str | None = None
     #: "out" (money left the account, the default), "in", or "any".
     direction: str = "out"
+
+    @property
+    def since(self) -> Date:
+        """The window's first day, stopping where the calendar does."""
+        return Date.fromordinal(max(self.date.toordinal() - self.window_days, Date.min.toordinal()))
+
+    @property
+    def until(self) -> Date:
+        return Date.fromordinal(min(self.date.toordinal() + self.window_days, Date.max.toordinal()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,7 +257,6 @@ def find(
     if not searched:
         return [], note
 
-    window = timedelta(days=evidence.window_days)
     stmt = (
         select(Transaction)
         .options(
@@ -260,8 +267,8 @@ def find(
         .where(
             Transaction.household_id == household_id,
             Transaction.account_id.in_(searched),
-            Transaction.date >= evidence.date - window,
-            Transaction.date <= evidence.date + window,
+            Transaction.date >= evidence.since,
+            Transaction.date <= evidence.until,
         )
     )
     if evidence.direction == "out":

@@ -62,6 +62,7 @@ from ...services import payees as payee_service
 from ...services import receipts as receipt_service
 from ...services import transactions as txn_service
 from ..deps import CurrentHousehold, CurrentUser, SessionDep, load_for
+from ..paging import MAX_INTEGER
 
 router = APIRouter(tags=["register"])
 
@@ -386,7 +387,7 @@ def register(
     sort: RegisterSort = RegisterSort.date,
     direction: SortDirection = SortDirection.desc,
     limit: int = Query(default=REGISTER_CEILING, ge=1, le=REGISTER_CEILING),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
 ) -> Response:
     """The register, whole.
 

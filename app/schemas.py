@@ -237,11 +237,14 @@ class SignInState(BaseModel):
     #: Only after a recovery code: how many live agent keys it revoked, so the
     #: screen can say so rather than leave them to be found not working.
     keys_revoked: int = 0
-    #: Only after a recovery code, and only in recovery mode -- the server's
-    #: key cannot open this member's authenticator (#287): leave to set up a
-    #: new one without a second recovery code. Handed back as `grant` to
-    #: `POST /me/authenticator/confirm`; see `profile.grant_key_recovery`.
+    #: Only after a recovery code: leave to set up an authenticator without a
+    #: second one. Given when the server's key cannot open this member's
+    #: authenticator (#287), or when a passkey is their only second step
+    #: (#464); `reenrolment_reason` says which. Handed back as `grant` to
+    #: `POST /me/authenticator/confirm`; see `profile.grant_key_recovery` and
+    #: `profile.grant_second_step`.
     reenrolment_grant: str | None = None
+    reenrolment_reason: Literal["key_replaced", "passkey_only"] | None = None
     #: Only after the right password, in recovery mode (#287): no code from
     #: this member's authenticator can be checked, so the screen goes straight
     #: to a recovery code. With `detail`, the sentence that says why -- the
