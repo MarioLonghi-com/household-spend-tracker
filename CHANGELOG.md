@@ -156,6 +156,8 @@ history this repository does not have.
   being sent. Signing out now clears the photos kept on the device while the
   Snap page is open in another tab, and a note you are typing stays put when
   another photo finishes sending.
+- Desktop app: large downloads and backups no longer slow to a crawl. A 100 MB
+  file spent half a minute being copied over and over on its way to the window.
 
 ## 0.17.1 — 2026-11-13
 
