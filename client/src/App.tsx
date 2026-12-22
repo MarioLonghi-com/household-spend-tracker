@@ -735,6 +735,16 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
   };
 
   /**
+   * Show another household, on the same screen. What a report or a link sent
+   * this screen to look at names the first household's accounts, so it goes.
+   */
+  const switchHousehold = (id: string) => {
+    setRegisterPreset(null);
+    setReportPreset(null);
+    setHouseholdId(id);
+  };
+
+  /**
    * One entry in the menu, at whatever depth it sits. `null` for an entry
    * this person may not open, so hiding it is the same rule at every level.
    */
@@ -814,7 +824,7 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
           {list.length > 1 && (
             <select
               value={household.id}
-              onChange={(e) => setHouseholdId(e.target.value)}
+              onChange={(e) => switchHousehold(e.target.value)}
               style={{ marginBottom: 10 }}
             >
               {list.map((one) => (
@@ -934,7 +944,10 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
         <SignInNotice user={user} onOpen={() => go("admin")} />
         <UpdatedNotice at={refreshedAt} />
         <HelpContext.Provider value={{ screen, open: () => setHelp({}) }}>
-        <ScreenBoundary resetKey={`${screen}:${household.id}`}>
+        {/* Keyed by household: a form copies its household into its own state
+            as it mounts, so one carried across a switch showed the first
+            household's name and settings and saved them over the second's. */}
+        <ScreenBoundary key={household.id} resetKey={`${screen}:${household.id}`}>
         {/* The register has an Import button of its own, and navigation lives
             here rather than in a screen. `onGo` takes the screen's name as a
             string, so the cast is the boundary: an unknown name would land on

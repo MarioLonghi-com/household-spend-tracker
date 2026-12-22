@@ -137,6 +137,10 @@ history this repository does not have.
   search over a large ledger answers sooner. The figures are the same.
 - History, and a file of exchange rates entered by hand, no longer ask the
   database once for every entry or line.
+- Switching household from the menu while its settings are open no longer
+  keeps the first household's name, currency and note in the form, where Save
+  wrote them over the second household's. Every screen now starts afresh on a
+  switch.
 
 ## 0.17.1 — 2026-11-13
 
