@@ -25,6 +25,7 @@ from app.models import (
     RuleAction,
     Transaction,
 )
+from app.services import categories as category_service
 from app.services import importing
 from app.services import payees as payee_service
 from app.services import transactions as txn_service
@@ -673,6 +674,47 @@ def test_a_rewrite_rule_survives_staging_and_names_the_shop_in_the_ledger(
     assert sorted(row.import_payee_original for row in rows) == [
         "PAGO MOVIL BAR MARISOL", "PAGO MOVIL BARRIO HOT YOGA",
     ]
+
+
+def test_the_preview_files_a_rewritten_line_where_the_commit_will(
+    session, owner, household, accounts, write
+):
+    """The preview looked the payee up by the bank's words and the commit by
+    the rewritten name, so the category shown was not the one that landed."""
+    checking = accounts["checking"]
+    with write():
+        payee_service.create_rule(
+            session,
+            household_id=household.id,
+            match_type=MatchType.prefix,
+            action=RuleAction.rewrite,
+            pattern="PAGO MOVIL",
+            priority=10,
+        )
+    staged, lines = _stage(session, owner, household, checking, BIZUM_STATEMENT)
+    # Both shops are met, and given a usual category, before the commit.
+    usual = {}
+    with write():
+        group = category_service.create_group(session, household.id, "Everyday")
+        for shop, name in (("Bar Marisol", "Eating out"), ("Barrio Hot Yoga", "Sport")):
+            usual[shop] = category_service.create_category(
+                session, household.id, group_id=group.id, name=name
+            )
+            category_service.set_rule(
+                session,
+                payee_service.get_or_create(session, household.id, shop),
+                mode="fixed",
+                category_id=usual[shop].id,
+            )
+
+    shown = importing.preview_categories(session, household.id, lines)
+    assert [shown[line.id].name for line in lines] == ["Everyday: Eating out", "Everyday: Sport"]
+
+    _commit(session, owner, household, checking, staged)
+    rows = session.execute(
+        select(Transaction).where(Transaction.account_id == checking.id).order_by(Transaction.date)
+    ).scalars().all()
+    assert [row.category_id for row in rows] == [shown[line.id].category_id for line in lines]
 
 
 def test_without_a_rewrite_rule_the_same_statement_keeps_the_rail_in_the_name(

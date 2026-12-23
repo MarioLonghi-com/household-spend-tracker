@@ -23,11 +23,11 @@
   "devDependencies": {
     "@babel/core": "8.1.8",
     "@electron/fuses": "2.1.3",
-    "@lingui/babel-plugin-lingui-macro": "6.11.0",
-    "@lingui/conf": "6.11.0",
-    "@lingui/core": "6.11.0",
-    "@lingui/format-po": "6.11.0",
-    "@lingui/vite-plugin": "6.11.0",
+    "@lingui/babel-plugin-lingui-macro": "6.13.0",
+    "@lingui/conf": "6.13.0",
+    "@lingui/core": "6.13.0",
+    "@lingui/format-po": "6.13.0",
+    "@lingui/vite-plugin": "6.13.0",
     "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "0.3.2",
     "@types/node": "^26.6.12",
@@ -42,6 +42,12 @@
   "type": "module",
   "overrides": {
     "micromatch": "$micromatch",
-    "minimatch@>=7.0.0 <11.0.1": "11.0.1"
+    "minimatch@>=7.0.0 <11.0.13": "11.0.13",
+    "glob@>=13.0.5 <14.0.6": "14.0.9",
+    "tar@>=7.0.0 <8.1.8": "8.1.8",
+    "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+    "semver@<5.7.3": "5.7.3",
+    "semver@>=6.0.0 <6.3.2": "6.3.2",
+    "semver@>=7.0.0 <7.8.6": "7.8.6"
   }
 }

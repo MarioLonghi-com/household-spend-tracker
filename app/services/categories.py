@@ -13,6 +13,7 @@ hundred rows is two hundred corrections.
 
 from __future__ import annotations
 
+import unicodedata
 from collections import Counter
 
 from sqlalchemy import func, select
@@ -441,22 +442,45 @@ def delete_group(session: Session, group: CategoryGroup) -> None:
     session.delete(group)
 
 
-def _group_named(session: Session, household_id: str, name: str) -> CategoryGroup | None:
-    return session.execute(
-        select(CategoryGroup).where(
-            CategoryGroup.household_id == household_id,
-            func.lower(CategoryGroup.name) == name.lower(),
+def _same_name(name: str) -> str:
+    """The name without regard to case, or to how its accents are encoded.
+
+    Case only: "Résumé" and "Resume" are two names. Compared in Python because
+    SQLite's ``lower()`` knows A to Z and nothing else, so "Économie" was never
+    found by its own name -- and the second one met the unique constraint
+    instead of the sentence that says the name is taken.
+    """
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
+
+
+def _named(session: Session, model, household_id: str, name: str):
+    """The household's row of ``model`` by this name, the exact spelling first.
+
+    Exact first because a ledger can already hold two names that differ only
+    in the case of an accented letter, made before those were compared.
+    """
+    wanted = _same_name(name)
+    found = [
+        (one_id, one_name)
+        for one_id, one_name in session.execute(
+            select(model.id, model.name)
+            .where(model.household_id == household_id)
+            .order_by(model.sort_order, model.name)
         )
-    ).scalar_one_or_none()
+        if _same_name(one_name) == wanted
+    ]
+    if not found:
+        return None
+    chosen = next((one_id for one_id, one_name in found if one_name == name), found[0][0])
+    return session.get(model, chosen)
+
+
+def _group_named(session: Session, household_id: str, name: str) -> CategoryGroup | None:
+    return _named(session, CategoryGroup, household_id, name)
 
 
 def _category_named(session: Session, household_id: str, name: str) -> Category | None:
-    return session.execute(
-        select(Category).where(
-            Category.household_id == household_id,
-            func.lower(Category.name) == name.lower(),
-        )
-    ).scalar_one_or_none()
+    return _named(session, Category, household_id, name)
 
 
 def ensure(

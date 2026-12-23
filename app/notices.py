@@ -332,6 +332,13 @@ NOTICES: dict[str, Notice] = {
         "empty statement when the date range has nothing in it",
         "This looks like an OFX file but has no transactions in it -- some banks export an empty statement when the date range has nothing in it",
     ),
+    "statement.read.ofx_comma_either_way": Notice(
+        'an amount like "{example}" reads as thousands or with a decimal comma, and nothing in '
+        "the file says which. Amounts read as thousands: {count}. Check them in the preview "
+        "before importing",
+        "An amount like “{example}” reads as thousands or with a decimal comma, and nothing in the file says which. Amounts read as thousands: {count}. Check them in the preview before importing",
+        {"count": "int"},
+    ),
     "statement.read.ofx_no_currency": Notice(
         "this file does not say which currency it is in",
         "This file does not say which currency it is in",

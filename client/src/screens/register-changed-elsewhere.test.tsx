@@ -38,6 +38,8 @@ const ROW: Transaction = {
 
 let push: (next: Transaction) => void = () => undefined;
 
+const closed = vi.fn();
+
 function Harness() {
   const [txn, setTxn] = useState(ROW);
   push = setTxn;
@@ -51,7 +53,7 @@ function Harness() {
       accountName="Santander"
       payees={[]}
       groups={[]}
-      onClose={() => undefined}
+      onClose={closed}
       onChanged={() => undefined}
       onSaved={() => undefined}
     />
@@ -100,6 +102,23 @@ describe("a row changed elsewhere while its panel is open", () => {
     await vi.waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(api.patch).mock.calls[0][1]).toMatchObject({ memo: "my words" });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks before closing drops an edit it is holding back", () => {
+    mount();
+    fireEvent.change(memo(), { target: { value: "my words" } });
+    act(() => push({ ...ROW, memo: "their words" }));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(closed).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(memo().value).toBe("my words");
+    expect(screen.getByRole("alert").textContent).toContain("changed somewhere else");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
   it("shows the new version on request, dropping what was typed", () => {

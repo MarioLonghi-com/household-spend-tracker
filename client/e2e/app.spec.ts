@@ -649,12 +649,17 @@ test("the accounts filter opens over the register, not under the sidebar", async
   expect(box.x).toBeGreaterThanOrEqual(content.x);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   // Nothing is drawn over it: the point in its middle is the popover's own.
-  const onTop = await pop.evaluate((node) => {
-    const r = node.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return !!hit && node.contains(hit);
-  });
-  expect(onTop).toBe(true);
+  // Scrolled and measured together, and again if need be: the list can still
+  // be growing, which moves its middle off a phone's screen after one scroll.
+  await expect(async () => {
+    await pop.scrollIntoViewIfNeeded();
+    const onTop = await pop.evaluate((node) => {
+      const r = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!hit && node.contains(hit);
+    });
+    expect(onTop).toBe(true);
+  }).toPass({ timeout: 5000 });
 });
 
 test("the selection banner is in view after ticking a row far down the list", async ({

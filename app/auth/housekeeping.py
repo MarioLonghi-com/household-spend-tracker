@@ -326,7 +326,16 @@ def note_large_writes(session) -> None:
     for `sqlite_stat1` is free; `analysis_limit` keeps it to milliseconds. A
     failure here is logged and swallowed: the rows are committed, and stale
     statistics are a slower query, never a wrong one.
+
+    **Not after a savepoint.** SQLAlchemy fires ``after_commit`` when a
+    `begin_nested` block releases as well, and at that point this session
+    still holds the write lock: `ANALYZE` on a second connection waited out
+    the whole busy timeout and failed, once for every thousand rows of a
+    One-time import. The count is left as it is, and the commit that ends the
+    outer transaction reads it.
     """
+    if session.in_nested_transaction():
+        return
     written = session.info.pop(_WRITTEN_KEY, 0)
     if written < LARGE_WRITE_ROWS:
         return

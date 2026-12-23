@@ -701,29 +701,27 @@ def list_batches(
         )
 
     rows = list(session.execute(stmt.order_by(Batch.started_at.desc()).limit(limit)).scalars())
-    counts = dict(
-        session.execute(
-            select(Change.batch_id, func.count())
-            .where(Change.batch_id.in_([row.id for row in rows] or [""]))
-            .group_by(Change.batch_id)
-        ).all()
-    )
-    # One set of name lookups for the page, and the counts above in place of
-    # reading every change row: an import's sentence needs only how many.
+    # One set of name lookups for the page, and one grouped read of how many
+    # changes each batch made to which table, in place of reading every change
+    # row: most sentences need only how many.
+    tallies = describing.tallies(session, [row.id for row in rows])
     names = describing.names_for(session, household.id)
     return [
-        _described(session, row, counts.get(row.id, 0), names=names, counted=True)
+        _described(
+            session, row, describing.counted(tallies[row.id]), names=names, tally=tallies[row.id]
+        )
         for row in rows
     ]
 
 
 def _described(
-    session, batch: Batch, change_count: int, *, names=None, counted: bool = False
+    session, batch: Batch, change_count: int, *, names=None, tally=None
 ) -> BatchOut:
-    """`counted` says `change_count` is the batch's real count, safe to describe
-    from. The undo route passes 0 without having counted anything."""
+    """`tally` is what `change_count` was added up from, and is what makes it
+    safe to describe from. The undo route passes 0 without having counted
+    anything."""
     words = describing.describe(
-        session, batch, names=names, change_count=change_count if counted else None
+        session, batch, names=names, change_count=None if tally is None else change_count, tally=tally
     )
     out = BatchOut.model_validate(batch)
     out.headline = words.headline

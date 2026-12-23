@@ -41,6 +41,31 @@ class AgentError(RuntimeError):
         self.retry_after = retry_after
 
 
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+    parts = urllib.parse.urlsplit(url)
+    return parts.scheme, parts.hostname, parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+
+
+class _SameOrigin(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only within the server the key was given for.
+
+    urllib repeats a request's headers wherever it is redirected, so without
+    this the key goes, in `Authorization`, to any address an answer names.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN201
+        if _origin(newurl) != _origin(req.full_url):
+            fp.close()
+            scheme, host, port = _origin(newurl)
+            raise AgentError(
+                code,
+                f"the server redirected to {scheme}://{host}:{port}, which is not the address "
+                "this client was given. The key was not sent there. If the server has moved, "
+                "give the client its new address.",
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class SpendTracker:
     """Everything a key can reach, as methods.
 
@@ -60,6 +85,7 @@ class SpendTracker:
         self.base = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
+        self._opener = urllib.request.build_opener(_SameOrigin)
         self._household: str | None = None
 
     # -- the wire ---------------------------------------------------------- #
@@ -101,7 +127,7 @@ class SpendTracker:
 
     def _send(self, request: urllib.request.Request) -> Any:
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+            with self._opener.open(request, timeout=self.timeout) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as exc:
             body = exc.read()

@@ -17,14 +17,19 @@
  */
 
 import type { ReactNode } from "react";
-import { IncomeExpense, latestTwelve, type IncomeExpensePreset } from "./reports/IncomeExpense";
-import { Reimbursements } from "./reports/Reimbursements";
-import { NetWorth } from "./reports/NetWorth";
+import { lazyScreen } from "../components/lazyScreen";
+import { latestTwelve, type IncomeExpensePreset } from "./reports/incomeExpensePreset";
 import type { Household } from "../lib/types";
 import type { RegisterPreset } from "./Register";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { HelpMark } from "../help/HelpMark";
+
+// Each fetched when it is first opened; the index and the menu need only the
+// names below.
+const IncomeExpense = lazyScreen(() => import("./reports/IncomeExpense").then((it) => it.IncomeExpense));
+const Reimbursements = lazyScreen(() => import("./reports/Reimbursements").then((it) => it.Reimbursements));
+const NetWorth = lazyScreen(() => import("./reports/NetWorth").then((it) => it.NetWorth));
 
 export type ReportKey = "income-expense" | "reimbursements" | "net-worth";
 
