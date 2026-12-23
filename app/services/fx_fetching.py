@@ -14,15 +14,19 @@ What one press does:
    A currency the source has never published is left out, and so is one it
    stopped publishing once its last published day is stored (#444): asking
    again would bring back nothing, on every press, forever.
-2. Asks each source for every missing date: from the last stored rate, or the
-   first time from the earliest transaction in that currency, up to today.
+2. Asks each source for every missing date: from the last stored rate, or from
+   the earliest one missing since that currency's first transaction, up to
+   today. The first time that is the transaction itself; later it is where an
+   older account or import has moved the first transaction back. Dates the
+   source was asked for and had nothing on are not asked for again while the
+   fetch that asked is in the history.
    *Refetch a range* asks for the dates given instead, and overwrites.
 3. **One calendar year per request** (#409), oldest first, and each year is
    upserted and committed as it arrives. A backfill over many years used to
    be one answer, which could pass the size or time limit in
    `fx_sources`; now a failure part-way keeps the years before it, and the
-   next press of Fetch now starts from the last stored rate -- where it
-   stopped. Rerunning a day changes nothing.
+   next press of Fetch now starts from the first rate still missing -- where
+   it stopped. Rerunning a day changes nothing.
 4. Writes one `fx_fetches` row per source with the outcome and the counts,
    and, while it runs, how far it has got: the year in flight and how many
    of how many are stored. A failure leaves the year it stopped on there.
@@ -167,13 +171,91 @@ def earliest_transactions(session: Session, household: Household) -> dict[str, D
     return {code.upper(): first for code, first in rows if first is not None}
 
 
-def _last_stored(session: Session, source: FxSource, quote: str, currencies: list[str]) -> dict[str, Date]:
+def _stored_ends(
+    session: Session, source: FxSource, quote: str, currencies: list[str]
+) -> dict[str, tuple[Date, Date]]:
+    """Per currency, the first and the last day a rate is stored for."""
     rows = session.execute(
-        select(FxRate.currency, func.max(FxRate.date))
+        select(FxRate.currency, func.min(FxRate.date), func.max(FxRate.date))
         .where(FxRate.source == source, FxRate.quote_currency == quote, FxRate.currency.in_(currencies))
         .group_by(FxRate.currency)
     ).all()
-    return {code: last for code, last in rows}
+    return {code: (first, last) for code, first, last in rows}
+
+
+#: More days between two stored rates than any run of holidays: a hole in what
+#: was fetched, not in what was published.
+HOLE_DAYS = 7
+
+#: The fixed days no reference rate is published on, beside every weekend.
+_HOLIDAYS = frozenset({(1, 1), (5, 1), (12, 25), (12, 26)})
+
+
+def _holes(
+    session: Session, source: FxSource, quote: str, currencies: list[str]
+) -> dict[str, list[tuple[Date, Date]]]:
+    """Per currency, the spans inside the stored rates that hold none, oldest first.
+
+    Left by a fetch that stopped part-way through an older range, or by a
+    range refetched on its own a long way from the rest.
+    """
+    before = (
+        func.lag(FxRate.date, type_=FxRate.date.type)
+        .over(partition_by=FxRate.currency, order_by=FxRate.date)
+        .label("before")
+    )
+    days = (
+        select(FxRate.currency.label("currency"), FxRate.date.label("day"), before)
+        .where(FxRate.source == source, FxRate.quote_currency == quote, FxRate.currency.in_(currencies))
+        .subquery()
+    )
+    found: dict[str, list[tuple[Date, Date]]] = {}
+    for code, earlier, day in session.execute(
+        select(days.c.currency, days.c.before, days.c.day)
+        .where(func.julianday(days.c.day) - func.julianday(days.c.before) > HOLE_DAYS)
+        .order_by(days.c.currency, days.c.day)
+    ):
+        found.setdefault(code, []).append((earlier + timedelta(days=1), day - timedelta(days=1)))
+    return found
+
+
+def _answered(session: Session, source: FxSource) -> dict[str, list[tuple[Date, Date]]]:
+    """Per currency, the spans the source has been asked for and has answered.
+
+    From the fetch history of every household on the instance, because they
+    share the rates. A day in one of these with no rate stored is a day the
+    source has none for. A failed fetch answered up to the year it stopped on.
+    """
+    spans: dict[str, list[tuple[Date, Date]]] = {}
+    for row in session.execute(
+        select(FxFetch).where(FxFetch.source == source).order_by(FxFetch.requested_since)
+    ).scalars():
+        until = row.requested_until
+        if row.outcome is not FxFetchOutcome.ok:
+            if not row.chunks_done or row.chunk_since is None:
+                continue
+            until = row.chunk_since - timedelta(days=1)
+        for code in row.currencies:
+            spans.setdefault(code, []).append((row.requested_since, until))
+    return spans
+
+
+def _first_missing(
+    first: Date, holes: list[tuple[Date, Date]], answered: list[tuple[Date, Date]]
+) -> Date | None:
+    """The earliest day on or after ``first`` in one of ``holes`` that is still
+    worth asking for: a day rates are published on, that nobody has asked for."""
+    for start, end in holes:
+        day = max(start, first)
+        while day <= end:
+            past = max((until for since, until in answered if since <= day <= until), default=None)
+            if past is not None:
+                day = past + timedelta(days=1)
+            elif day.weekday() >= 5 or (day.month, day.day) in _HOLIDAYS:
+                day += timedelta(days=1)
+            else:
+                return day
+    return None
 
 
 def plan(
@@ -238,22 +320,31 @@ def plan(
             if asked:
                 plans.append(Plan(source, mode, asked, since, until))  # type: ignore[arg-type]
             continue
-        last = _last_stored(session, source, quote, wanted)
+        stored = _stored_ends(session, source, quote, wanted)
+        holes = _holes(session, source, quote, wanted)
+        answered = _answered(session, source)
         foreign_first = min((first_seen[c] for c in held if c in first_seen), default=None)
         asked, starts = [], []
         for code in wanted:
-            if code in last:
+            first = first_seen.get(code) if code in held else foreign_first
+            first = first or today - timedelta(days=household.fx_stale_days)
+            if code in stored:
+                earliest, last = stored[code]
+                # The rates before the first stored one, when a transaction
+                # has since arrived from before it, and any hole after it.
+                spans = [(_first_published(source), earliest - timedelta(days=1)), *holes.get(code, [])]
+                missing = _first_missing(first, spans, answered.get(code, []))
+                if missing is not None:
+                    asked.append(code)
+                    starts.append(min(missing, last))
                 # Stored up to the source's last publication: nothing more
                 # will come, so it is complete.
-                if not _ended_before(source, code, last[code] + timedelta(days=1)):
+                elif not _ended_before(source, code, last + timedelta(days=1)):
                     asked.append(code)
-                    starts.append(last[code])
-            else:
-                first = first_seen.get(code) if code in held else foreign_first
-                first = first or today - timedelta(days=household.fx_stale_days)
-                if not _ended_before(source, code, first):
-                    asked.append(code)
-                    starts.append(first)
+                    starts.append(last)
+            elif not _ended_before(source, code, first):
+                asked.append(code)
+                starts.append(first)
         if asked:
             plans.append(Plan(source, mode, asked, min(min(starts), today), today))
     if not plans:
@@ -269,6 +360,13 @@ def publishes(source: FxSource, code: str) -> bool:
     if source is FxSource.ecb:
         return fx_sources.publishes(code)
     return False  # pragma: no cover - every remote FxSource is named above
+
+
+def _first_published(source: FxSource) -> Date:
+    """The first day ``source`` published anything."""
+    if source is FxSource.ecb:
+        return fx_sources.ECB_FIRST_PUBLISHED
+    return Date.min  # pragma: no cover - every remote FxSource is named above
 
 
 def _ended_before(source: FxSource, code: str, day: Date) -> bool:

@@ -12,6 +12,7 @@ second request used to ask.
 from __future__ import annotations
 
 from tests.conftest import HEADERS
+from tests.test_ledger_performance import statements
 from tests.test_register_backlog import _add, _register
 from tests.test_register_category_filter import _ledger
 
@@ -77,3 +78,75 @@ def test_categorising_a_row_takes_it_off_the_count(client):
 
     assert before == 2
     assert _register(client, house)["needs_category"] == 1
+
+
+# --------------------------------------------------------------------------- #
+# One read for the three counts
+# --------------------------------------------------------------------------- #
+
+
+def _searchable(client):
+    """`_ledger`, with a payee on some rows of each currency."""
+    world, groceries, transport = _ledger(client)
+    house = world["house"]
+    for account, day, amount, payee, category in (
+        # The blanks first: a payee's next row takes the category of its last.
+        ("savings", "2026-02-02", -1_200, "Corner Bakery", None),
+        ("checking", "2026-02-03", -1_300, "Corner Bakery", None),
+        ("checking", "2026-02-01", -1_100, "Corner Bakery", groceries),
+        ("checking", "2026-02-05", 1_500, "Museum Shop", None),
+        ("savings", "2026-02-04", -1_400, "Museum Shop", transport),
+    ):
+        body = {
+            "account_id": world[account], "date": day, "amount": amount, "payee_name": payee,
+        }
+        if category:
+            body["category_id"] = category
+        made = client.post(f"/api/households/{house}/transactions", json=body, headers=HEADERS)
+        assert made.status_code == 201, made.text
+    return world, groceries, transport
+
+
+def test_the_counts_are_what_counting_each_filter_alone_gives(client):
+    """Every category tick with every currency toggle, with a search, a date, an
+    account and an amount, against the rows each filter really lists."""
+    world, groceries, transport = _searchable(client)
+    house = world["house"]
+    _second_household(client)
+
+    def listed(*parts: str) -> int:
+        rows = _register(client, house, "&".join(part for part in parts if part))["transactions"]
+        return len(rows)
+
+    picks = (
+        "", "uncategorised=true", f"category_id={groceries}", "categorised=true",
+        f"uncategorised=true&category_id={transport}",
+    )
+    toggles = ("", "currency=EUR", "currency=GBP", "currency=EUR&currency=GBP", "currency=USD")
+    rest = (
+        "", "search=corner", "search=corner%20OR%20museum", "search=-corner", "until=2026-01-08",
+        f"account_id={world['checking']}", "amount=12", "cleared=uncleared", "search=nobody",
+    )
+    seen = set()
+    for other in rest:
+        for toggle in toggles:
+            for pick in picks:
+                page = _register(client, house, "&".join(p for p in (other, toggle, pick) if p))
+                got = (page["total"], page["needs_category"], page["hidden_by_currency"])
+                hidden = listed(other, pick) - listed(other, toggle, pick) if toggle else 0
+                assert got == (
+                    listed(other, toggle, pick), listed(other, toggle, "uncategorised=true"), hidden,
+                ), (other, toggle, pick)
+                seen.add(got)
+    assert len(seen) > 20, "the combinations really differ"
+
+
+def test_the_register_reads_the_filtered_rows_once_to_count_them(client):
+    world, groceries, _ = _searchable(client)
+    with statements(client.app_module.db_engine) as said:
+        page = _register(
+            client, world["house"], f"search=corner&currency=EUR&category_id={groceries}"
+        )
+    assert (page["total"], page["needs_category"], page["hidden_by_currency"]) == (1, 1, 0)
+    counting = [one for one in said if "count(" in one.lower() and "transactions" in one]
+    assert len(counting) == 1, counting
