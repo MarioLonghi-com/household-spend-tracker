@@ -207,6 +207,11 @@ def rename(src: Path, dst: Path) -> None:
         fsync_dir(Path(src).parent)
 
 
+#: What opening a socket, or a FIFO nobody writes to, answers: ENXIO on Linux,
+#: and for a socket EOPNOTSUPP on a Mac, where the tests run too.
+_NOT_A_FILE = (errno.ENXIO, errno.EOPNOTSUPP)
+
+
 def read_untrusted(path: Path, owner_uid: int = REQUEST_OWNER_UID, limit: int = MAX_REQUEST_BYTES) -> bytes:
     """Read an input file the app wrote, on the updater's terms.
 
@@ -220,7 +225,7 @@ def read_untrusted(path: Path, owner_uid: int = REQUEST_OWNER_UID, limit: int = 
     except OSError as e:
         if e.errno in (errno.ELOOP, errno.EMLINK):
             raise UnsafeFile("The request is a symbolic link, which the updater never follows.") from e
-        if e.errno == errno.ENXIO:  # a FIFO with no writer, or a socket
+        if e.errno in _NOT_A_FILE:  # a FIFO with no writer, or a socket
             raise UnsafeFile("The request is not a regular file.") from e
         raise
     try:
@@ -260,7 +265,7 @@ def read_own_json(path: Path) -> dict | None:
     except FileNotFoundError:
         return None
     except OSError as e:
-        if e.errno == errno.ENXIO:  # a socket
+        if e.errno in _NOT_A_FILE:  # a socket
             return None
         if e.errno in (errno.ELOOP, errno.EMLINK):
             raise UnsafeFile(f"{Path(path).name} is a symbolic link, which the updater never follows.") from e

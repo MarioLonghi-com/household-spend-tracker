@@ -302,3 +302,9 @@ def test_a_merge_base_whose_updater_takes_one_digest_is_not_indexed(tmp_path):
     (tmp_path / "updater" / "handover.py").write_text("def is_me(me, successor): ...\n")
     assert not stage.knows_its_digests(tmp_path)
     assert stage.knows_its_digests(ROOT)
+
+
+def test_the_job_asks_for_no_port_443_but_loopbacks_own():
+    # 0.0.0.0:443 collides with what a hosted runner keeps on 127.0.0.2:443.
+    tests = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+    assert re.findall(r"self_update\.stage registry .*--publish (\S+)", tests) == ["127.0.0.1:443"]

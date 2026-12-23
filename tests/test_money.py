@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
-from app.errors import DomainError
-from app.money import MAX_MINOR, MoneyError, from_milliunits, parse_exact
+from app.errors import DomainError, ValidationError
+from app.money import MAX_MINOR, MoneyError, from_milliunits, parse_exact, to_minor
 
 
 @pytest.mark.parametrize(
@@ -116,3 +118,22 @@ def test_a_forint_amount_has_two_decimals_now():
 
     assert to_minor("1234.56", "HUF") == 123_456
     assert parse_exact("1234.56", "TWD") == 123_456
+
+
+@pytest.mark.parametrize("currency", ["EUR", "JPY"])
+@pytest.mark.parametrize("value", ["1E999999", "-9.9E+999999", Decimal("9E999999")])
+def test_a_figure_beyond_decimals_own_range_is_refused_as_money(value, currency):
+    """Finite, and too large for the multiplication: `decimal.Overflow`, which
+    is neither `InvalidOperation` nor `OverflowError`, so it was a 500."""
+    with pytest.raises(MoneyError) as refused:
+        to_minor(value, currency)
+    assert refused.value.code == "money.too_large"
+    assert to_minor("12.34", "EUR") == 1234 and to_minor("12", "JPY") == 12
+
+
+def test_an_agents_search_for_such_a_figure_is_a_refusal_too():
+    from app.services import matching
+
+    with pytest.raises(ValidationError, match="too large to record as money"):
+        matching.decimal_to_minor("1E999999", "EUR")
+    assert matching.decimal_to_minor("12.50", "EUR") == 1250

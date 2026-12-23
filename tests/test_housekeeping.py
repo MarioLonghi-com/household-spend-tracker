@@ -915,3 +915,37 @@ def test_rows_rolled_back_do_not_count(db, monkeypatch):
         s.commit()
     assert _count(factory, LoginAttempt) == 10
     assert _analysed(eng) == 0
+
+
+def test_a_large_import_in_savepoints_is_analysed_once_after_its_own_commit(db, monkeypatch):
+    """A savepoint's release fires `after_commit` too, with the write lock held.
+
+    The refresh then ran on a second connection against this session's own
+    lock, waited out the busy timeout and failed -- once per thousand rows of
+    a One-time import, each chunk of which is a savepoint.
+    """
+    eng, factory, _user = db
+    monkeypatch.setattr(housekeeping, "LARGE_WRITE_ROWS", 20)
+    real = housekeeping.refresh_planner_statistics
+    outcomes: list[str] = []
+
+    def spy(engine):
+        try:
+            real(engine)
+        except Exception as exc:
+            outcomes.append(type(exc).__name__)
+            raise
+        outcomes.append("analysed")
+
+    monkeypatch.setattr(housekeeping, "refresh_planner_statistics", spy)
+    with factory() as s:
+        for chunk in range(2):
+            with s.begin_nested():
+                for n in range(25):
+                    s.add(LoginAttempt(email_canonical=f"c{chunk}n{n}@example.com", ip="192.0.2.5"))
+        assert outcomes == [], "nothing is analysed while this session holds the write lock"
+        s.commit()
+
+    assert _count(factory, LoginAttempt) == 50
+    assert outcomes == ["analysed"]
+    assert _analysed(eng) > 0

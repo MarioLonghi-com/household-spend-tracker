@@ -19,16 +19,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
-  ALL_IN_BASE,
   CurrencyToggle,
   HeadSlot,
   ReportTable,
-  closedMonths,
   drillLink,
   groupRows,
-  latestTwelve,
   toggleFold,
 } from "./IncomeExpense";
+import { ALL_IN_BASE, closedMonths, latestTwelve } from "./incomeExpensePreset";
 import { Reports } from "../Reports";
 import { registerPresetFrom } from "../../lib/registerLink";
 import type { Household, IncomeExpense as Report, ReportLine, ReportRow } from "../../lib/types";

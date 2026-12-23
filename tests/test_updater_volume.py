@@ -8,6 +8,7 @@ the mode always.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import socket
@@ -165,6 +166,17 @@ def test_a_file_that_is_not_a_regular_one_reads_as_absent_without_waiting(tmp_pa
             timeout=20,
         )
     assert done.stdout.strip() == "[None, None]", done.stderr
+
+
+@pytest.mark.parametrize("answer", [errno.ENXIO, errno.EOPNOTSUPP])
+def test_a_socket_reads_as_absent_whatever_the_system_calls_it(tmp_path, monkeypatch, answer):
+    """Linux says ENXIO; a Mac says EOPNOTSUPP, and the reader stopped on it."""
+
+    def refuse(*_args, **_kwargs):
+        raise OSError(answer, os.strerror(answer))
+
+    monkeypatch.setattr(volume.os, "open", refuse)
+    assert volume.read_own_json(tmp_path / "sock.json") is None
 
 
 def test_a_file_larger_than_the_updater_writes_is_refused_not_read(tmp_path):

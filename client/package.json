@@ -46,7 +46,7 @@
     "micromatch": "file:vendor/micromatch",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.1",
+    "vite": "^8.3.7",
     "vitest": "^5.0.2"
   },
   "overrides": {

@@ -258,3 +258,93 @@ def test_another_household_does_not_see_this_households_fetch(client, world, ask
     assert len(client.get(f"/api/households/{h}/fx/status").json()["history"]) == 1
     second = client.post("/api/households", json={"name": "Elsewhere"}, headers=HEADERS).json()["id"]
     assert client.get(f"/api/households/{second}/fx/status").json()["history"] == []
+
+
+# --------------------------------------------------------------------------- #
+# Transactions that arrive from before the rates already stored
+# --------------------------------------------------------------------------- #
+
+
+def _add_row(client, h: str, currency: str, day: str) -> None:
+    [account] = [
+        one for one in client.get(f"/api/households/{h}/accounts").json() if one["currency"] == currency
+    ]
+    made = client.post(
+        f"/api/households/{h}/transactions",
+        json={"account_id": account["id"], "date": day, "amount": -500, "payee_name": "Old shop"},
+        headers=HEADERS,
+    )
+    assert made.status_code == 201, made.text
+
+
+def _press(client, h: str) -> dict:
+    answer = client.post(f"/api/households/{h}/fx/fetch", json={}, headers=HEADERS)
+    assert answer.status_code == 202, answer.text
+    return answer.json()[0]
+
+
+def test_older_transactions_bring_in_the_rates_they_need_and_only_once(client, world, asked):
+    """Rates were only ever asked for after the last stored one, so rows from
+    before the first stored rate stayed without one for good."""
+    h = world["house"]
+    assert _press(client, h)["requested_since"] == "2021-06-15"
+    last = max(day for _, day in _rates(client))
+    before = _count(client)
+
+    _add_row(client, h, "SEK", "2019-02-20")
+    [would] = client.get(f"/api/households/{h}/fx/status").json()["would_fetch"]
+    assert (would["currencies"], would["since"]) == (["GBP", "SEK"], "2019-02-20"), "said before the press"
+
+    assert _press(client, h)["requested_since"] == "2019-02-20"
+    stored = _rates(client)
+    assert ("SEK", date(2019, 3, 1)) in stored and ("SEK", date(2021, 6, 1)) in stored
+    # March 2019 to June 2021 on each first of the month, for each of the two.
+    assert _count(client) == before + 2 * 28
+
+    # The made-up ECB has nothing between 20 February and 1 March 2019, and a
+    # month between any two rates. All of it has been asked for.
+    asked.clear()
+    assert _press(client, h)["requested_since"] == last.isoformat()
+    assert all(_period(url)[0] >= last.isoformat() for url in asked)
+
+
+def test_an_older_range_that_stopped_part_way_is_carried_on(client, world, asked, monkeypatch):
+    """The rates already stored after it are not the end of it."""
+    h = world["house"]
+    _press(client, h)
+    _add_row(client, h, "GBP", "2017-03-10")
+
+    asked.clear()
+
+    def second_year_fails(url: str) -> bytes:
+        asked.append(url)
+        if len(asked) == 2:
+            raise urllib.error.URLError("no route to host")
+        return _answer(url)
+
+    monkeypatch.setattr(fx_sources, "_get", second_year_fails)
+    assert _press(client, h)["requested_since"] == "2017-03-10"
+    assert ("GBP", date(2017, 12, 1)) in _rates(client)
+    assert ("GBP", date(2018, 6, 1)) not in _rates(client)
+
+    monkeypatch.setattr(fx_sources, "_get", lambda url: asked.append(url) or _answer(url))
+    assert _press(client, h)["requested_since"] == "2018-01-02", "1 January is no working day"
+    stored = {day for code, day in _rates(client) if code == "GBP"}
+    assert {date(2018, 6, 1), date(2019, 6, 1), date(2020, 6, 1), date(2021, 6, 1)} <= stored
+
+
+@pytest.mark.parametrize(
+    ("first", "answered", "expected"),
+    [
+        # Friday 8 March 2024 is the day before the first stored rate's weekend.
+        (date(2024, 3, 4), [], date(2024, 3, 4)),
+        (date(2024, 3, 9), [], None),
+        (date(2024, 3, 4), [(date(2024, 3, 1), date(2024, 3, 6))], date(2024, 3, 7)),
+        (date(2024, 3, 4), [(date(2024, 3, 6), date(2024, 3, 10))], date(2024, 3, 4)),
+        (date(2024, 3, 4), [(date(2024, 3, 1), date(2024, 3, 6)), (date(2024, 3, 7), date(2024, 3, 8))], None),
+    ],
+)
+def test_a_day_is_missing_when_it_is_a_working_day_nobody_has_asked_for(first, answered, expected):
+    """Rates are stored from Monday 11 March 2024."""
+    hole = (date(1999, 1, 4), date(2024, 3, 10))
+    assert fx_fetching._first_missing(first, [hole], answered) == expected
