@@ -8,7 +8,6 @@ authenticator code that two requests both believe they were first to spend.
 
 from __future__ import annotations
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 from tests.conftest import HEADERS, PASSWORD, _setup_owner
@@ -70,7 +69,10 @@ def test_one_code_is_spent_once_by_two_requests_that_both_loaded_the_user(client
     world = _setup_owner(client)
     engine = client.app_module.db_engine
     user_id = world["user"]["id"]
-    code = pyotp.TOTP(world["secret"]).at(clock())
+    # One reading of the clock for the code and for the step it burns: a second
+    # one, taken after, is now and then in the next step.
+    now = clock()
+    code = pyotp.TOTP(world["secret"]).at(now)
 
     with (
         Session(engine, expire_on_commit=False) as first,
@@ -94,7 +96,7 @@ def test_one_code_is_spent_once_by_two_requests_that_both_loaded_the_user(client
         changes_after = fresh.execute(
             select(func.count()).select_from(Change).where(Change.table_name == "users")
         ).scalar_one()
-    assert stored == int(time.time()) // totp.STEP_SECONDS, "the step was not burned"
+    assert stored == now // totp.STEP_SECONDS, "the step was not burned"
     # The counter is redacted from the log; burning it must not start writing it there.
     assert changes_after == changes_before
 

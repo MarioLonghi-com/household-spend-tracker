@@ -453,9 +453,10 @@ class _Currencies:
     def belongs_elsewhere(self, row: ParsedRow) -> bool:
         """A row in another currency that is another account's, not a problem.
 
-        Never an OFX row: an OFX file is one account (one `ACCTID`), so a
-        transaction there in another currency is still this account's money
-        -- skipping it would drop real spending without a word.
+        Never an OFX row: an OFX file says which account each transaction is
+        in (`ParsedRow.product` when it holds several), so one of this
+        account's in another currency is still this account's money --
+        skipping it would drop real spending without a word.
         """
         return self.several and row.currency_from == "column"
 
@@ -1810,7 +1811,9 @@ def preview_categories(
         elif parsed.get("payee"):
             # Looked up, never created: a preview that is abandoned should not
             # leave payees behind for statements that were never imported.
-            payee = payees.get(payee_service.fold(str(parsed["payee"])))
+            # By the name the commit will use: a rewrite rule's, where one fired.
+            name = parsed.get("payee_rewritten") or parsed["payee"]
+            payee = payees.get(payee_service.fold(str(name)))
 
         chosen_id = None
         if payee is not None:

@@ -386,3 +386,60 @@ def test_a_category_from_another_household_is_refused(
         txn_service.create(
             session, account=accounts["checking"], date=JAN, amount=-100, category=stray
         )
+
+
+# --------------------------------------------------------------------------- #
+# Names, compared without regard to the case of an accented letter
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize("again", ["Économie", "économie", "ÉCONOMIE", "E\u0301conomie"])
+def test_an_accented_name_already_taken_is_a_sentence_not_a_database_error(
+    session, household, member, other_household, write, again
+):
+    """SQLite's `lower()` folds A to Z only, so "Économie" did not find itself
+    and the unique constraint answered instead."""
+    with write():
+        group = category_service.create_group(session, household.id, "Économie")
+        kept = category_service.create_category(
+            session, household.id, group_id=group.id, name="Énergie"
+        )
+    with pytest.raises(Conflict) as taken, write():
+        category_service.create_group(session, household.id, again)
+    assert taken.value.code == "category.group_name_taken"
+    with pytest.raises(Conflict) as taken, write():
+        category_service.create_category(
+            session, household.id, group_id=group.id, name=again.replace("conomie", "nergie").replace("CONOMIE", "NERGIE")
+        )
+    assert taken.value.code == "category.name_taken"
+
+    assert [g.name for g in category_service.list_groups(session, household.id)] == ["Économie"]
+    assert [c.id for c in category_service.list_categories(session, household.id)] == [kept.id]
+    # Another household's name is its own to use.
+    with batch(session, kind=BatchKind.manual, actor_id=member.id, household_id=other_household.id):
+        theirs = category_service.create_group(session, other_household.id, again)
+    assert theirs.household_id == other_household.id
+
+
+def test_the_importer_finds_an_accented_category_whatever_its_case(session, household, write):
+    with write():
+        group = category_service.create_group(session, household.id, "Économie")
+        mine = category_service.create_category(
+            session, household.id, group_id=group.id, name="Énergie"
+        )
+        found = category_service.ensure(session, household.id, "ÉNERGIE", group_name="ÉCONOMIE")
+        beside = category_service.ensure(session, household.id, "Intérêts", group_name="ÉCONOMIE")
+    assert found.id == mine.id
+    assert beside.group_id == group.id, "the group is found too, not made a second time"
+
+
+def test_an_accent_still_tells_two_names_apart(session, household, write):
+    """Case only: a household may have both, and either can be renamed in place."""
+    with write():
+        group = category_service.create_group(session, household.id, "Work")
+        plain = category_service.create_category(session, household.id, group_id=group.id, name="Resume")
+        accented = category_service.create_category(session, household.id, group_id=group.id, name="Résumé")
+        category_service.update_category(session, accented, name="RÉSUMÉ")
+    assert (plain.name, accented.name) == ("Resume", "RÉSUMÉ")
+    with pytest.raises(Conflict), write():
+        category_service.update_category(session, plain, name="résumé")

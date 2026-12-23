@@ -228,6 +228,9 @@ export const NOTICE_MESSAGES: Record<string, ErrorMessage> = {
   "statement.read.ofx_empty": {
     message: msg({ id: "notice.statement.read.ofx_empty", message: "This looks like an OFX file but has no transactions in it -- some banks export an empty statement when the date range has nothing in it" }),
   },
+  "statement.read.ofx_comma_either_way": {
+    message: msg({ id: "notice.statement.read.ofx_comma_either_way", message: "An amount like “{example}” reads as thousands or with a decimal comma, and nothing in the file says which. Amounts read as thousands: {count}. Check them in the preview before importing", comment: "{example} is an amount as the bank wrote it, such as 1,234" }),
+  },
   "statement.read.ofx_no_currency": {
     message: msg({ id: "notice.statement.read.ofx_no_currency", message: "This file does not say which currency it is in" }),
   },

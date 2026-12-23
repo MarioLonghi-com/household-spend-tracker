@@ -20,19 +20,44 @@ export function encode(head: Head, body: Buffer = Buffer.alloc(0)): Buffer {
 
 /** Collects bytes as they arrive and hands back each complete message. */
 export class FrameReader {
-  private buffer: Buffer = Buffer.alloc(0);
+  //: The chunks not read yet, and how many bytes they hold between them. Kept
+  //: apart until a frame is whole: joining them as each one arrived copied
+  //: everything so far every time, half a minute for a 100 MB backup.
+  private chunks: Buffer[] = [];
+  private held = 0;
+  //: The length of the frame arriving, once its four bytes are here.
+  private expected: number | null = null;
   private head: Head | null = null;
 
+  /** Takes the next `size` bytes, in a copy of their own. */
+  private take(size: number): Buffer {
+    const taken = Buffer.allocUnsafe(size);
+    let at = 0;
+    let used = 0;
+    while (at < size) {
+      const chunk = this.chunks[used];
+      const copied = chunk.copy(taken, at, 0, size - at);
+      at += copied;
+      if (copied < chunk.length) this.chunks[used] = chunk.subarray(copied);
+      else used += 1;
+    }
+    this.chunks.splice(0, used);
+    this.held -= size;
+    return taken;
+  }
+
   push(chunk: Buffer): Message[] {
-    this.buffer = this.buffer.length ? Buffer.concat([this.buffer, chunk]) : chunk;
+    if (chunk.length) this.chunks.push(chunk);
+    this.held += chunk.length;
     const done: Message[] = [];
     for (;;) {
-      if (this.buffer.length < 4) break;
-      const length = this.buffer.readUInt32BE(0);
-      if (this.buffer.length < 4 + length) break;
-      // A copy: the buffer behind a subarray is reused by the next chunk.
-      const frame = Buffer.from(this.buffer.subarray(4, 4 + length));
-      this.buffer = this.buffer.subarray(4 + length);
+      if (this.expected === null) {
+        if (this.held < 4) break;
+        this.expected = this.take(4).readUInt32BE(0);
+      }
+      if (this.held < this.expected) break;
+      const frame = this.take(this.expected);
+      this.expected = null;
       if (this.head === null) {
         this.head = JSON.parse(frame.toString("utf8")) as Head;
       } else {

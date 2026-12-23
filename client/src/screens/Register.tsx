@@ -7,7 +7,7 @@
  * it.
  */
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -63,6 +63,7 @@ import type {
 } from "../lib/types";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react";
 import { amountLang, formatCount, formatDate } from "../lib/locale";
 import { listText } from "../lib/locale";
 import { HelpMark } from "../help/HelpMark";
@@ -1273,13 +1274,14 @@ export function Register({
     }
   }, [data, hasNextPage, loadMore]);
 
-  function pickRow(index: number, event: React.MouseEvent) {
+  function pickRow(id: string, event: React.MouseEvent) {
     // The row is a selection target *and* holds the controls that open, edit
     // and sort it. Anything that is its own control keeps its own click.
     const target = event.target as HTMLElement;
     if (target.closest("button, a, input, select, textarea, label, td.editing")) return;
 
     const shown = page.visible;
+    const index = shown.findIndex((one) => one.id === id);
     if (event.shiftKey && anchor.current !== null && anchor.current < shown.length) {
       // Shift-click clears the browser's own text selection first: dragging a
       // highlight across half the register is not what the gesture meant.
@@ -1291,9 +1293,20 @@ export function Register({
       return;
     }
 
-    toggle(shown[index].id);
+    toggle(id);
     anchor.current = index;
   }
+
+  //: What a row calls, the same functions on every render so that a row is not
+  //: drawn again for them (`RegisterRow`). Each reads the latest render's.
+  const acts = useRef({ pickRow, toggle, refresh });
+  acts.current = { pickRow, toggle, refresh };
+  const onPick = useCallback(
+    (id: string, event: React.MouseEvent) => acts.current.pickRow(id, event),
+    [],
+  );
+  const onTick = useCallback((id: string) => acts.current.toggle(id), []);
+  const onSaved = useCallback(() => acts.current.refresh(), []);
 
   return (
     /* The screen fills the window and does not scroll; the rows do. Everything
@@ -1797,126 +1810,30 @@ export function Register({
                 </tr>
               </thead>
               <tbody id="register-rows" tabIndex={-1}>
-                {page.visible.map((txn, index) => (
-                  <tr
+                {page.visible.map((txn) => (
+                  <RegisterRow
                     key={txn.id}
-                    data-txn={txn.id}
-                    className={
-                      (selected.has(txn.id) ? "row-pick selected" : "row-pick") +
-                      (txn.id === sentRow ? " row-sent" : "")
+                    txn={txn}
+                    currency={currencyOf(txn)}
+                    accountName={accountsById.get(txn.account_id)?.name}
+                    otherAccount={
+                      txn.transfer_account_id
+                        ? accountsById.get(txn.transfer_account_id)?.name
+                        : undefined
                     }
-                    onClick={(event) => pickRow(index, event)}
-                  >
-                    <td data-select="true">
-                      <input
-                        type="checkbox"
-                        aria-label={t({ message: `Select ${formatDate(txn.date)}`, comment: "Screen-reader name on the Register screen" })}
-                        checked={selected.has(txn.id)}
-                        onChange={() => toggle(txn.id)}
-                        style={{ width: "auto" }}
-                      />
-                    </td>
-                    <td className="transfer-col" data-label={t({ message: "Transfer", context: "noun", comment: "Column name shown beside a value on phones on the Register screen (noun). See GLOSSARY.md" })}>
-                      <TransferMark
-                        txn={txn}
-                        otherAccount={
-                          txn.transfer_account_id
-                            ? accountsById.get(txn.transfer_account_id)?.name
-                            : undefined
-                        }
-                      />
-                    </td>
-                    <td data-label={t({ message: "Date", comment: "Column name shown beside a value on phones on the Register screen: noun. See GLOSSARY.md" })} data-col="date" data-detail-first="true">
-                      {repaidBelow.has(txn.id) ? (
-                        <span
-                          className="work-child"
-                          title={t`Repaid by the payment above`}
-                          aria-label={t`Repaid by the payment above`}
-                        >
-                          ↳
-                        </span>
-                      ) : null}
-                      <button className="link" onClick={() => setOpened(txn)}>
-                        {formatDate(txn.date)}
-                      </button>
-                    </td>
-                    <td
-                      className="small muted"
-                      data-label={t({ message: "Account", comment: "Column name shown beside a value on phones on the Register screen: noun, a bank or cash account. See GLOSSARY.md" })}
-                      title={accountsById.get(txn.account_id)?.name}
-                    >
-                      {accountsById.get(txn.account_id)?.name ?? "—"}
-                    </td>
-                    <EditableCell
-                      txn={txn}
-                      field="payee"
-                      value={txn.payee_name}
-                      payees={payees.data ?? []}
-                      onSaved={refresh}
-                    />
-                    <CategoryCell
-                      txn={txn}
-                      groups={categories.data ?? []}
-                      onSaved={refresh}
-                    />
-                    <EditableCell
-                      txn={txn}
-                      field="memo"
-                      value={txn.memo}
-                      payees={payees.data ?? []}
-                      onSaved={refresh}
-                      mark={workState(txn) === "none" ? null : <WorkMark txn={txn} />}
-                    />
-                    {/* Money out and money in are different questions, so they
-                        get different columns. One signed column makes you read
-                        a minus sign to answer either of them.
-
-                        A row puts its figure in its **own** currency's pair and
-                        leaves every other pair empty -- which is what makes a
-                        column of figures a column of one currency, and what
-                        stops a reader adding down a column that could not be
-                        added. On a phone the empty cells disappear entirely
-                        (`td:empty`), so a row is still one line of money. */}
-                    {columns.map((code, at) => {
-                      const own = currencyOf(txn) === code;
-                      const several = available.length > 1;
-                      const last = at === columns.length - 1;
-                      return (
-                        <Fragment key={code}>
-                          <td
-                            className="amount neg money-open"
-                            lang={amountLang()}
-                            data-label={several ? t({ message: `Out ${code}`, comment: "Table cell on the Register screen: money going out" }) : t({ message: "Out", comment: "Table cell on the Register screen: money going out" })}
-                            data-figure="true"
-                          >
-                            {own && txn.amount < 0 ? format(-txn.amount, code) : ""}
-                          </td>
-                          <td
-                            className={last ? "amount pos money-close" : "amount pos"}
-                            lang={amountLang()}
-                            data-label={several ? t({ message: `In ${code}`, comment: "Table cell on the Register screen: money coming in" }) : t({ message: "In", comment: "Table cell on the Register screen: money coming in" })}
-                            data-figure="true"
-                          >
-                            {own && txn.amount > 0 ? format(txn.amount, code) : ""}
-                          </td>
-                        </Fragment>
-                      );
-                    })}
-                    {data?.has_running_balance ? (
-                      <td className="amount muted" data-label={t({ message: "Balance", comment: "Column name shown beside a value on phones on the Register screen: noun, the amount an account holds. See GLOSSARY.md" })}>
-                        {txn.running_balance === null
-                          ? ""
-                          : format(txn.running_balance, currencyOf(txn))}
-                      </td>
-                    ) : null}
-                    <td className="small muted cleared-cell flag-col" data-label={t({ message: "Cleared", comment: "Column name shown beside a value on phones on the Register screen: state, the bank has the row. See GLOSSARY.md" })}>
-                      <Cleared state={txn.cleared} />
-                    </td>
-                    <td className="flag-col" data-label={t({ message: "Source", comment: "Column name shown beside a value on phones on the Register screen: noun, where it came from" })} data-col="source">
-                      <Source txn={txn} />
-                      {txn.has_receipt ? <ReceiptMark /> : null}
-                    </td>
-                  </tr>
+                    ticked={selected.has(txn.id)}
+                    sent={txn.id === sentRow}
+                    repaidAbove={repaidBelow.has(txn.id)}
+                    columns={columns}
+                    several={available.length > 1}
+                    withBalance={data?.has_running_balance ?? false}
+                    payees={payees.data ?? NO_PAYEES}
+                    groups={categories.data ?? NO_GROUPS}
+                    onPick={onPick}
+                    onTick={onTick}
+                    onOpen={setOpened}
+                    onSaved={onSaved}
+                  />
                 ))}
               </tbody>
             </table>
@@ -2238,6 +2155,173 @@ export function Register({
     </div>
   );
 }
+
+/** Held apart so "not here yet" is the same list on every render. */
+const NO_PAYEES: Payee[] = [];
+const NO_GROUPS: CategoryGroup[] = [];
+
+/**
+ * One row of the register, drawn again only when something in it changes.
+ *
+ * Ticking a box or typing in the search box is a render of the whole screen,
+ * and with a couple of thousand rows down the page each of them was drawn
+ * again for it. So what it is given is either about this row alone, in plain
+ * values, or the same from one render to the next.
+ */
+const RegisterRow = memo(function RegisterRow({
+  txn,
+  currency,
+  accountName,
+  otherAccount,
+  ticked,
+  sent,
+  repaidAbove,
+  columns,
+  several,
+  withBalance,
+  payees,
+  groups,
+  onPick,
+  onTick,
+  onOpen,
+  onSaved,
+}: {
+  txn: Row;
+  currency: string;
+  accountName: string | undefined;
+  /** The account on the other side, for a transfer. */
+  otherAccount: string | undefined;
+  ticked: boolean;
+  /** The row a link was about (#401). */
+  sent: boolean;
+  /** Drawn under the payment that repaid it. */
+  repaidAbove: boolean;
+  /** The currencies there are columns for. */
+  columns: string[];
+  /** Whether there is more than one currency to tell apart. */
+  several: boolean;
+  withBalance: boolean;
+  payees: Payee[];
+  groups: CategoryGroup[];
+  onPick: (id: string, event: React.MouseEvent) => void;
+  onTick: (id: string) => void;
+  onOpen: (txn: Row) => void;
+  onSaved: () => void;
+}) {
+  // Its words are looked up as it draws, so a change of language draws it.
+  useLingui();
+  return (
+    <tr
+      data-txn={txn.id}
+      className={
+        (ticked ? "row-pick selected" : "row-pick") + (sent ? " row-sent" : "")
+      }
+      onClick={(event) => onPick(txn.id, event)}
+    >
+      <td data-select="true">
+        <input
+          type="checkbox"
+          aria-label={t({ message: `Select ${formatDate(txn.date)}`, comment: "Screen-reader name on the Register screen" })}
+          checked={ticked}
+          onChange={() => onTick(txn.id)}
+          style={{ width: "auto" }}
+        />
+      </td>
+      <td className="transfer-col" data-label={t({ message: "Transfer", context: "noun", comment: "Column name shown beside a value on phones on the Register screen (noun). See GLOSSARY.md" })}>
+        <TransferMark txn={txn} otherAccount={otherAccount} />
+      </td>
+      <td data-label={t({ message: "Date", comment: "Column name shown beside a value on phones on the Register screen: noun. See GLOSSARY.md" })} data-col="date" data-detail-first="true">
+        {repaidAbove ? (
+          <span
+            className="work-child"
+            title={t`Repaid by the payment above`}
+            aria-label={t`Repaid by the payment above`}
+          >
+            ↳
+          </span>
+        ) : null}
+        <button className="link" onClick={() => onOpen(txn)}>
+          {formatDate(txn.date)}
+        </button>
+      </td>
+      <td
+        className="small muted"
+        data-label={t({ message: "Account", comment: "Column name shown beside a value on phones on the Register screen: noun, a bank or cash account. See GLOSSARY.md" })}
+        title={accountName}
+      >
+        {accountName ?? "—"}
+      </td>
+      <EditableCell
+        txn={txn}
+        field="payee"
+        value={txn.payee_name}
+        payees={payees}
+        onSaved={onSaved}
+      />
+      <CategoryCell
+        txn={txn}
+        groups={groups}
+        onSaved={onSaved}
+      />
+      <EditableCell
+        txn={txn}
+        field="memo"
+        value={txn.memo}
+        payees={payees}
+        onSaved={onSaved}
+        mark={workState(txn) === "none" ? null : <WorkMark txn={txn} />}
+      />
+      {/* Money out and money in are different questions, so they
+          get different columns. One signed column makes you read
+          a minus sign to answer either of them.
+
+          A row puts its figure in its **own** currency's pair and
+          leaves every other pair empty -- which is what makes a
+          column of figures a column of one currency, and what
+          stops a reader adding down a column that could not be
+          added. On a phone the empty cells disappear entirely
+          (`td:empty`), so a row is still one line of money. */}
+      {columns.map((code, at) => {
+        const own = currency === code;
+        const last = at === columns.length - 1;
+        return (
+          <Fragment key={code}>
+            <td
+              className="amount neg money-open"
+              lang={amountLang()}
+              data-label={several ? t({ message: `Out ${code}`, comment: "Table cell on the Register screen: money going out" }) : t({ message: "Out", comment: "Table cell on the Register screen: money going out" })}
+              data-figure="true"
+            >
+              {own && txn.amount < 0 ? format(-txn.amount, code) : ""}
+            </td>
+            <td
+              className={last ? "amount pos money-close" : "amount pos"}
+              lang={amountLang()}
+              data-label={several ? t({ message: `In ${code}`, comment: "Table cell on the Register screen: money coming in" }) : t({ message: "In", comment: "Table cell on the Register screen: money coming in" })}
+              data-figure="true"
+            >
+              {own && txn.amount > 0 ? format(txn.amount, code) : ""}
+            </td>
+          </Fragment>
+        );
+      })}
+      {withBalance ? (
+        <td className="amount muted" data-label={t({ message: "Balance", comment: "Column name shown beside a value on phones on the Register screen: noun, the amount an account holds. See GLOSSARY.md" })}>
+          {txn.running_balance === null
+            ? ""
+            : format(txn.running_balance, currency)}
+        </td>
+      ) : null}
+      <td className="small muted cleared-cell flag-col" data-label={t({ message: "Cleared", comment: "Column name shown beside a value on phones on the Register screen: state, the bank has the row. See GLOSSARY.md" })}>
+        <Cleared state={txn.cleared} />
+      </td>
+      <td className="flag-col" data-label={t({ message: "Source", comment: "Column name shown beside a value on phones on the Register screen: noun, where it came from" })} data-col="source">
+        <Source txn={txn} />
+        {txn.has_receipt ? <ReceiptMark /> : null}
+      </td>
+    </tr>
+  );
+});
 
 /**
  * "Add transaction", as a menu of the two ways in (#143).
@@ -3944,6 +4028,12 @@ export function TransactionPanel({
   //: A field left while a save was in flight (#445). Nothing re-ran the save
   //: when the first one settled, so the second edit was never sent.
   const again = useRef(false);
+  //: Asked to close, and waiting for what is unsaved to be answered. The panel
+  //: used to go at once, and a save the server then refused went with it: no
+  //: message, and the edit gone.
+  const [leaving, setLeaving] = useState(false);
+  //: Whether to discard, asked when closing would lose something.
+  const [asking, setAsking] = useState(false);
 
   /**
    * Save on the way out of a field.
@@ -3961,47 +4051,70 @@ export function TransactionPanel({
    * The split panel is deliberately not like this. A half-entered split does
    * not add up, and saving one on the way past is the one thing the service
    * refuses outright.
+   *
+   * Says whether a save went, or waits for the one in flight.
    */
-  function autoSave(closing = false, next: PanelFields = fields) {
+  function autoSave(next: PanelFields = fields): boolean {
     // `next` is for a change made in this same event, which the render's
     // fields do not hold yet: a category picked (#462).
     const body = panelChanges(row, next, currency, isTransfer);
-    if (Object.keys(body).length === 0 || theirs !== null) return;
+    if (Object.keys(body).length === 0 || theirs !== null) return false;
     // A locked row takes one edit: setting it back to cleared, alone, which is
     // how it is unlocked.
     if (locked && !(Object.keys(body).length === 1 && body.cleared && body.cleared !== "reconciled")) {
-      return;
+      return false;
     }
-    // Closing, there is no later to wait for: this goes beside the one in
-    // flight. Both carry that one's fields with the same values.
-    if (save.isPending && !closing) {
+    if (save.isPending) {
       again.current = true;
-      return;
+      return true;
     }
     save.mutate({ body, sent: next });
+    return true;
   }
 
-  // The save in flight has settled: send what was left while it was out,
-  // measured against its answer. Not after a failure -- the error is on
-  // screen, the edit is still in its field, and leaving one saves it.
+  // A save has settled: send what was left while it was out, measured against
+  // its answer. Not after a failure -- the error is on screen, the edit is
+  // still in its field, and leaving one saves it. Somebody closing the panel
+  // is let go once nothing is left unsaved, and asked if something is.
   useEffect(() => {
-    if (save.isPending || !again.current) return;
+    if (save.isPending || save.isIdle) return;
+    const more = again.current || leaving;
     again.current = false;
-    if (save.isSuccess) autoSave();
-    // Runs when a save settles, with this render's fields and row.
+    if (save.isSuccess && more && autoSave()) return;
+    if (!leaving) return;
+    if (save.isSuccess && !dirty) {
+      onClose();
+      return;
+    }
+    setLeaving(false);
+    setAsking(true);
+    // Runs when a save settles, with this render's fields and row. The time it
+    // was sent tells two saves apart that settle between two renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [save.isPending]);
+  }, [save.status, save.submittedAt]);
 
   /**
-   * Escape, the cross and Done. Each sends what is still unsaved before the
-   * panel goes, as leaving a field would -- including an edit made while a
-   * save was in flight, which used to be dropped with the panel (#445).
+   * Escape, the cross, the backdrop and Done. Each sends what is still unsaved,
+   * as leaving a field would -- including an edit made while a save was in
+   * flight (#445) -- and the panel goes when that is saved. What cannot be
+   * saved is asked about instead of dropped: a save refused, an edit held back
+   * because the row changed somewhere else, or one typed into a locked row. So
+   * is a second try at closing while a save hangs.
    */
   function finish() {
-    autoSave(true);
-    onClose();
+    // Leaving with a clean form and a save in flight only waits for it.
+    if (!dirty && !save.isPending) {
+      onClose();
+      return;
+    }
+    if (leaving || (dirty && !autoSave())) setAsking(true);
+    else setLeaving(true);
   }
 
+  function stay() {
+    setAsking(false);
+    setLeaving(false);
+  }
 
   if (splitting) {
     return (
@@ -4105,7 +4218,7 @@ export function TransactionPanel({
             value={categoryId}
             onPick={(id) => {
               setCategoryId(id);
-              autoSave(false, { ...fields, categoryId: id });
+              autoSave({ ...fields, categoryId: id });
             }}
           />
         )}
@@ -4205,7 +4318,7 @@ export function TransactionPanel({
             closes. */}
         <button
           className="primary"
-          disabled={save.isPending}
+          disabled={leaving}
           onClick={finish}
         >
           <Trans comment="Button on the Register screen: finish and close">
@@ -4258,6 +4371,26 @@ export function TransactionPanel({
             </button>
           </div>
           <Problem error={remove.error} />
+        </Dialog>
+      )}
+      {asking && (
+        <Dialog title={t`Close without saving your changes?`} onClose={stay}>
+          <Problem error={save.error} />
+          <p className="small">
+            <Trans>Your last changes to this transaction have not been saved.</Trans>
+          </p>
+          <div className="dialog-choices">
+            <button className="primary" autoFocus onClick={stay}>
+              <Trans comment="Button on the Register screen">
+                Keep editing
+              </Trans>
+            </button>
+            <button className="danger" onClick={onClose}>
+              <Trans comment="Button on the Register screen: verb, throw away what was not saved">
+                Discard
+              </Trans>
+            </button>
+          </div>
         </Dialog>
       )}
       <hr className="rule" />
@@ -4549,7 +4682,6 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
 
   function refresh(message: string | null) {
     setWarning(message);
-    setReplacing(false);
     void client.invalidateQueries({ queryKey: ["receipts", householdId, txn.id] });
     void client.invalidateQueries({ queryKey: ["register"] });
   }
@@ -4560,6 +4692,7 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
     mutationFn: (id: string) => api.patch(`/receipts/${id}`, { detach: true }),
     onSuccess: () => {
       setDetaching(null);
+      setReplacing(false);
       refresh(null);
     },
   });
@@ -4663,6 +4796,8 @@ function ReceiptSection({ householdId, txn }: { householdId: string; txn: Transa
             label={t`Choose the replacement`}
             primary
             onDone={(result) => refresh(result.warning)}
+            // Not on the first one up: closing this drops the files behind it.
+            onSettled={() => setReplacing(false)}
           />
           <button onClick={() => setReplacing(false)}>
             <Trans comment="Button on the Register screen">Cancel</Trans>

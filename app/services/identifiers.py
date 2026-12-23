@@ -389,7 +389,8 @@ class FileEvidence:
     stays in the handler.
     """
 
-    #: The account number an OFX file states, if it is one and states one.
+    #: The account number an OFX file states, if it is one and states one. A
+    #: file holding several accounts states none: which it is for is a question.
     stated: str | None = None
     #: The first part of the file as text, or None when it cannot be read.
     head: str | None = None
