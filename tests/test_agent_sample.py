@@ -43,7 +43,7 @@ def sample():
 def wired(client, sample, monkeypatch):
     """A seeded household, a key, and the sample pointed at the TestClient.
 
-    `urlopen` is redirected onto the TestClient rather than a socket: the point
+    Its opener is pointed at the TestClient rather than a socket: the point
     is to exercise the sample's own request building, response parsing and
     error handling against the real application, not to prove that TCP works.
     """
@@ -87,7 +87,7 @@ def wired(client, sample, monkeypatch):
         def __exit__(self, *_exc) -> None:
             return None
 
-    def fake_urlopen(request, timeout=None):
+    def fake_open(request, timeout=None):
         import urllib.error
 
         answer = client.request(
@@ -106,8 +106,9 @@ def wired(client, sample, monkeypatch):
             )
         return _Response(answer.content)
 
-    monkeypatch.setattr(sample.urllib.request, "urlopen", fake_urlopen)
-    return sample.SpendTracker("https://testserver", token), house
+    api = sample.SpendTracker("https://testserver", token)
+    monkeypatch.setattr(api._opener, "open", fake_open)
+    return api, house
 
 
 # --------------------------------------------------------------------------- #
@@ -238,14 +239,14 @@ def test_a_retried_write_carries_the_same_idempotency_key(wired, sample, monkeyp
     """The key is derived from the body, so a retry after a timeout is a retry."""
     api, _house = wired
     seen: list[str] = []
-    real = sample.urllib.request.urlopen
+    real = api._opener.open
 
     def spying(request, timeout=None):
         if request.get_method() == "POST":
             seen.append(request.headers.get("Idempotency-key"))
         return real(request, timeout=timeout)
 
-    monkeypatch.setattr(sample.urllib.request, "urlopen", spying)
+    monkeypatch.setattr(api._opener, "open", spying)
     query = [{"ref": "r", "amount_minor": 1250, "currency": "EUR", "date": "2026-07-05"}]
     api.match(query)
     api.match(query)
@@ -253,3 +254,83 @@ def test_a_retried_write_carries_the_same_idempotency_key(wired, sample, monkeyp
 
     assert len(seen) == 3
     assert seen[0] and seen[0] == seen[1] != seen[2]
+
+
+# --------------------------------------------------------------------------- #
+# Where the key goes
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture()
+def two_servers():
+    """Two servers on this machine, the first redirecting where a test says.
+
+    Real sockets, unlike `wired`: following a redirect is urllib's own work,
+    and what matters is what the second server is sent.
+    """
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    heard: dict[str, list[tuple[str, str | None]]] = {"given": [], "other": []}
+    redirects: dict[str, str] = {}
+
+    def serve(name: str) -> HTTPServer:
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                heard[name].append((self.path, self.headers.get("Authorization")))
+                to = redirects.get(self.path) if name == "given" else None
+                body = b'{"household": {"id": "h1", "name": "Home"}}'
+                self.send_response(302 if to else 200)
+                if to:
+                    self.send_header("Location", to)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args) -> None:
+                return None
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server
+
+    given, other = serve("given"), serve("other")
+    try:
+        yield given.server_port, other.server_port, redirects, heard
+    finally:
+        for server in (given, other):
+            server.shutdown()
+            server.server_close()
+
+
+def test_a_redirect_to_another_address_is_refused_and_the_key_not_sent(sample, two_servers):
+    """urllib repeats `Authorization` wherever it is redirected."""
+    given, other, redirects, heard = two_servers
+    redirects["/api/agent/v1/manifest"] = f"http://127.0.0.1:{other}/api/agent/v1/manifest"
+    api = sample.SpendTracker(f"http://127.0.0.1:{given}", "stk_one")
+
+    with pytest.raises(sample.AgentError) as refused:
+        api.manifest()
+
+    assert heard["given"] == [("/api/agent/v1/manifest", "Bearer stk_one")]
+    assert heard["other"] == []
+    assert f"127.0.0.1:{other}" in refused.value.detail
+    assert refused.value.status == 302
+
+
+def test_a_redirect_within_the_same_address_is_followed(sample, two_servers):
+    given, _other, redirects, heard = two_servers
+    redirects["/api/agent/v1/manifest"] = "/moved"
+    api = sample.SpendTracker(f"http://127.0.0.1:{given}", "stk_one")
+
+    assert api.manifest()["household"]["name"] == "Home"
+    assert heard["given"] == [
+        ("/api/agent/v1/manifest", "Bearer stk_one"), ("/moved", "Bearer stk_one"),
+    ]
+
+
+def test_another_scheme_host_or_port_is_another_address(sample):
+    home = sample._origin("https://home.example/api")
+    assert home == sample._origin("https://home.example:443/elsewhere")
+    for other in ("http://home.example/api", "https://away.example/api", "https://home.example:8443/api"):
+        assert sample._origin(other) != home

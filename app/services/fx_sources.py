@@ -53,6 +53,9 @@ ECB_CURRENT = frozenset(
 ECB_HISTORICAL = frozenset(["BGN", "HRK", "RUB", "CYP", "EEK", "LTL", "LVL", "MTL", "SIT", "SKK"])
 ECB_PUBLISHES = ECB_CURRENT | ECB_HISTORICAL | {"EUR"}
 
+#: The first day the ECB published any rate.
+ECB_FIRST_PUBLISHED = Date(1999, 1, 4)
+
 #: The last day the ECB published each of :data:`ECB_HISTORICAL`, as its API
 #: answers ``lastNObservations=1`` (checked 2026-11-12). Nothing comes after
 #: it, so a series stored up to this day is complete (#444).

@@ -161,9 +161,30 @@ def _check_rate(text: str) -> tuple[Decimal | None, str | None]:
     return value, None
 
 
+def _stored(
+    session: Session, household: Household, entered: set[str]
+) -> dict[tuple[str, Date, FxPeriod], FxManualRate]:
+    """The household's rates against its base in the currencies entered, by
+    what makes one the same rate.
+
+    Read once: a file of twenty thousand rates looked each one up on
+    its own. A rate added for a line of the file is not in here, and need not
+    be: a second line for the same day is refused before it is looked up.
+    """
+    stmt = select(FxManualRate).where(
+        FxManualRate.household_id == household.id,
+        FxManualRate.quote_currency == household.base_currency.upper(),
+    )
+    # A file of nothing but made-up codes is every line refused, and not worth
+    # a statement with twenty thousand variables in it (#231).
+    if len(entered) <= 500:
+        stmt = stmt.where(FxManualRate.currency.in_(entered))
+    return {(row.currency, row.date, row.period): row for row in session.execute(stmt).scalars()}
+
+
 def _one(
-    session: Session,
     household: Household,
+    stored: dict[tuple[str, Date, FxPeriod], FxManualRate],
     codes_in_use: set[str],
     seen: dict[tuple[str, Date, FxPeriod], int],
     today: Date,
@@ -217,15 +238,7 @@ def _one(
     if row.problems or day is None or row.period is None or value is None:
         return row, None, None
 
-    existing = session.execute(
-        select(FxManualRate).where(
-            FxManualRate.household_id == household.id,
-            FxManualRate.quote_currency == base,
-            FxManualRate.currency == currency,
-            FxManualRate.date == day,
-            FxManualRate.period == row.period,
-        )
-    ).scalar_one_or_none()
+    existing = stored.get((currency, day, row.period))
     if existing is not None:
         old = parse_rate(existing.rate)
         if old == value:
@@ -270,10 +283,11 @@ def save_rates(
             source=source,
             own_transaction=False,
         ) as opened:
+            stored = _stored(session, household, {entry[1].strip().upper() for entry in entries})
             seen: dict[tuple[str, Date, FxPeriod], int] = {}
             for line, currency, day, rate in entries:
                 row, existing, value = _one(
-                    session, household, codes, seen, today, line, currency, day, rate
+                    household, stored, codes, seen, today, line, currency, day, rate
                 )
                 rows.append(row)
                 if row.problems or value is None or row.unchanged:

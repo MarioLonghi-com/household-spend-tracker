@@ -851,6 +851,39 @@ def names_for(session: Session, household_id: str) -> _Names:
     return _Names(session, household_id)
 
 
+#: How many of a batch's changes there were, per table and per op.
+Tally = dict[str, dict[ChangeOp, int]]
+
+
+def tallies(session: Session, batch_ids: list[str]) -> dict[str, Tally]:
+    """Each batch's tally, tables in the order they first appear in it.
+
+    One grouped read for a page of History. It was one per batch, five hundred
+    of them for a full page, after a count of the same rows (#102).
+    """
+    grouped = []
+    for start in range(0, len(batch_ids), 500):
+        grouped += session.execute(
+            select(Change.batch_id, Change.table_name, Change.op, func.count(), func.min(Change.seq))
+            .where(Change.batch_id.in_(batch_ids[start : start + 500]))
+            .group_by(Change.batch_id, Change.table_name, Change.op)
+        ).all()
+    first: dict[tuple[str, str], int] = {}
+    for one, table, _op, _count, seq in grouped:
+        first[one, table] = min(first.get((one, table), seq), seq)
+    out: dict[str, Tally] = {one: {} for one in batch_ids}
+    for one, table in sorted(first, key=first.__getitem__):
+        out[one][table] = {}
+    for one, table, op, count, _seq in grouped:
+        out[one][table][op] = count
+    return out
+
+
+def counted(tally: Tally) -> int:
+    """How many changes a tally is of."""
+    return sum(sum(ops.values()) for ops in tally.values())
+
+
 class _Changes:
     """A batch's change rows, read only if a sentence actually needs them.
 
@@ -860,10 +893,12 @@ class _Changes:
     list cost (issue #102).
     """
 
-    def __init__(self, session: Session, batch_id: str, count: int | None) -> None:
+    def __init__(
+        self, session: Session, batch_id: str, count: int | None, tally: Tally | None = None
+    ) -> None:
         self._session, self._batch_id = session, batch_id
         self._count, self._rows = count, None
-        self._tally: dict[str, dict[ChangeOp, int]] | None = None
+        self._tally = tally
 
     @classmethod
     def of(cls, rows: list[Change]) -> _Changes:
@@ -890,30 +925,20 @@ class _Changes:
             ).scalar_one()
         return self._count
 
-    def tally(self) -> dict[str, dict[ChangeOp, int]]:
+    def tally(self) -> Tally:
         """How many changes, per table and per op, tables in the order they first appear.
 
         What "300 transactions changed" is made of, from one grouped read
         rather than from 300 full row images (#234, #238).
         """
         if self._tally is None:
-            tally: dict[str, dict[ChangeOp, int]] = {}
             if self._rows is not None:
+                tally: Tally = {}
                 for one in self._rows:
                     ops = tally.setdefault(one.table_name, {})
                     ops[one.op] = ops.get(one.op, 0) + 1
             else:
-                grouped = self._session.execute(
-                    select(Change.table_name, Change.op, func.count(), func.min(Change.seq))
-                    .where(Change.batch_id == self._batch_id)
-                    .group_by(Change.table_name, Change.op)
-                ).all()
-                first: dict[str, int] = {}
-                for table, _op, _count, seq in grouped:
-                    first[table] = min(first.get(table, seq), seq)
-                tally = {table: {} for table in sorted(first, key=first.__getitem__)}
-                for table, op, count, _seq in grouped:
-                    tally[table][op] = count
+                tally = tallies(self._session, [self._batch_id])[self._batch_id]
             self._tally = tally
         return self._tally
 
@@ -937,19 +962,20 @@ def describe(
     with_lines: bool = False,
     names: _Names | None = None,
     change_count: int | None = None,
+    tally: Tally | None = None,
 ) -> Described:
     """What this batch did, in words.
 
     `with_lines` builds a line per change, which is what the confirmation before
     an undo shows. The list screen does not need them and does not pay for them.
 
-    `names` and `change_count` are for a caller describing many batches of one
-    household: the lookups built once, and the counts from one grouped query.
-    Neither changes a word of the result.
+    `names`, `change_count` and `tally` are for a caller describing many
+    batches of one household: the lookups built once, and the counts from one
+    grouped query (`tallies`). None of them changes a word of the result.
     """
     household_id = batch.household_id or ""
     names = names if names is not None else _Names(session, household_id)
-    changes = _Changes(session, batch.id, change_count)
+    changes = _Changes(session, batch.id, change_count, tally)
 
     key = batch.kind.value
     if batch.kind is BatchKind.admin and _about_keys(changes.tally()):

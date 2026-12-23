@@ -7,7 +7,8 @@
  *   and the first save's answer does not put the old value back in it.
  * - A save sends only what differs from the row as last confirmed, so a date
  *   edit does not put back a memo or category somebody else changed.
- * - Escape sends what is still unsaved rather than dropping it.
+ * - Escape sends what is still unsaved rather than dropping it, and the panel
+ *   goes once that is saved. What was not saved keeps it open.
  * - A category picked is saved then, alone, once; the options the arrows pass
  *   over are not (#462).
  *
@@ -90,6 +91,7 @@ function held() {
   return answers;
 }
 
+const ASKED = "Close without saving your changes?";
 const memo = () => screen.getByLabelText("Memo") as HTMLTextAreaElement;
 const cleared = () => screen.getByLabelText("Cleared") as HTMLSelectElement;
 const category = () => screen.getByLabelText("Category") as HTMLInputElement;
@@ -143,10 +145,82 @@ describe("an edit made while a save is in flight", () => {
     fireEvent.change(cleared(), { target: { value: "cleared" } });
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(onClose).toHaveBeenCalledTimes(1);
+    answers[0]({ ...ROW, memo: "first" });
     await vi.waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
-    expect(bodies()[1]).toMatchObject({ cleared: "cleared" });
-    answers.forEach((answer) => answer({ ...ROW, memo: "first", cleared: "cleared" }));
+    expect(bodies()).toEqual([{ memo: "first" }, { cleared: "cleared" }]);
+    // The second edit is not saved yet, so the panel is still there to say so.
+    expect(onClose).not.toHaveBeenCalled();
+
+    answers[1]({ ...ROW, memo: "first", cleared: "cleared" });
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog", { name: ASKED })).toBeNull();
+  });
+});
+
+describe("closing with an edit that is not saved", () => {
+  it("stays open when the save is refused, says why, and keeps the edit", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error("the month is closed"));
+    const onClose = mount();
+    fireEvent.change(memo(), { target: { value: "taxi" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    const asked = await screen.findByRole("dialog", { name: ASKED });
+    expect(asked.textContent).toContain("the month is closed");
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(memo().value).toBe("taxi");
+    expect(screen.getByRole("alert").textContent).toContain("the month is closed");
+
+    // Closing again tries again, and this time it is saved.
+    vi.mocked(api.patch).mockResolvedValue({ ...ROW, memo: "taxi" });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(bodies()).toEqual([{ memo: "taxi" }, { memo: "taxi" }]);
+  });
+
+  it("goes without saving when that is what the person chooses", async () => {
+    vi.mocked(api.patch).mockRejectedValue(new Error("the month is closed"));
+    const onClose = mount();
+    fireEvent.change(memo(), { target: { value: "taxi" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await screen.findByRole("dialog", { name: ASKED });
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(api.patch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks on a second try while the first save hangs, and waits if told to stay", async () => {
+    const answers = held();
+    const onClose = mount();
+    fireEvent.change(memo(), { target: { value: "taxi" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await vi.waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    answers[0]({ ...ROW, memo: "taxi" });
+    await vi.waitFor(() => expect(screen.queryByText("saving…")).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(memo().value).toBe("taxi");
+  });
+
+  it("asks before dropping what was typed into a locked row", () => {
+    const onClose = mount({ ...ROW, cleared: "reconciled" });
+    fireEvent.change(memo(), { target: { value: "taxi" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.getByRole("dialog", { name: ASKED })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("goes at once, asking nothing, when nothing was changed", () => {
+    const onClose = mount();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(api.patch).not.toHaveBeenCalled();
   });
 });
 

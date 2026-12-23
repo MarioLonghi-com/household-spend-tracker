@@ -507,6 +507,10 @@ msgstr "Um dos cinco backups de atualização mais recentes: mantido para que um
 msgid "Change password and sign in"
 msgstr "Trocar a senha e entrar"
 
+#: src/components/ScreenBoundary.tsx
+msgid "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
+msgstr "Não foi possível carregá-la. Ou o app foi atualizado depois que você abriu esta página, e recarregar traz a nova versão, ou não há conexão."
+
 #: src/screens/reports/NetWorth.tsx
 msgid "The exchange-rate effect is what the balances held at the start would be worth at the end rates, less what they were worth at the start rates: {fxEffect}. The rest of the change, {moneyMoved}, is money added or spent, including money that arrived during the range and then moved with the rate."
 msgstr "O efeito da taxa de câmbio é quanto os saldos do início valeriam às taxas do fim, menos quanto valiam às taxas do início: {fxEffect}. O resto da variação, {moneyMoved}, é dinheiro adicionado ou gasto, incluindo o dinheiro que entrou durante o período e depois variou com a taxa."
@@ -1271,6 +1275,7 @@ msgstr "delimitador"
 msgid "This update changes your ledger in a way that cannot be undone"
 msgstr "Esta atualização altera seu livro-caixa de um jeito que não pode ser desfeito"
 
+#. Button on the Register screen
 #. Button on the Register screen
 #: src/screens/Register.tsx
 msgid "Keep editing"
@@ -2059,6 +2064,8 @@ msgid "Each spelling a bank uses for someone in this household. A payment naming
 msgstr "Cada grafia que um banco usa para alguém desta casa. Um pagamento que cita uma delas é o seu próprio dinheiro mudando de lugar, não receita nem despesa."
 
 #. Title of the help panel, opened from Help in the menu
+#. Title of the help panel, opened from Help in the menu
+#: src/App.tsx
 #: src/help/HelpPanel.tsx
 msgid "Ask how to…"
 msgstr "Pergunte como…"
@@ -2374,6 +2381,10 @@ msgstr "Tudo o que você muda aqui fica registrado e pode ser revertido na tela 
 #: src/lib/historyWords.ts
 msgid "Undo"
 msgstr "Desfazer"
+
+#: src/screens/Register.tsx
+msgid "Your last changes to this transaction have not been saved."
+msgstr "Suas últimas alterações nesta transação não foram salvas."
 
 #. Review mode: the suggestion was saved
 #: src/components/SuggestWording.tsx
@@ -3152,6 +3163,7 @@ msgid "or"
 msgstr "ou"
 
 #. Button on the Import screen: verb, throw away what was not saved
+#. Button on the Register screen: verb, throw away what was not saved
 #. Button on the Register screen: verb, throw away what was not saved
 #. Button: throw the prepared update away; deletes the downloaded images
 #: src/screens/Import.tsx
@@ -6368,6 +6380,8 @@ msgid "Create household"
 msgstr "Criar casa"
 
 #. Title of a panel on the Your account panel
+#. Title of a panel on the Your account panel
+#: src/App.tsx
 #: src/screens/Profile.tsx
 msgid "Your account"
 msgstr "Sua conta"
@@ -7459,6 +7473,11 @@ msgstr "Nada para ver."
 msgid "Added"
 msgstr "Adicionada"
 
+#. Button: load the whole page again in the browser
+#: src/components/ScreenBoundary.tsx
+msgid "Reload"
+msgstr "Recarregar"
+
 #. placeholder {0}: format(Math.abs(left), currency)
 #: src/screens/Register.tsx
 msgid "{0} left to account for"
@@ -8466,8 +8485,10 @@ msgid "The server reset {user}'s password"
 msgstr "O servidor redefiniu a senha de {user}"
 
 #. Button on the app's menu and frame
+#. Button on the app's menu and frame
 #. Button: prepare the same release again
 #: src/App.tsx
+#: src/components/ScreenBoundary.tsx
 #: src/screens/Updates.tsx
 msgid "Try again"
 msgstr "Tentar de novo"
@@ -9788,6 +9809,10 @@ msgctxt "setup wizard"
 msgid "Import statements from that date onward, as far back as your bank lets you download them."
 msgstr "Importe extratos a partir dessa data, até onde o seu banco deixar baixar."
 
+#: src/screens/Register.tsx
+msgid "Close without saving your changes?"
+msgstr "Fechar sem salvar suas alterações?"
+
 #: src/screens/Categories.tsx
 msgid "New transactions arrive blank and you choose each time. Right for a payee that is genuinely different every time."
 msgstr "As novas transações chegam em branco e você escolhe a cada vez. Certo para um favorecido que é realmente diferente a cada vez."
@@ -10151,6 +10176,12 @@ msgstr "Nenhuma coluna de data encontrada -- confira se o arquivo tem uma linha 
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.no_rows"
 msgstr "Este arquivo não tem linhas"
+
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "Um valor como “{example}” pode ser lido como milhares ou com vírgula decimal, e nada no arquivo diz qual dos dois. Valores lidos como milhares: {count}. Confira-os na prévia antes de importar"
 
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
@@ -11443,6 +11474,7 @@ msgstr "Ignorar e continuar"
 #. Text on the Income vs Expense report
 #. Text on the Net Worth report
 #. Text on the Reimbursements report
+#. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame

@@ -614,12 +614,22 @@ async function withStore(mode, work) {
   } catch {
     return null; // Private browsing, or storage refused. Uploads still work.
   }
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, mode);
-    const result = work(transaction.objectStore(STORE));
-    transaction.oncomplete = () => resolve(result && result.result);
-    transaction.onerror = () => reject(transaction.error);
-  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE, mode);
+      const result = work(transaction.objectStore(STORE));
+      transaction.oncomplete = () => resolve(result && result.result);
+      // `abort`, not `error`: a full disk aborts the transaction with no
+      // request having failed, and an error aborts it too. Waiting on `error`
+      // alone waited for good.
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    // One connection per use, so let go of each. A connection still open
+    // blocks the database being deleted, which is how signing out in another
+    // tab clears the photos kept on this device.
+    db.close();
+  }
 }
 
 const park = (record) => withStore("readwrite", (store) => store.put(record));
@@ -643,7 +653,7 @@ export function mine(record, who, theirs) {
 }
 
 async function resume() {
-  const waiting = (await parked()) || [];
+  const waiting = (await parked().catch(() => null)) || [];
   for (const record of waiting) {
     if (!mine(record, me, households)) continue;
     items.set(record.id, { ...record, state: "waiting" });
@@ -772,7 +782,9 @@ async function take(file) {
     household: chosen.id,
     owner: me ? me.id : null,
   };
-  await park(record);
+  // Kept if there is room for it, sent either way. A phone with no storage left
+  // refuses the copy, and that must not cost the upload as well.
+  await park(record).catch(() => null);
   items.set(id, { ...record, state: "waiting" });
   render();
   pump();
@@ -818,7 +830,8 @@ async function send(id, item) {
       throw new Error((problem && problem.detail) || say("serverSaid", { status: answer.status }));
     }
     const body = await answer.json().catch(() => null);
-    await unpark(id);
+    // It is in the inbox now, whatever the copy kept here does.
+    await unpark(id).catch(() => null);
     items.delete(id);
     sent += 1;
     // Held rather than forgotten. A note can only be written once the row
@@ -908,52 +921,73 @@ export function showOnce(img, blob) {
   img.src = url;
 }
 
+/**
+ * The rows, each made once and kept for as long as its receipt is listed.
+ *
+ * Rebuilding them all, as this did, took the note somebody was halfway through
+ * typing out from under them each time another photo landed. A kept row is not
+ * moved either: taking an element out of the page drops its focus, and on a
+ * phone the keyboard with it.
+ */
 function landedRender() {
-  els.landed.replaceChildren(
-    ...landed.map((one) => {
-      const row = document.createElement("li");
-      row.className = "landed";
+  const rows = landed.map(landedRow);
+  for (const old of [...els.landed.children]) if (!rows.includes(old)) old.remove();
+  rows.forEach((row, at) => {
+    const here = els.landed.children[at];
+    if (here !== row) els.landed.insertBefore(row, here || null);
+  });
+}
 
-      // The picture, on the left, with a larger copy under the pointer. Both
-      // are the blob this page still holds; nothing is fetched back.
-      const shot = document.createElement("div");
-      shot.className = "shot";
-      const small = document.createElement("img");
-      small.src = one.url;
-      small.alt = "";
-      const peek = document.createElement("img");
-      peek.className = "peek";
-      peek.src = one.url;
-      peek.alt = "";
-      shot.append(small, peek);
+const landedRows = new WeakMap();
 
-      const middle = document.createElement("div");
-      middle.className = "grow";
+function landedRow(one) {
+  if (!landedRows.has(one)) landedRows.set(one, landedMake(one));
+  const row = landedRows.get(one);
+  row.querySelector(".state").textContent = LANDED_STATE[one.state] || LANDED_STATE.in;
+  return row;
+}
 
-      const name = document.createElement("div");
-      name.className = "name";
-      name.textContent = one.name;
+function landedMake(one) {
+  const row = document.createElement("li");
+  row.className = "landed";
 
-      const state = document.createElement("div");
-      state.className = "state";
-      state.textContent = LANDED_STATE[one.state] || LANDED_STATE.in;
+  // The picture, on the left, with a larger copy under the pointer. Both
+  // are the blob this page still holds; nothing is fetched back.
+  const shot = document.createElement("div");
+  shot.className = "shot";
+  const small = document.createElement("img");
+  small.src = one.url;
+  small.alt = "";
+  const peek = document.createElement("img");
+  peek.className = "peek";
+  peek.src = one.url;
+  peek.alt = "";
+  shot.append(small, peek);
 
-      const note = document.createElement("input");
-      note.className = "note-field";
-      note.type = "text";
-      note.placeholder = say("notePlaceholder");
-      note.value = one.note;
-      note.setAttribute("aria-label", say("noteLabel", { name: one.name }));
-      // On the way out of the field, like everywhere else in this app that
-      // saves without a button.
-      note.onchange = () => saveNote(one, note.value);
-      note.onblur = () => saveNote(one, note.value);
+  const middle = document.createElement("div");
+  middle.className = "grow";
 
-      middle.append(name, state, note);
-      row.append(shot, middle);
-      return row;
-    }),
-  );
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = one.name;
+
+  const state = document.createElement("div");
+  state.className = "state";
+
+  const note = document.createElement("input");
+  note.className = "note-field";
+  note.type = "text";
+  note.placeholder = say("notePlaceholder");
+  note.value = one.note;
+  note.setAttribute("aria-label", say("noteLabel", { name: one.name }));
+  // On the way out of the field, like everywhere else in this app that
+  // saves without a button.
+  note.onchange = () => saveNote(one, note.value);
+  note.onblur = () => saveNote(one, note.value);
+
+  middle.append(name, state, note);
+  row.append(shot, middle);
+  return row;
 }
 
 async function saveNote(entry, text) {

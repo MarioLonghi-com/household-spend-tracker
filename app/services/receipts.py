@@ -32,8 +32,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from PIL import ExifTags, Image, ImageOps
-from sqlalchemy import select
+from PIL import ExifTags, Image
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from ..errors import TooLarge, ValidationError
@@ -594,6 +594,37 @@ def _shrink_once(image: Image.Image, max_edge: int) -> Image.Image:
     return image
 
 
+#: The turn each EXIF orientation asks for. 1, and anything not in here, is
+#: already the right way up.
+_TURNS = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
+
+
+def _upright(image: Image.Image) -> Image.Image:
+    """The pixels turned the way the orientation tag says, and nothing else.
+
+    Not `ImageOps.exif_transpose`, which also rewrites the EXIF block without
+    the tag it has just applied. Nothing here keeps that block -- the encode
+    strips it -- and re-serialising a damaged one raises whatever its damage
+    happens to hit (`struct.error`, `TypeError`), which was a 500 for a
+    photograph whose pixels are perfectly good. A tag that cannot be read at
+    all leaves the picture as it was sent.
+    """
+    try:
+        turn = _TURNS.get(image.getexif().get(ExifTags.Base.Orientation, 1))
+    except Exception:
+        log.debug("no orientation could be read from an EXIF block", exc_info=True)
+        return image
+    return image if turn is None else image.transpose(turn)
+
+
 def _to_avif(
     image: Image.Image, *, role: BlobRole, max_edge: int, quality: int, speed: int
 ) -> PreparedBlob:
@@ -808,7 +839,7 @@ def prepare(
     # every viewer agrees which way is up. A receipt photographed in portrait
     # and stored sideways is the most common complaint about every app that
     # skips this.
-    upright = ImageOps.exif_transpose(image) or image
+    upright = _upright(image)
 
     display = _to_avif(
         upright,
@@ -1167,6 +1198,10 @@ def sweep_orphan_blobs(session: Session, *, now: datetime | None = None) -> int:
     *orphaned*: a blob uploaded a week ago whose last receipt was deleted a
     minute ago is exactly the one an undo is about to need.
 
+    **No statement here reads `data`.** Loading the rows to change one column
+    of them brought every orphan's bytes into memory -- up to three copies of
+    a photograph each -- to write a timestamp, or to delete them.
+
     audit-exempt: `receipt_blobs` is `__audit__ = False`, so these are bulk
     statements with nothing for the hook to miss -- and this says so where the
     grep can see it.
@@ -1179,36 +1214,23 @@ def sweep_orphan_blobs(session: Session, *, now: datetime | None = None) -> int:
     # has regained a reference stops it. The second half matters -- a receipt
     # re-attached from the inbox inside the window must not be swept out from
     # under.
-    newly_orphaned = session.execute(  # audit-exempt: receipt_blobs is not audited
-        select(ReceiptBlob).where(
-            ReceiptBlob.orphaned_at.is_(None),
-            ReceiptBlob.sha256.not_in(referenced),
-        )
-    ).scalars()
-    for blob in newly_orphaned:
-        blob.orphaned_at = at
-
-    adopted = session.execute(  # audit-exempt: receipt_blobs is not audited
-        select(ReceiptBlob).where(
-            ReceiptBlob.orphaned_at.is_not(None),
-            ReceiptBlob.sha256.in_(referenced),
-        )
-    ).scalars()
-    for blob in adopted:
-        blob.orphaned_at = None
-    session.flush()
+    session.execute(
+        update(ReceiptBlob)  # audit-exempt: receipt_blobs is not audited
+        .where(ReceiptBlob.orphaned_at.is_(None), ReceiptBlob.sha256.not_in(referenced))
+        .values(orphaned_at=at)
+    )
+    session.execute(
+        update(ReceiptBlob)  # audit-exempt: receipt_blobs is not audited
+        .where(ReceiptBlob.orphaned_at.is_not(None), ReceiptBlob.sha256.in_(referenced))
+        .values(orphaned_at=None)
+    )
 
     # Pass two: whatever has been orphaned for longer than the window.
-    doomed = list(
-        session.execute(  # audit-exempt: receipt_blobs is not audited
-            select(ReceiptBlob).where(
-                ReceiptBlob.orphaned_at.is_not(None),
-                ReceiptBlob.orphaned_at <= at - ORPHAN_GRACE,
-                ReceiptBlob.sha256.not_in(referenced),
-            )
-        ).scalars()
+    gone = session.execute(
+        delete(ReceiptBlob).where(  # audit-exempt: receipt_blobs is not audited
+            ReceiptBlob.orphaned_at.is_not(None),
+            ReceiptBlob.orphaned_at <= at - ORPHAN_GRACE,
+            ReceiptBlob.sha256.not_in(referenced),
+        )
     )
-    for blob in doomed:
-        session.delete(blob)
-    session.flush()
-    return len(doomed)
+    return gone.rowcount
