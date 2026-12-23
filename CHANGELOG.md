@@ -60,6 +60,11 @@ history this repository does not have.
 
 ### Changed
 
+- Routine updates to what the app is built on. In what an instance runs:
+  FastAPI, SQLAlchemy, pdfplumber, pypdfium2, pyotp, python-multipart, the
+  updater's sigstore, Lingui, TanStack Query, the Chainguard Python base image
+  and, for a tailnet install, Tailscale v1.106.6. The rest are build and test
+  tools. No setting or database changes.
 - Ticking a row in the register, or typing in its search box, no longer draws
   every row on the page again, so a long page answers at once.
 - The app opens faster: the first visit downloads about a third less code. Each
