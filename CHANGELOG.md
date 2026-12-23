@@ -32,6 +32,17 @@ history this repository does not have.
 
 ## Unreleased
 
+## 0.17.2 — 2026-12-23
+
+**Reversible: none** — no migration in this release. To go back to
+`0.17.1`, use *Go back to 0.17.1* under Updates, or follow *Going back after
+a successful update* in `deploy/UPGRADING.md`. From a checkout, check out
+`v0.17.1` and restart.
+
+Three of the import fixes below do not change what is already in the ledger.
+If you import OFX files, or files with amounts written like `Rs.500`, look for
+**If** in bold under *Fixed* and check those rows.
+
 ### Security
 
 - Dependencies with published advisories move to their fixed versions.
