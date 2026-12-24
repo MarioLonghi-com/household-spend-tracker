@@ -32,8 +32,43 @@ history this repository does not have.
 
 ## Unreleased
 
+**Reversible: lossy** -- migration `d5a8c3f19e62` adds the tables
+`statement_formats` and `statement_format_versions` and the column
+`accounts.statement_format_id`. Undoing it drops every format a household has
+taught. No transaction is touched, and what was imported keeps the import ids
+it was given.
+
 ### Added
 
+- **A household can teach the app a bank's statement** (#79). When an import
+  reads a delimited file or a spreadsheet wrongly, *This was read wrongly* on
+  the preview shows the file as a table: say which row holds the column names
+  and what each column is, and the reading underneath changes as you choose.
+  Saved, the format reads the next file with the same column names with
+  nothing typed. A format is data, not code, and holds no line of any
+  statement.
+  - A format can say which column is the date, the description, the amount or
+    the money-out and money-in pair, the balance, the currency, the fee, the
+    bank's own reference, a column whose word says in or out, and a status
+    column; how dates and amounts are written; and that spending is written
+    as a positive amount.
+  - A **reference column** becomes the line's import id, so a file imported
+    twice is recognised by the bank's own id rather than by date and amount.
+  - A **status column** needs each of the bank's words placed: it happened,
+    it did not happen, or not yet. A word the format was never told about
+    holds its row back as *Needs a look* rather than guessing.
+  - The preview says which format read the file and at which version, where
+    the app's own guess would have differed, and when the format has changed
+    since the account's last import.
+  - An account can be read with one format first. When that account's file
+    stops fitting, the preview names the columns that went and the ones that
+    are new.
+  - **Statement formats**, a new screen under Import, lists them with how many
+    imports each read. A format can be renamed, taught again as a new version,
+    deleted, downloaded as a file and loaded from one, so one household's
+    teaching serves another.
+  - Any member can teach a format. Teaching is on the screens only: the agent
+    API reads no formats and writes none.
 - The desktop app links to its privacy policy, from the app menu (Help on
   Windows) and from the About box. It opens in the browser. (#63)
 

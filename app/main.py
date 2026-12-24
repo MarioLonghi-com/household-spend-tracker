@@ -70,6 +70,7 @@ from .api.routers import (
     receipts,
     reporting,
     setup,
+    statement_formats,
     stats,
     transactions,
     transfers,
@@ -986,6 +987,7 @@ _ROUTERS = (
     (stats.router, None),
     (transfers.router, None),
     (translations.router, None),
+    (statement_formats.router, None),
     (fx.router, None),
     (one_time_import.router, None),
 )

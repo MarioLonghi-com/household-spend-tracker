@@ -220,6 +220,16 @@ NOTICES: dict[str, Notice] = {
         "statement once it has",
         "The bank marked this {state}: it has not settled, and will import from the next statement once it has",
     ),
+    "statement.row.state_unknown": Notice(
+        "the bank marked this {state}, and this format has not been told what that means -- "
+        "teach the format again to say",
+        "The bank marked this {state}, and this format has not been told what that means -- teach the format again to say",
+    ),
+    "statement.row.direction_unknown": Notice(
+        "the {column} column says {said!r}, and this format has not been told which way that "
+        "is -- teach the format again to say",
+        "The {column} column says {said}, and this format has not been told which way that is -- teach the format again to say",
+    ),
     "statement.row.no_amount": Notice(
         "this row has no amount, so it is not a transaction",
         "This row has no amount, so it is not a transaction",
@@ -280,6 +290,10 @@ NOTICES: dict[str, Notice] = {
         "Some characters in this file are control codes rather than letters -- it may mix two encodings, so check the payee names in the preview",
     ),
     "statement.read.no_rows": Notice("this file has no rows", "This file has no rows"),
+    "statement.read.nothing_to_teach": Notice(
+        "this file says for itself what every field is, so there is nothing to teach",
+        "This file says for itself what every field is, so there is nothing to teach",
+    ),
     "statement.read.no_date_column": Notice(
         "no date column found -- check the file has a header row, or add one",
         "No date column found -- check the file has a header row, or add one",

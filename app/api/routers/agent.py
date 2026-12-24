@@ -858,8 +858,12 @@ def _idempotency(request: Request) -> str | None:
 #: What the Import screen is sent beside its words and an agent is not: the
 #: codes a translated screen reads (#267). An agent's answer stays the one its
 #: documentation describes, byte for byte, until the codes are documented too.
+#: And which taught format read a file (#79): an agent posts rows it has
+#: already read, so no format reads them and there is nothing to say.
 _SCREEN_ONLY = {
     "warning_codes": True,
+    "reading": True,
+    "unmatched": True,
     "lines": {"__all__": {"reason_code": True, "reason_params": True}},
 }
 

@@ -190,6 +190,23 @@ class Format:
     currency_column: str | None = None
     fee_column: str | None = None
     balance_column: str | None = None
+    #: A column whose value says which way an unsigned amount went -- a
+    #: Rabobank `D`, a Wise `out`. Only a taught format sets it (`taught.py`):
+    #: the words are the bank's own, and nothing here guesses them.
+    direction_column: str | None = None
+    #: The values of `direction_column` that mean money out, and money in,
+    #: casefolded. A value in neither makes the row a problem, never a guess.
+    direction_out: frozenset[str] = frozenset()
+    direction_in: frozenset[str] = frozenset()
+    #: The bank's own reference for a line, when a person has said which
+    #: column holds one. It becomes the line's import id, ahead of the keys
+    #: derived from amount and date.
+    reference_column: str | None = None
+    #: What each word in `state_column` means, when a person has said:
+    #: ``happened``, ``did_not_happen`` and ``not_yet``, each a frozenset of
+    #: casefolded words. None leaves the built-in lists in charge. With it
+    #: set, a word in none of the three holds the row back for review.
+    states: dict[str, frozenset[str]] | None = None
 
     def describe(self) -> dict:
         """For the batch's ``source`` and for the preview screen."""
@@ -210,6 +227,9 @@ class Format:
             "currency_column": self.currency_column,
             "fee_column": self.fee_column,
             "balance_column": self.balance_column,
+            "direction_column": self.direction_column,
+            "reference_column": self.reference_column,
+            "invert_amounts": self.invert_amounts,
             "skip_rows": self.skip_rows,
         }
 
@@ -222,6 +242,16 @@ class Sniffed:
     row_count: int = 0
     #: Anything the guesses could not settle, in words for the preview screen.
     warnings: list[str] = field(default_factory=list)
+    #: Which of the taught formats the caller offered read this file, as its
+    #: position in that list. None when the file was read by guessing.
+    taught: int | None = None
+    #: Where the sniffer's own guess disagrees with the taught format that
+    #: read the file, as `Format` field names. Said in the preview, so a
+    #: format that has drifted from its bank is visible.
+    differs: list[str] = field(default_factory=list)
+    #: A taught format the caller expected for this file and which did not
+    #: fit it: ``(position, columns gone, columns new)``.
+    unmatched: tuple[int, list[str], list[str]] | None = None
 
 
 def decode(raw: bytes) -> tuple[str, str]:
@@ -330,6 +360,8 @@ def did_not_happen(record: dict[str, str], fmt: Format) -> str | None:
     if not fmt.state_column:
         return None
     value = (record.get(fmt.state_column) or "").strip()
+    if fmt.states is not None:
+        return value if value.casefold() in fmt.states["did_not_happen"] else None
     return value if value.lower() in _DID_NOT_HAPPEN else None
 
 
@@ -338,7 +370,35 @@ def not_yet(record: dict[str, str], fmt: Format) -> str | None:
     if not fmt.state_column:
         return None
     value = (record.get(fmt.state_column) or "").strip()
+    if fmt.states is not None:
+        return value if value.casefold() in fmt.states["not_yet"] else None
     return value if value.lower() in _NOT_YET else None
+
+
+def state_unknown(record: dict[str, str], fmt: Format) -> str | None:
+    """The state a row carries, when a taught format was never told the word.
+
+    Only a format that says what its bank's words mean can find one it does
+    not know. The row is held back with the word quoted: a bank's new word for
+    "reversed" must not import as money that moved.
+    """
+    if not fmt.state_column or fmt.states is None:
+        return None
+    value = (record.get(fmt.state_column) or "").strip()
+    if not value or any(value.casefold() in words for words in fmt.states.values()):
+        return None
+    return value
+
+
+def state_meaning(word: str) -> str:
+    """What the built-in lists make of a state word: the default a person
+    teaching a format is shown, and may overrule."""
+    low = word.strip().lower()
+    if low in _DID_NOT_HAPPEN:
+        return "did_not_happen"
+    if low in _NOT_YET:
+        return "not_yet"
+    return "happened"
 
 
 def currency_of(value: str | None) -> str | None:

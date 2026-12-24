@@ -1,585 +1,783 @@
-"""Every statement shape this importer has actually been given.
+"""Taught statement formats (#79): teaching, recognising, versions, sharing.
 
-The fixtures in `tests/statement_files/` are synthetic -- the real exports they were
-built from are somebody's bank records -- but each one keeps the property that
-broke the importer, and the comments say which.
-
-These assert *values*, not that parsing returned something. A statement that
-parses into wrong numbers is worse than one that refuses, because nothing tells
-you.
+Two of everything: two banks whose exports the sniffer cannot read, two
+formats, two households, two accounts in two currencies. One bank in this
+file is how a format that read the *other* bank's export would go unnoticed.
 """
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
-from statements import ofx, parsing, sniffing
+from app.audit.batch import batch
+from app.audit.undo import undo_batch
+from app.errors import Conflict, NotFound, ValidationError
+from app.models import Batch, BatchKind, BatchStatus, ImportOutcome, StatementFormat, Transaction
+from app.services import importing
+from app.services import statement_formats as formats
+from statements import parsing, taught
+from tests.conftest import HEADERS
 
-STATEMENTS = Path(__file__).resolve().parent / "statement_files"
+# A Dutch-style export: unsigned amounts with a direction column, a status
+# column in the bank's own words, a reference, and a title block above.
+NOORD = (
+    b"Rekening;NL00BANK0123456789\n"
+    b";;\n"
+    b"Boekdatum;Omschrijving;Bedrag;Af Bij;Kenmerk;Status\n"
+    b"03-02-2026;Supermarkt Noord;12,50;Af;K001;Verwerkt\n"
+    b"04-02-2026;Salaris;2.100,00;Bij;K002;Verwerkt\n"
+    b"05-02-2026;Tankstation;40,00;Af;K003;Teruggeboekt\n"
+    b"06-02-2026;Bakker;3,20;Af;K004;In behandeling\n"
+    b"07-02-2026;Kiosk;1,00;Af;K005;Geblokkeerd\n"
+)
+NOORD_SPEC = {
+    "version": 1,
+    "headers": ["Boekdatum", "Omschrijving", "Bedrag", "Af Bij", "Kenmerk", "Status"],
+    "columns": {
+        "date": "Boekdatum", "payee": "Omschrijving", "amount": "Bedrag",
+        "direction": "Af Bij", "reference": "Kenmerk", "state": "Status",
+    },
+    "date_format": "%d-%m-%Y",
+    "decimal_separator": ",",
+    "direction": {"out": ["Af"], "in": ["Bij"]},
+    "states": {
+        "happened": ["Verwerkt"],
+        "did_not_happen": ["Teruggeboekt"],
+        "not_yet": ["In behandeling"],
+    },
+}
 
-
-def read(name: str) -> tuple[sniffing.Sniffed, list[parsing.ParsedRow]]:
-    raw = (STATEMENTS / name).read_bytes()
-    sniffed = sniffing.sniff(raw)
-    return sniffed, parsing.parse(raw, sniffed.format)
-
-
-def good(rows: list[parsing.ParsedRow]) -> list[parsing.ParsedRow]:
-    return [r for r in rows if not r.problem]
-
-
-# --------------------------------------------------------------------------- #
-# The one that was silently wrong
-# --------------------------------------------------------------------------- #
-
-
-def test_a_value_date_column_is_not_mistaken_for_the_amount():
-    """"value" is an amount needle and "Transaction/Value date" is a date.
-
-    The sniffer picked that column for both, so every amount was the date read
-    as a number: "May 23, 2026" became 23.2026, and a EUR 100.00 deposit would
-    have imported as EUR 23.20. Every row looked perfectly well-formed, the
-    preview showed a full table, and nothing in the file or the screen said
-    otherwise. A column now gets one job.
-    """
-    sniffed, rows = read("two_column_month_names.csv")
-    fmt = sniffed.format
-
-    assert fmt.date_column == "Transaction/Value date"
-    assert fmt.amount_column is None, "the date column was taken for the amount"
-    assert fmt.inflow_column == "Money in"
-    assert fmt.outflow_column == "Money out"
-
-    amounts = [r.amount for r in good(rows)]
-    assert amounts == [Decimal("10.00"), Decimal("0.01"), Decimal("-10.00")]
-
-
-def test_a_running_balance_is_never_the_amount():
-    """A balance column sits right next to the money columns and reads like one."""
-    fmt = read("two_column_month_names.csv")[0].format
-    for column in (fmt.amount_column, fmt.inflow_column, fmt.outflow_column):
-        assert column != "Balance"
-    # AER and NIR are interest rates in the same file, and equally not money.
-    assert fmt.amount_column not in {"AER", "NIR"}
-
-
-# --------------------------------------------------------------------------- #
-# Shapes
-# --------------------------------------------------------------------------- #
-
-
-def test_month_names_and_currency_symbols_are_read():
-    rows = good(read("two_column_month_names.csv")[1])
-    assert [r.when for r in rows] == [date(2025, 12, 24), date(2026, 1, 23), date(2026, 3, 2)]
-    assert rows[0].payee == 'Deposit to "Savings"'
+# A Polish-style export: no header word the sniffer knows, signed amounts,
+# a running balance.
+WISLA = (
+    "Dzień operacji,Tytuł,Kwota,Stan po operacji\n"
+    '13.02.2026,Piekarnia,"-8,40","991,60"\n'
+    '14.02.2026,Wypłata,"3000,00","3991,60"\n'
+).encode()
+WISLA_SPEC = {
+    "version": 1,
+    "headers": ["Dzień operacji", "Tytuł", "Kwota", "Stan po operacji"],
+    "columns": {
+        "date": "Dzień operacji", "payee": "Tytuł", "amount": "Kwota",
+        "balance": "Stan po operacji",
+    },
+    "date_format": "%d.%m.%Y",
+    "decimal_separator": ",",
+}
 
 
-def test_money_out_is_negative_and_money_in_is_positive():
-    """The two-column shape carries the direction in the column, not the sign."""
-    rows = good(read("two_column_month_names.csv")[1])
-    assert rows[0].amount > 0, "a deposit should be money in"
-    assert rows[-1].amount < 0, "a withdrawal should be money out"
-
-
-def test_a_header_below_a_title_block_is_found():
-    """Banks put the account number and the balance above the table.
-
-    Reading row 0 as the header gave a file with no date column and no amount
-    column -- the most confusing failure this importer had, because the file
-    plainly has both. `Format.skip_rows` existed from the first import slice and
-    nothing ever set it.
-    """
-    sniffed, rows = read("preamble_swedish.csv")
-    assert sniffed.format.skip_rows == 1
-    assert sniffed.format.date_column == "Bokföringsdag"
-    assert sniffed.format.amount_column == "Belopp"
-
-    parsed = good(rows)
-    assert len(parsed) == 2
-    assert parsed[0].when == date(2026, 9, 7)
-    assert parsed[0].amount == Decimal("-200.00")
-    assert parsed[0].payee == "ICA NARA"
-
-
-def test_line_numbers_skip_blank_lines_and_count_records():
-    """What the Line column says, which the Import screen's gutter repeats (#128).
-
-    Blank lines are dropped before anything is counted, the title block and
-    header count, and a quoted cell with a line break in it is one record over
-    two lines. `client/src/screens/import-raw-lines.test.tsx` numbers this same
-    text in the browser and expects these same three numbers.
-    """
-    text = (
-        "Bank of Nowhere, current account\n"
-        "Statement for January 2026\n"
-        "\n"
-        "Date,Payee,Amount\n"
-        "2026-01-02,Alpha Grocer,-12.50\n"
-        "\n"
-        "   \n"
-        '2026-01-05,"Beta Books\n'
-        'second line of the payee",-8.00\n'
-        "2026-01-09,Gamma Cafe,-3.20"
-    )
-    _, rows = parsing.read(text.encode())
-    assert [(row.line_no, row.raw.split(",")[0]) for row in rows] == [
-        (4, "2026-01-02"),
-        (5, "2026-01-05"),
-        (6, "2026-01-09"),
-    ]
-
-
-def test_a_latin1_export_keeps_its_accents():
-    """Decoded strictly, so "Bokföringsdag" does not arrive as "Bokf?ringsdag"."""
-    sniffed, _ = read("preamble_swedish.csv")
-    assert sniffed.format.encoding in {"iso-8859-1", "cp1252"}
-    assert "ö" in sniffed.format.date_column
-
-
-def test_a_spreadsheet_is_unpacked_and_then_read_like_any_table():
-    """A bank .xls is a title block and a table, in a container."""
-    sniffed, rows = read("preamble_spanish.xls")
-    assert sniffed.format.date_column == "FECHA OPERACIÓN"
-    assert sniffed.format.amount_column == "IMPORTE EUR"
-    assert sniffed.format.skip_rows > 0, "the table does not start at row 0"
-
-    parsed = good(rows)
-    assert len(parsed) == 2
-    assert parsed[0].when == date(2026, 9, 18)
-    assert parsed[0].amount == Decimal("-51.92")
-    assert "Energia" in parsed[0].payee
-
-
-def test_an_xlsx_says_what_to_do_instead_of_failing_obscurely():
-    from statements import spreadsheet
-
-    with pytest.raises(spreadsheet.UnreadableSpreadsheet, match="xlsx"):
-        spreadsheet.to_csv_bytes(b"PK\x03\x04" + b"0" * 64)
+def _read(rows):
+    return [(row.when, row.amount, row.payee) for row in rows if not row.problem]
 
 
 # --------------------------------------------------------------------------- #
-# Rows the bank says did not happen
+# The library: reading with a taught format
 # --------------------------------------------------------------------------- #
 
 
-def test_a_reverted_row_is_refused_rather_than_imported():
-    """Importing one invents money movement.
-
-    A real Revolut export carried six of them, -454.00 EUR between them, and
-    nothing in the row distinguishes it from the forty-two that did happen. The
-    file imported "cleanly".
-    """
-    sniffed, rows = read("signed_with_state.csv")
-    assert sniffed.format.state_column == "State"
-
-    refused = [r for r in rows if r.problem]
-    assert len(refused) == 1
-    assert "REVERTED" in refused[0].problem
-
-    kept = good(rows)
-    assert [r.amount for r in kept] == [Decimal("-24.00"), Decimal("1000.00")]
-
-
-def test_a_datetime_stamp_is_read_as_its_date():
-    kept = good(read("signed_with_state.csv")[1])
-    assert kept[0].when == date(2026, 9, 3)
-
-
-# --------------------------------------------------------------------------- #
-# OFX, in both of its incompatible shapes
-# --------------------------------------------------------------------------- #
-
-
-def test_ofx_sgml_is_read_although_it_is_not_xml():
-    """OFX 1.x is SGML with a KEY:VALUE header. No XML parser will read it."""
-    sniffed, rows = read("bank_sgml.ofx")
-    assert sniffed.format.kind == "ofx"
-
-    parsed = good(rows)
-    assert [r.when for r in parsed] == [date(2025, 9, 8), date(2025, 10, 1)]
-    assert [r.amount for r in parsed] == [Decimal("150.00"), Decimal("-12.34")]
-    assert parsed[0].payee == "A PERSON"
-    assert parsed[1].memo == "card 1234"
-
-
-def test_ofx_xml_with_unclosed_leaves_is_read():
-    """2.x is XML, on one line, under a credit-card wrapper -- and banks still
-    leave leaf elements unclosed, which is legal in 1.x and common in both."""
-    sniffed, rows = read("card_xml.ofx")
-    assert sniffed.format.kind == "ofx"
-
-    parsed = good(rows)
-    assert len(parsed) == 2
-    assert parsed[0].when == date(2026, 7, 25), "the [-7:MST] suffix was not stripped"
-    assert parsed[0].amount == Decimal("195.00")
-    assert parsed[1].amount == Decimal("-8.99")
-
-
-def test_ofx_carries_the_banks_own_transaction_id():
-    """FITID is stable across downloads by specification, which makes it a
-    better dedupe key than (amount, date, nth that day) can ever be."""
-    _, rows = read("bank_sgml.ofx")
-    assert [r.fitid for r in good(rows)] == ["202509080001", "202510010002"]
-
-
-def test_ofx_is_not_sniffed_as_a_table():
-    """It used to be, and the CSV reader chewed the markup into hundreds of
-    rows with no date in any of them."""
-    raw = (STATEMENTS / "bank_sgml.ofx").read_bytes()
-    assert ofx.looks_like_ofx(raw)
-    sniffed = sniffing.sniff(raw)
+def test_the_sniffer_alone_cannot_read_either_bank():
+    """What teaching is for. If this ever passes by guessing, the fixtures
+    below have stopped proving anything."""
+    sniffed, rows = parsing.read(WISLA)
     assert sniffed.format.date_column is None
-    assert sniffed.row_count == 2
+    assert _read(rows) == []
+    # The Dutch file has words the sniffer knows, and it still reads every
+    # amount as money in: nothing tells it what "Af" means.
+    _, rows = parsing.read(NOORD)
+    assert all(row.amount > 0 for row in rows if not row.problem)
 
 
-def test_an_ofx_file_states_its_currency():
-    statement = ofx.read((STATEMENTS / "bank_sgml.ofx").read_bytes())
-    assert statement.currency == "GBP"
-    assert statement.account == "12345678"
+def test_each_file_is_read_by_its_own_format_whichever_is_tried_first():
+    noord, wisla = taught.Taught.from_dict(NOORD_SPEC), taught.Taught.from_dict(WISLA_SPEC)
+    for order in ([noord, wisla], [wisla, noord]):
+        sniffed, rows = parsing.read(NOORD, taught=order)
+        assert order[sniffed.taught] is noord
+        assert _read(rows) == [
+            (date(2026, 2, 3), Decimal("-12.50"), "Supermarkt Noord"),
+            (date(2026, 2, 4), Decimal("2100.00"), "Salaris"),
+        ]
+        sniffed, rows = parsing.read(WISLA, taught=order)
+        assert order[sniffed.taught] is wisla
+        assert _read(rows) == [
+            (date(2026, 2, 13), Decimal("-8.40"), "Piekarnia"),
+            (date(2026, 2, 14), Decimal("3000.00"), "Wypłata"),
+        ]
+        assert [row.balance for row in rows] == [Decimal("991.60"), Decimal("3991.60")]
 
 
-# --------------------------------------------------------------------------- #
-# PDF, where there are no columns -- only coordinates
-# --------------------------------------------------------------------------- #
+def test_status_words_mean_what_the_format_was_told_and_an_unknown_one_is_held():
+    _, rows = parsing.read(NOORD, taught=[taught.Taught.from_dict(NOORD_SPEC)])
+    problems = {row.line_no: row.problem for row in rows if row.problem}
+    assert "Teruggeboekt, so no money moved" in problems[5]
+    assert "In behandeling: it has not settled" in problems[6]
+    # "Geblokkeerd" is in none of the three lists. It must not import.
+    assert "Geblokkeerd, and this format has not been told" in problems[7]
+    assert all(row.amount is None for row in rows if row.problem)
 
 
-def test_the_balance_column_is_not_read_as_the_amount():
-    """A PDF line is `2026-08-30 Uttag -5 000,00 kr 51 491,52 kr`.
-
-    The last number on it is the running balance. Any reader that finds "a
-    number on the line" imports the account's balance as a transaction, every
-    row. This is the whole reason the PDF reader works from word positions
-    rather than from extracted text.
-    """
-    sniffed, rows = read("two_amount_columns.pdf")
-    assert sniffed.format.amount_column == "Belopp"
-    assert sniffed.format.date_column == "Datum"
-
-    parsed = good(rows)
-    assert [r.amount for r in parsed] == [
-        Decimal("-5000.00"),
-        Decimal("-930.00"),
-        Decimal("1421.53"),
-    ]
-    assert all(abs(r.amount) < Decimal("50000") for r in parsed), "a balance got in"
+def test_a_direction_word_the_format_was_never_told_is_a_problem_not_a_guess():
+    spec = {**NOORD_SPEC, "direction": {"out": ["Af"], "in": []}}
+    _, rows = parsing.read(NOORD, taught=[taught.Taught.from_dict(spec)])
+    by_payee = {row.raw.split(";")[1]: row for row in rows}
+    assert by_payee["Supermarkt Noord"].amount == Decimal("-12.50")
+    assert by_payee["Salaris"].amount is None
+    assert "'Bij'" in by_payee["Salaris"].problem
 
 
-def test_a_row_with_only_a_balance_is_not_a_transaction():
-    """An Itau statement puts a "SALDO DO DIA" line between each day's entries:
-    a figure in the balance column and nothing in the amount. Those imported as
-    0.00 rows sitting in the register looking like real ones."""
-    rows = read("two_amount_columns.pdf")[1]
-    refused = [r for r in rows if r.problem]
-    assert any("no amount" in r.problem for r in refused)
-    assert not any((r.payee or "") == "SALDO DO DIA" for r in good(rows))
+def test_inverting_the_signs_turns_a_bill_into_spending():
+    """`Format.invert_amounts` was declared, read by `parse`, and set by
+    nothing. A taught format is what sets it."""
+    spec = {**WISLA_SPEC, "invert_amounts": True}
+    _, rows = parsing.read(WISLA, taught=[taught.Taught.from_dict(spec)])
+    assert [row.amount for row in rows] == [Decimal("8.40"), Decimal("-3000.00")]
 
 
-def test_a_description_that_overflows_its_column_keeps_its_last_word():
-    """Columns are measured from the header, and a long payee runs past the
-    boundary: "PAG BOLETO PLANO DE APOSENTADORIA EXEMPLO -930,00" put EXEMPLO in
-    the money cell. The amount still read correctly, so nothing looked wrong --
-    the payee was just quietly a word short."""
-    parsed = good(read("two_amount_columns.pdf")[1])
-    overflowing = next(r for r in parsed if r.payee and r.payee.startswith("PAG BOLETO"))
-    assert overflowing.payee.endswith("EXEMPLO")
-    assert overflowing.amount == Decimal("-930.00")
+def test_a_reference_becomes_the_import_id_hashed_in_full():
+    _, rows = parsing.read(NOORD, taught=[taught.Taught.from_dict(NOORD_SPEC)])
+    ids = [row.fitid for row in rows if not row.problem]
+    assert ids == [parsing.reference_id("K001"), parsing.reference_id("K002")]
+    assert len(set(ids)) == 2
+    # 256 bits, in the 64 characters an import id may be.
+    assert all(len(one) == len("SR:") + 43 for one in ids)
 
 
-def test_a_designed_bill_is_refused_rather_than_half_read():
-    """A credit-card bill is summary boxes and marketing copy, not a table.
-
-    Read as one it produced 146 rows of nonsense from a "header" that was
-    really `Encargos R$ 119,74 - Valor solicitado R$ 1.098,90`. A header is
-    labels; a row carrying figures is a summary. Importing half a bill as
-    transactions is worse than a clear no.
-    """
-    from statements import pdf_statement
-
-    raw = (STATEMENTS / "designed_bill.pdf").read_bytes()
-    with pytest.raises(pdf_statement.UnreadablePdf, match="no statement table"):
-        sniffing.sniff(raw)
+def test_the_header_is_found_wherever_the_title_block_puts_it_and_accents_aside():
+    longer = b"Rekeninghouder;Somebody\n" + NOORD
+    sniffed, rows = parsing.read(longer, taught=[taught.Taught.from_dict(NOORD_SPEC)])
+    assert sniffed.taught == 0 and sniffed.format.skip_rows == 2
+    assert len(_read(rows)) == 2
+    folded = WISLA.replace("Dzień".encode(), b"DZIEN").replace("Tytuł".encode(), "TYTUŁ".encode())
+    sniffed, rows = parsing.read(folded, taught=[taught.Taught.from_dict(WISLA_SPEC)])
+    assert sniffed.taught == 0
+    assert _read(rows)[0] == (date(2026, 2, 13), Decimal("-8.40"), "Piekarnia")
 
 
-def test_a_pdf_with_no_text_layer_says_so():
-    from statements import pdf_statement
-
-    empty = (
-        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
-        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
-        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\nendobj\n"
-        b"trailer\n<< /Size 4 /Root 1 0 R >>\n%%EOF\n"
+def test_a_changed_export_falls_back_to_the_guess_and_says_which_columns_went():
+    changed = WISLA.replace(b"Kwota", b"Kwota PLN")
+    sniffed, _ = parsing.read(
+        changed,
+        taught=[taught.Taught.from_dict(NOORD_SPEC), taught.Taught.from_dict(WISLA_SPEC)],
+        expected=1,
     )
-    with pytest.raises(pdf_statement.UnreadablePdf, match="scan|no text"):
-        pdf_statement.to_csv_bytes(empty, score_header=sniffing._header_score)
+    assert sniffed.taught is None
+    assert sniffed.unmatched == (1, ["Kwota"], ["Kwota PLN"])
+
+
+def test_the_sniffer_still_runs_and_its_disagreement_is_reported():
+    sniffed, _ = parsing.read(WISLA, taught=[taught.Taught.from_dict(WISLA_SPEC)])
+    assert {"date_column", "amount_column", "date_format"} <= set(sniffed.differs)
+    # A format that says what the sniffer would have said disagrees on nothing.
+    plain = b"Date,Description,Amount\n2026-01-05,Coffee,-4.20\n"
+    spec = taught.draft(parsing.read(plain)[0])
+    sniffed, _ = parsing.read(plain, taught=[taught.Taught.from_dict(spec)])
+    assert sniffed.taught == 0 and sniffed.differs == []
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"columns": {"payee": "Tytuł", "amount": "Kwota"}}, "no_date"),
+        ({"columns": {"date": "Dzień operacji"}}, "money_shape"),
+        ({"columns": {"date": "Dzień operacji", "amount": "Kwota", "inflow": "Tytuł"}}, "money_shape"),
+        ({"columns": {"date": "Dzień operacji", "amount": "Nope"}}, "column_not_in_headers"),
+        ({"columns": {"date": "Kwota", "amount": "Kwota"}}, "column_twice"),
+        ({"date_format": "%d.%m.%Y; import os"}, "date_format"),
+        ({"decimal_separator": ";"}, "decimal_separator"),
+        ({"version": 2}, "newer_version"),
+        ({"password": "hunter2"}, "unknown_field"),
+        ({"rows": [["13.02.2026", "Piekarnia"]]}, "unknown_field"),
+        ({"pattern": "(a+)+$"}, "unknown_field"),
+        ({"headers": ["only one"]}, "headers"),
+        ({"states": {"happened": ["x"]}}, "states"),
+    ],
+)
+def test_a_format_that_is_not_one_is_refused_with_the_reason(change, reason):
+    with pytest.raises(taught.InvalidFormat) as refused:
+        taught.Taught.from_dict({**WISLA_SPEC, **change})
+    assert refused.value.reason == reason
+
+
+def test_a_format_holds_column_names_and_choices_and_nothing_else():
+    """No credentials, no statement rows: the keys are these and only these,
+    and every value is a header name, a word of the bank's, or a choice."""
+    for spec, raw in ((NOORD_SPEC, NOORD), (WISLA_SPEC, WISLA)):
+        said = taught.Taught.from_dict(spec).to_dict()
+        assert set(said) <= {
+            "version", "headers", "columns", "date_format", "decimal_separator",
+            "invert_amounts", "direction", "states",
+        }
+        text = json.dumps(said, ensure_ascii=False)
+        # No cell of any data row made it into the format.
+        table = taught.table_of(raw, parsing.read(raw)[0].format)
+        header = max(i for i, row in enumerate(table) if "Kwota" in row or "Bedrag" in row)
+        words = {w for words in (said.get("states") or {}).values() for w in words}
+        words |= set((said.get("direction") or {}).get("out", []))
+        words |= set((said.get("direction") or {}).get("in", []))
+        for row in table[header + 1 :]:
+            for cell in row:
+                if cell and cell not in words:
+                    assert cell not in text, cell
+        # And nothing from the title block above the header either.
+        assert "NL00BANK0123456789" not in text
+
+
+def test_a_format_survives_the_round_trip_it_is_stored_through():
+    for spec in (NOORD_SPEC, WISLA_SPEC):
+        once = taught.Taught.from_dict(spec)
+        again = taught.Taught.from_dict(json.loads(json.dumps(once.to_dict())))
+        assert again == once and again.shape == once.shape
+
+
+def test_a_lesson_shows_the_file_and_the_guess_then_the_taught_reading():
+    first = taught.lesson(WISLA)
+    assert first.rows[0] == ["Dzień operacji", "Tytuł", "Kwota", "Stan po operacji"]
+    assert first.invalid == ("no_date", "date") and first.readable == 0
+    taught_now = taught.lesson(WISLA, WISLA_SPEC)
+    assert taught_now.invalid is None
+    assert (taught_now.readable, taught_now.problems) == (2, 0)
+    assert taught_now.result[0]["amount"] == "-8.40"
+    assert taught_now.result[0]["date"] == "2026-02-13"
+    # 13.02.2026 reads one way only, so one way is all that is offered.
+    assert [one["format"] for one in taught_now.date_formats] == ["%d.%m.%Y"]
+    # 03-02-2026 reads two ways, and the lesson shows each as a date.
+    two = {one["format"]: one["date"] for one in taught.lesson(NOORD, NOORD_SPEC).date_formats}
+    assert two == {"%d-%m-%Y": "2026-02-03", "%m-%d-%Y": "2026-03-02"}
+
+
+def test_a_lesson_lists_the_status_and_direction_words_with_their_counts():
+    found = taught.lesson(NOORD, NOORD_SPEC)
+    assert {one["value"]: one["rows"] for one in found.direction_values} == {"Af": 4, "Bij": 1}
+    assert [one["value"] for one in found.state_values][0] == "Verwerkt"
+    assert (found.readable, found.problems) == (2, 3)
+
+
+def test_pointing_at_another_header_row_starts_from_its_names():
+    found = taught.lesson(NOORD, header_row=0)
+    assert found.header_row == 0
+    assert found.spec["headers"] == ["Rekening", "NL00BANK0123456789"]
+    assert found.spec["columns"] == {}
 
 
 # --------------------------------------------------------------------------- #
-# Documents with a rule of their own
+# The service: keeping formats, per household
 # --------------------------------------------------------------------------- #
 
 
-def test_a_card_bill_imports_only_this_period_not_future_instalments():
-    """The Itau fatura is two tables side by side.
-
-    The left one is what you spent this period. The right one is instalments
-    that fall due on *later* bills -- money not yet owed, and importing it
-    would invent charges. They share visual lines, so the rule cuts by where
-    the transaction table's own amount heading ends.
-    """
-    sniffed, rows = read("card_bill.pdf")
-    parsed = good(rows)
-
-    assert len(parsed) == 3, "a future instalment was imported"
-    assert not any("ANUIDADE 03/12" in (r.payee or "") for r in parsed)
-
-
-def test_a_card_bills_signs_are_reversed_from_the_paper():
-    """A bill lists what you spent as a positive number. On a card account in
-    this app, spending is money out."""
-    parsed = good(read("card_bill.pdf")[1])
-    spend = next(r for r in parsed if "Uber" in (r.payee or ""))
-    refund = next(r for r in parsed if "CASHBACK" in (r.payee or ""))
-    assert spend.amount < 0
-    assert refund.amount > 0
-
-
-def test_a_card_bills_entries_get_a_year_from_the_issue_date():
-    """The entries are printed as `26/01` with no year."""
-    parsed = good(read("card_bill.pdf")[1])
-    # Issued 22/02/2026: January entries are the same year, and a December one
-    # would be the year before.
-    assert {r.when.year for r in parsed} == {2026}
-    assert any(r.when.month == 1 for r in parsed)
-
-
-def test_a_layout_that_stops_adding_up_is_refused():
-    """This is the whole reason a per-bank rule is allowed to exist.
-
-    A rule keyed to one bank's design is the least durable code here: the bank
-    will redesign it and nothing in the file says so. Every layout must name a
-    figure the document states about itself, and the extracted sum is checked
-    against it -- so a redesign becomes a refusal with a sentence, rather than
-    a quietly wrong import.
-    """
-    from statements import pdf_layouts
-
-    raw = (STATEMENTS / "card_bill_changed.pdf").read_bytes()
-    with pytest.raises(pdf_layouts.LayoutMismatch) as raised:
-        sniffing.sniff(raw)
-
-    message = str(raised.value)
-    assert "add up to" in message and "layout has probably changed" in message
-    assert "nothing has been imported" in message
-
-
-def test_the_checksum_is_not_optional():
-    """A layout with no figure to check itself against cannot be added."""
-    from statements import pdf_layouts
-
-    for layout in pdf_layouts.LAYOUTS:
-        source = layout.__doc__ or ""
-        assert source, f"{layout.__name__} needs a docstring saying what it recognises"
-    # Extracted has no default for the stated figure, so a layout cannot be
-    # written that forgets to provide one.
-    import dataclasses
-
-    fields = {f.name: f for f in dataclasses.fields(pdf_layouts.Extracted)}
-    for required in ("stated_total", "stated_as", "extracted_total"):
-        assert fields[required].default is dataclasses.MISSING, (
-            f"{required} must be required, or a layout could skip its own check"
+@pytest.fixture()
+def write(session, owner, household):
+    def _open(house=None):
+        return batch(
+            session, kind=BatchKind.manual, actor_id=owner.id,
+            household_id=(house or household).id,
         )
 
-
-# --------------------------------------------------------------------------- #
-# What is kept from an import, for later
-# --------------------------------------------------------------------------- #
+    return _open
 
 
-def test_ofx_keeps_every_field_the_bank_sent():
-    """A transaction outlives the statement it arrived on.
-
-    `REFNUM` is on 229 of the 634 real transactions here and `MEMO` on 584, and
-    both were being dropped. They are how a row is found again at the bank's
-    end, and what explains it once the file is gone.
-    """
-    _, rows = read("bank_sgml.ofx")
-    first = good(rows)[0]
-    assert first.details["trntype"] == "CREDIT"
-    assert first.details["fitid"] == "202509080001"
-    # What already has a column of its own is not duplicated into the details.
-    assert "dtposted" not in first.details
-    assert "trnamt" not in first.details
+@pytest.fixture()
+def both(session, household, write):
+    with write():
+        noord = formats.teach(session, household.id, name="Noordbank, export", spec=NOORD_SPEC)
+        wisla = formats.teach(session, household.id, name="Wisła, wyciąg", spec=WISLA_SPEC)
+    return noord, wisla
 
 
-def test_a_tabular_import_keeps_every_column_the_bank_wrote():
-    """The sniffer uses four columns. The rest are why a row can be explained."""
-    _, rows = read("preamble_swedish.csv")
-    first = good(rows)[0]
-    assert first.details["Kontonummer"] == "8921964985"
-    assert first.details["Valuta"] == "SEK"
-    assert first.details["Produkt"] == "Privatkonto"
-    # Empty cells are not kept: they say nothing and crowd out what does.
-    assert all(value.strip() for value in first.details.values())
-
-
-def test_a_pending_hold_is_not_imported():
-    """OFX says HOLD is "only valid in pending transactions".
-
-    It is money the bank has earmarked, not money that moved -- and it settles
-    later as its own transaction with its own FITID, so importing the hold now
-    doubles the spend. The same thing REVERTED means in a Revolut CSV.
-    """
-    from statements import ofx
-
-    held = (
-        b"OFXHEADER:100\n\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>GBP</CURDEF>"
-        b"<BANKTRANLIST><STMTTRN><TRNTYPE>HOLD</TRNTYPE><DTPOSTED>20260101</DTPOSTED>"
-        b"<TRNAMT>-50.00</TRNAMT><FITID>H1</FITID><NAME>PETROL STATION</NAME></STMTTRN>"
-        b"<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260103</DTPOSTED>"
-        b"<TRNAMT>-48.20</TRNAMT><FITID>S1</FITID><NAME>PETROL STATION</NAME></STMTTRN>"
-        b"</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"
-    )
-    statement = ofx.read(held)
-    assert statement.transactions[0].problem is not None
-    assert "pending hold" in statement.transactions[0].problem
-    assert statement.transactions[1].problem is None, "the settled one must still import"
-
-
-def test_a_cancelled_transaction_is_not_imported_and_a_replacement_is_flagged():
-    """CORRECTACTION is how a bank amends something it already sent."""
-    from statements import ofx
-
-    def bill(action: str) -> bytes:
-        return (
-            "OFXHEADER:100\n\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>GBP</CURDEF>"
-            "<BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260101</DTPOSTED>"
-            "<TRNAMT>-10.00</TRNAMT><FITID>NEW1</FITID><CORRECTFITID>OLD1</CORRECTFITID>"
-            f"<CORRECTACTION>{action}</CORRECTACTION><NAME>A SHOP</NAME></STMTTRN>"
-            "</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"
-        ).encode()
-
-    deleted = ofx.read(bill("DELETE"))
-    assert "cancel an earlier transaction" in deleted.transactions[0].problem
-    assert "OLD1" in deleted.transactions[0].problem
-
-    replaced = ofx.read(bill("REPLACE"))
-    assert replaced.transactions[0].problem is None, "a replacement is a real transaction"
-    assert any("replaces an earlier one" in w for w in replaced.warnings)
-    assert any("OLD1" in w for w in replaced.warnings)
-
-
-def test_a_reference_number_is_not_treated_as_an_overflowed_amount():
-    """A description ending in a document number must not push words left.
-
-    Found by running a real Itau current-account statement through the CLI. Its
-    rows read like "EXAMPLE SHOP-XX 10000001" -- description, then the bank's
-    own document number. `_reclaim_overflow` saw a trailing run of digits,
-    called it an amount that a long payee had spilled past, and pushed
-    "EXAMPLE SHOP-XX" into the cell on its left. That cell was the *date*,
-    which then read "01/01/2026 EXAMPLE SHOP-XX", failed to parse, and took the
-    whole transaction with it. Three rows gone without a word on screen.
-
-    The repair now needs the survivor to be written like money.
-    """
-    from statements.pdf_statement import _reclaim_overflow
-
-    # The bug: a bare integer ending a description.
-    assert _reclaim_overflow(["01/01/2026", "EXAMPLE SHOP-XX 10000001", "-49,00", ""]) == [
-        "01/01/2026",
-        "EXAMPLE SHOP-XX 10000001",
-        "-49,00",
-        "",
+def test_a_taught_format_is_kept_at_version_one_with_its_shape(session, household, both):
+    noord, wisla = both
+    assert [row.name for row in formats.listed(session, household.id)] == [
+        "Noordbank, export", "Wisła, wyciąg",
     ]
+    assert (noord.current.version, wisla.current.version) == (1, 1)
+    assert noord.current.shape == taught.shape_of(NOORD_SPEC["headers"])
+    assert noord.current.shape != wisla.current.shape
+    assert wisla.current.spec["columns"]["balance"] == "Stan po operacji"
 
-    # Still repaired: a payee whose last word really did land in the money cell.
-    assert _reclaim_overflow(["02/09/2026", "PAG BOLETO PLANO DE", "APOSENTADORIA -930,00"]) == [
-        "02/09/2026",
-        "PAG BOLETO PLANO DE APOSENTADORIA",
-        "-930,00",
+
+def test_teaching_again_adds_a_version_and_keeps_the_earlier_one(session, both, write):
+    _, wisla = both
+    with write():
+        formats.teach_again(session, wisla, {**WISLA_SPEC, "invert_amounts": True})
+    assert [(v.version, v.spec["invert_amounts"]) for v in wisla.versions] == [(1, False), (2, True)]
+    # Saying the same thing again is not a change in how files are read.
+    with write():
+        formats.teach_again(session, wisla, {**WISLA_SPEC, "invert_amounts": True})
+    assert [v.version for v in wisla.versions] == [1, 2]
+
+
+def test_a_name_is_needed_and_is_one_formats_only(session, household, both, write):
+    with pytest.raises(ValidationError) as refused, write():
+        formats.teach(session, household.id, name="  ", spec=WISLA_SPEC)
+    assert refused.value.code == "statement_format.needs_name"
+    with pytest.raises(Conflict) as refused, write():
+        formats.teach(session, household.id, name="noordbank, EXPORT", spec=WISLA_SPEC)
+    assert refused.value.code == "statement_format.name_taken"
+    with pytest.raises(ValidationError) as refused, write():
+        formats.teach(session, household.id, name="Broken", spec={**WISLA_SPEC, "extra": 1})
+    assert refused.value.params == {"reason": "unknown_field", "field": "format.extra"}
+    assert len(formats.listed(session, household.id)) == 2
+
+
+def test_another_households_format_is_not_found(session, household, other_household, both):
+    noord, _ = both
+    assert formats.get(session, household.id, noord.id) is noord
+    with pytest.raises(NotFound):
+        formats.get(session, other_household.id, noord.id)
+    assert formats.listed(session, other_household.id) == []
+
+
+def test_teaching_is_in_history_and_undone_there(session, household, owner, both):
+    noord, _ = both
+    taught_in = session.execute(
+        select(Batch).where(Batch.household_id == household.id).order_by(Batch.started_at.desc())
+    ).scalars().first()
+    undo_batch(session, taught_in.id, actor_id=owner.id)
+    assert formats.listed(session, household.id) == []
+    assert session.get(StatementFormat, noord.id) is None
+
+
+def _stage(session, owner, household, account, raw):
+    known, expected = formats.candidates(session, household.id, account)
+    sniffed, rows = parsing.read(raw, taught=[one.taught for one in known], expected=expected)
+    source = {
+        "filename": "statement.csv", "sha256": importing.file_digest(raw), "bytes": len(raw),
+        "account_id": account.id, "format": sniffed.format.describe(),
+    }
+    if sniffed.taught is not None:
+        used = known[sniffed.taught]
+        source["taught"] = {
+            "format_id": used.row.id, "name": used.row.name, "version": used.version.version,
+        }
+    with batch(
+        session, kind=BatchKind.imported, actor_id=owner.id, household_id=household.id,
+        source=source,
+    ) as staged:
+        lines = importing.stage_parsed(session, account=account, rows=rows, batch_row=staged)
+        staged.status = BatchStatus.preview
+    return sniffed, staged, lines
+
+
+def _commit(session, owner, household, account, staged):
+    with batch(session, kind=BatchKind.imported, actor_id=owner.id, household_id=household.id):
+        importing.commit(session, batch_row=staged, account=account)
+        staged.status = BatchStatus.applied
+
+
+def test_two_banks_into_two_accounts_each_read_by_its_own_format(
+    session, owner, household, accounts, both
+):
+    noord, wisla = both
+    sniffed, staged, _ = _stage(session, owner, household, accounts["checking"], NOORD)
+    assert staged.source["taught"]["format_id"] == noord.id
+    _commit(session, owner, household, accounts["checking"], staged)
+    sniffed, staged, _ = _stage(session, owner, household, accounts["pounds"], WISLA)
+    assert staged.source["taught"]["format_id"] == wisla.id
+    _commit(session, owner, household, accounts["pounds"], staged)
+
+    def landed(account):
+        return sorted(
+            session.execute(
+                select(Transaction.amount, Transaction.date).where(
+                    Transaction.account_id == account.id
+                )
+            ).all()
+        )
+
+    # Minor units, in each account's own currency, and neither file's rows in
+    # the other's account.
+    assert landed(accounts["checking"]) == [
+        (-1250, date(2026, 2, 3)), (210000, date(2026, 2, 4)),
     ]
+    assert landed(accounts["pounds"]) == [
+        (-840, date(2026, 2, 13)), (300000, date(2026, 2, 14)),
+    ]
+    assert formats.imports_read(session, household.id) == {noord.id: 1, wisla.id: 1}
+
+
+def test_a_line_imported_before_its_reference_was_known_is_still_recognised(
+    session, owner, household, accounts, write
+):
+    """The reference becomes the import id, ahead of the derived key -- and
+    the derived key rides along, or teaching a format would import last
+    month again."""
+    account = accounts["checking"]
+    without = {k: v for k, v in NOORD_SPEC.items()}
+    without["columns"] = {k: v for k, v in NOORD_SPEC["columns"].items() if k != "reference"}
+    with write():
+        row = formats.teach(session, household.id, name="Noordbank", spec=without)
+    _, staged, _ = _stage(session, owner, household, account, NOORD)
+    _commit(session, owner, household, account, staged)
+    before = session.execute(
+        select(Transaction.import_id).where(Transaction.account_id == account.id)
+    ).scalars().all()
+    assert all(one.startswith("ST:") for one in before) and len(before) == 2
+
+    with write():
+        formats.teach_again(session, row, NOORD_SPEC)
+    _, staged, lines = _stage(session, owner, household, account, NOORD + b"08-02-2026;Slager;9,00;Af;K006;Verwerkt\n")
+    outcomes = {line.parsed["payee"]: line.outcome for line in lines if line.parsed}
+    assert outcomes == {
+        "Supermarkt Noord": ImportOutcome.duplicate_skipped,
+        "Salaris": ImportOutcome.duplicate_skipped,
+        "Slager": ImportOutcome.created,
+    }
+    new = next(line for line in lines if line.parsed and line.parsed["payee"] == "Slager")
+    assert new.parsed["import_id"] == parsing.reference_id("K006")
+    assert importing.read_before_with(
+        session, account_id=account.id, format_id=row.id, version=2
+    ) == 1
+
+
+def test_the_accounts_own_format_wins_when_two_fit_one_file(
+    session, household, accounts, both, write
+):
+    """Two banks can share their header names. Open question 3 of #79."""
+    _, wisla = both
+    with write():
+        twin = formats.teach(
+            session, household.id, name="Wisła, karta", spec={**WISLA_SPEC, "invert_amounts": True}
+        )
+    assert twin.current.shape == wisla.current.shape
+    with write():
+        formats.link(session, accounts["pounds"], wisla)
+        formats.link(session, accounts["card"], twin)
+    for account, wanted, first in (
+        (accounts["pounds"], wisla, Decimal("-8.40")),
+        (accounts["card"], twin, Decimal("8.40")),
+    ):
+        known, expected = formats.candidates(session, household.id, account)
+        sniffed, rows = parsing.read(WISLA, taught=[one.taught for one in known], expected=expected)
+        assert known[sniffed.taught].row is wanted
+        assert rows[0].amount == first
+
+
+def test_deleting_a_format_unlinks_its_accounts_and_undo_puts_both_back(
+    session, owner, household, accounts, both, write
+):
+    noord, _ = both
+    with write():
+        formats.link(session, accounts["checking"], noord)
+    with write() as deleting:
+        formats.remove(session, noord)
+    assert accounts["checking"].statement_format_id is None
+    assert [row.name for row in formats.listed(session, household.id)] == ["Wisła, wyciąg"]
+    undo_batch(session, deleting.id, actor_id=owner.id)
+    session.expire_all()
+    assert accounts["checking"].statement_format_id == noord.id
+    back = formats.get(session, household.id, noord.id)
+    assert back.current.spec["columns"]["direction"] == "Af Bij"
+
+
+def test_a_format_file_carries_the_shape_to_another_household(
+    session, household, other_household, both, write
+):
+    noord, _ = both
+    text = formats.as_file(noord)
+    said = json.loads(text)
+    assert set(said) == {"spend_tracker_statement_format", "name", "format"}
+    # Nothing of the household it came from but the name it gave the format.
+    assert noord.id not in text and household.id not in text
+    with write(other_household):
+        theirs = formats.from_file(session, other_household.id, text.encode())
+        again = formats.from_file(session, other_household.id, text.encode())
+    assert theirs.household_id == other_household.id and theirs.id != noord.id
+    assert theirs.current.spec == noord.current.spec
+    assert (theirs.name, again.name) == ("Noordbank, export", "Noordbank, export (2)")
+    _, rows = parsing.read(NOORD, taught=[taught.Taught.from_dict(theirs.current.spec)])
+    assert _read(rows)[0] == (date(2026, 2, 3), Decimal("-12.50"), "Supermarkt Noord")
 
 
 @pytest.mark.parametrize(
-    ("word", "is_money"),
+    "raw",
     [
-        ("-49,00", True),      # signed
-        ("+1.200,00", True),   # signed the other way
-        ("(49,00)", True),     # bracketed, as accountants write a debit
-        ("930,00", True),      # a decimal fraction
-        ("1.234.56", True),    # dot decimals
-        ("8.810,07", True),
-        ("10000001", False),   # a document number
-        ("10000001002", False),
-        ("2026", False),       # a year
-        ("1.234", False),      # thousands, no fraction -- ambiguous, so no
+        b"not json",
+        b"[]",
+        json.dumps({"name": "x", "format": WISLA_SPEC}).encode(),
+        json.dumps({"spend_tracker_statement_format": 9, "name": "x", "format": WISLA_SPEC}).encode(),
+        json.dumps(
+            {"spend_tracker_statement_format": 1, "name": "x", "format": WISLA_SPEC, "run": "rm"}
+        ).encode(),
+        b"{" + b" " * (70 * 1024) + b"}",
     ],
 )
-def test_money_is_told_from_digits_by_how_it_is_written(word: str, is_money: bool):
-    """The distinction the overflow repair now turns on."""
-    from statements.pdf_statement import _looks_like_money
-
-    assert _looks_like_money(word) is is_money
-
-
-# --------------------------------------------------------------------------- #
-# Verdicts about the whole file come from the whole file (issue #67)
-# --------------------------------------------------------------------------- #
+def test_a_file_that_is_not_a_format_is_refused_and_nothing_is_kept(session, household, write, raw):
+    with pytest.raises(ValidationError) as refused, write():
+        formats.from_file(session, household.id, raw)
+    assert refused.value.code == "statement_format.not_a_format_file"
+    assert formats.listed(session, household.id) == []
 
 
-def test_the_sign_verdict_reads_past_the_first_forty_rows():
-    """A Revolut account statement opens with a page of savings deposits.
-
-    Every one of them is positive, and a sniffer that looked at forty rows told
-    the user the file had no money out in it -- then read eighty-four negative
-    rows correctly. A false warning on the first real file is how people learn
-    to ignore the one warning that protects a year of spending.
-    """
-    sniffed, rows = read("mixed_products.csv")
-    first_forty = [r.amount for r in good(rows)[:40]]
-    assert all(amount >= 0 for amount in first_forty), "the fixture must keep its trap"
-    assert any(r.amount < 0 for r in good(rows))
-    assert not [w for w in sniffed.warnings if "positive" in w], sniffed.warnings
-
-
-def test_a_file_that_really_is_all_positive_still_warns():
-    body = "Date,Description,Amount\n" + "".join(
-        f"2026-01-{1 + n % 28:02d},Shop {n},{n + 1}.00\n" for n in range(60)
-    )
-    sniffed = sniffing.sniff(body.encode())
-    assert [w for w in sniffed.warnings if "positive" in w]
-
-
-def test_a_date_with_a_time_is_a_format_not_a_failure():
-    """"2025-12-24 11:58:09" used to be read, then reported as unreadable."""
-    sniffed, rows = read("mixed_products.csv")
-    assert sniffed.format.date_format == "%Y-%m-%d %H:%M:%S"
-    assert not [w for w in sniffed.warnings if "date format" in w], sniffed.warnings
-    assert good(rows)[0].when == date(2026, 1, 1)
-
-
-@pytest.mark.parametrize(
-    "above",
-    [
-        "Extracto de cuenta;;\n;;\n",
-        ";;\nTitular;Jane Doe;\n; ;\n",
-        "Extracto de cuenta;;\n   \n\n;;\n;;\n",
-    ],
-)
-def test_a_row_of_empty_cells_above_the_table_does_not_move_its_header(above):
-    """`sniff` counted the header past the empty row and `parse` did not, so the
-    names of the columns came from the wrong line and no row could be read."""
-    raw = (
-        above
-        + "Fecha;Concepto;Importe\n05/01/2026;MERCADO;-45,20\n;;\n16/01/2026;NOMINA;2.100,00\n"
+def test_a_format_file_with_a_bad_format_inside_says_what_is_wrong(session, household, write):
+    raw = json.dumps(
+        {"spend_tracker_statement_format": 1, "name": "x",
+         "format": {**WISLA_SPEC, "date_format": "%s"}}
     ).encode()
-    sniffed, rows = parsing.read(raw)
-    assert sniffed.format.date_column == "Fecha"
-    assert sniffed.row_count == 2
-    assert [(row.payee, row.amount, row.problem) for row in rows] == [
-        ("MERCADO", Decimal("-45.20"), None), ("NOMINA", Decimal("2100.00"), None),
+    with pytest.raises(ValidationError) as refused, write():
+        formats.from_file(session, household.id, raw)
+    assert refused.value.params == {"reason": "date_format", "field": "date_format"}
+    assert formats.listed(session, household.id) == []
+
+
+# --------------------------------------------------------------------------- #
+# Over HTTP: the lesson, the upload that recognises, and the file
+# --------------------------------------------------------------------------- #
+
+
+def _two_households(client):
+    from tests.test_api import _household_with_accounts
+
+    home = _household_with_accounts(client)
+    other = client.post("/api/households", json={"name": "Theirs"}, headers=HEADERS).json()
+    return home, other
+
+
+def _lesson(client, house, account, raw, spec=None, **more):
+    data = {"account_id": account, **more}
+    if spec is not None:
+        data["spec"] = json.dumps(spec)
+    return client.post(
+        f"/api/households/{house}/imports/lesson",
+        data=data,
+        files={"file": ("statement.csv", raw, "text/csv")},
+        headers=HEADERS,
+    )
+
+
+def test_teaching_in_the_preview_then_the_same_file_reads_right(client):
+    from tests.test_api import _upload
+
+    home, _ = _two_households(client)
+    house, checking, card = home["household"]["id"], home["checking"]["id"], home["card"]["id"]
+
+    # Read by guessing: nothing lands, and the preview says why.
+    guessed = _upload(client, house, checking, WISLA.decode()).json()
+    assert guessed["reading"] is None
+    assert guessed["counts"].get("created", 0) == 0
+    client.delete(f"/api/households/{house}/imports/{guessed['batch_id']}", headers=HEADERS)
+
+    shown = _lesson(client, house, checking, WISLA).json()
+    assert shown["invalid"] == {"reason": "no_date", "field": "date"}
+    assert shown["rows"][1] == ["13.02.2026", "Piekarnia", "-8,40", "991,60"]
+    taught_now = _lesson(client, house, checking, WISLA, WISLA_SPEC).json()
+    assert taught_now["invalid"] is None and taught_now["readable"] == 2
+    assert [(one["date"], one["amount"]) for one in taught_now["result"]] == [
+        ("2026-02-13", "-8.40"), ("2026-02-14", "3000.00"),
     ]
-    assert [row.line_no for row in rows] == [sniffed.format.skip_rows + 2, sniffed.format.skip_rows + 3]
+    # The lesson staged nothing.
+    assert client.get(f"/api/households/{house}/imports", headers=HEADERS).json() == []
+
+    saved = client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Wisła, wyciąg", "spec": WISLA_SPEC, "account_id": checking},
+        headers=HEADERS,
+    )
+    assert saved.status_code == 201, saved.text
+    fmt = saved.json()
+    assert (fmt["version"], fmt["account_ids"], fmt["imports"]) == (1, [checking], 0)
+
+    preview = _upload(client, house, checking, WISLA.decode()).json()
+    assert preview["reading"]["format_id"] == fmt["id"]
+    assert preview["reading"]["version"] == 1
+    assert "date_column" in preview["reading"]["differs"]
+    assert preview["detected"]["date_column"] == "Dzień operacji"
+    amounts = sorted(line["parsed"]["amount"] for line in preview["lines"] if line["parsed"])
+    assert amounts == [-840, 300000]
+    done = client.post(
+        f"/api/households/{house}/imports/{preview['batch_id']}/commit", json={}, headers=HEADERS
+    )
+    assert done.status_code == 200, done.text
+    assert done.json()["created"] == 2
+    listed = client.get(f"/api/households/{house}/statement-formats", headers=HEADERS).json()
+    assert [(one["name"], one["imports"]) for one in listed] == [("Wisła, wyciąg", 1)]
+
+    # The second bank, into the second account, read by its own format.
+    client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Noordbank", "spec": NOORD_SPEC},
+        headers=HEADERS,
+    )
+    second = _upload(client, house, card, NOORD.decode()).json()
+    assert second["reading"]["name"] == "Noordbank"
+    assert sorted(line["parsed"]["amount"] for line in second["lines"] if line["parsed"]) == [
+        -1250, 210000,
+    ]
+    held = [line["reason_code"] for line in second["lines"] if "Geblokkeerd" in (line["reason"] or "")]
+    assert held == ["statement.row.state_unknown"]
+
+
+def test_teaching_again_is_a_version_and_the_preview_says_the_format_changed(client):
+    from tests.test_api import _upload
+
+    home, _ = _two_households(client)
+    house, checking = home["household"]["id"], home["checking"]["id"]
+    fmt = client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Wisła", "spec": WISLA_SPEC},
+        headers=HEADERS,
+    ).json()
+    first = _upload(client, house, checking, WISLA.decode()).json()
+    client.post(f"/api/households/{house}/imports/{first['batch_id']}/commit", json={}, headers=HEADERS)
+
+    again = client.post(
+        f"/api/households/{house}/statement-formats/{fmt['id']}/versions",
+        json={"spec": {**WISLA_SPEC, "columns": {**WISLA_SPEC["columns"], "memo": "Tytuł"}}},
+        headers=HEADERS,
+    )
+    assert again.status_code == 200, again.text
+    assert [one["version"] for one in again.json()["versions"]] == [1, 2]
+
+    later = WISLA.decode() + '15.02.2026,Kiosk,"-2,00","3989,60"\n'
+    preview = _upload(client, house, checking, later, name="marzec.csv").json()
+    assert preview["reading"]["version"] == 2
+    assert preview["reading"]["changed_since"] == 1
+
+
+def test_an_accounts_format_that_no_longer_fits_is_named_with_what_changed(client):
+    from tests.test_api import _upload
+
+    home, _ = _two_households(client)
+    house, checking = home["household"]["id"], home["checking"]["id"]
+    fmt = client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Wisła", "spec": WISLA_SPEC, "account_id": checking},
+        headers=HEADERS,
+    ).json()
+    changed = WISLA.decode().replace("Kwota", "Kwota PLN")
+    preview = _upload(client, house, checking, changed).json()
+    assert preview["reading"] is None
+    assert preview["unmatched"] == {
+        "format_id": fmt["id"], "name": "Wisła", "gone": ["Kwota"], "new": ["Kwota PLN"],
+    }
+
+
+def test_another_households_format_answers_404_on_every_route(client):
+    home, other = _two_households(client)
+    house, checking = home["household"]["id"], home["checking"]["id"]
+    fmt = client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Wisła", "spec": WISLA_SPEC},
+        headers=HEADERS,
+    ).json()
+    theirs = f"/api/households/{other['id']}/statement-formats"
+    assert client.get(theirs, headers=HEADERS).json() == []
+    for method, path, body in (
+        ("patch", f"{theirs}/{fmt['id']}", {"name": "Mine now"}),
+        ("delete", f"{theirs}/{fmt['id']}", None),
+        ("post", f"{theirs}/{fmt['id']}/versions", {"spec": WISLA_SPEC}),
+        ("get", f"{theirs}/{fmt['id']}/file", None),
+        ("put", f"{theirs}/{fmt['id']}/accounts/{checking}", None),
+    ):
+        answer = client.request(method, path, json=body, headers=HEADERS)
+        assert answer.status_code == 404, (method, path, answer.text)
+    # And an account of one household cannot be linked to the other's format.
+    ours = f"/api/households/{house}/statement-formats/{fmt['id']}"
+    account_there = client.post(
+        f"/api/households/{other['id']}/accounts",
+        json={"name": "Elsewhere", "type": "checking"},
+        headers=HEADERS,
+    ).json()
+    assert client.put(f"{ours}/accounts/{account_there['id']}", headers=HEADERS).status_code == 404
+    still = client.get(f"/api/households/{house}/statement-formats", headers=HEADERS).json()
+    assert [(one["name"], one["account_ids"]) for one in still] == [("Wisła", [])]
+
+
+def test_renaming_linking_and_deleting_change_what_is_listed(client):
+    home, _ = _two_households(client)
+    house, checking, card = home["household"]["id"], home["checking"]["id"], home["card"]["id"]
+    base = f"/api/households/{house}/statement-formats"
+    one = client.post(base, json={"name": "Wisła", "spec": WISLA_SPEC}, headers=HEADERS).json()
+    two = client.post(base, json={"name": "Noordbank", "spec": NOORD_SPEC}, headers=HEADERS).json()
+
+    taken = client.patch(f"{base}/{one['id']}", json={"name": "noordbank"}, headers=HEADERS)
+    assert (taken.status_code, taken.json()["code"]) == (409, "statement_format.name_taken")
+    renamed = client.patch(f"{base}/{one['id']}", json={"name": "Wisła, wyciąg"}, headers=HEADERS)
+    assert renamed.json()["name"] == "Wisła, wyciąg"
+
+    client.put(f"{base}/{one['id']}/accounts/{checking}", headers=HEADERS)
+    client.put(f"{base}/{two['id']}/accounts/{card}", headers=HEADERS)
+    # Linking an account to another format moves it; it has one.
+    moved = client.put(f"{base}/{two['id']}/accounts/{checking}", headers=HEADERS).json()
+    assert sorted(moved["account_ids"]) == sorted([checking, card])
+    listed = {f["name"]: f["account_ids"] for f in client.get(base, headers=HEADERS).json()}
+    assert listed["Wisła, wyciąg"] == []
+    unlinked = client.delete(f"{base}/{two['id']}/accounts/{card}", headers=HEADERS).json()
+    assert unlinked["account_ids"] == [checking]
+
+    assert client.delete(f"{base}/{two['id']}", headers=HEADERS).status_code == 204
+    assert [f["name"] for f in client.get(base, headers=HEADERS).json()] == ["Wisła, wyciąg"]
+    accounts = client.get(f"/api/households/{house}/accounts", headers=HEADERS).json()
+    assert {a["name"]: a["statement_format_id"] for a in accounts} == {"Checking": None, "Visa": None}
+
+
+def test_a_format_file_downloads_and_loads_into_the_other_household(client):
+    home, other = _two_households(client)
+    house = home["household"]["id"]
+    fmt = client.post(
+        f"/api/households/{house}/statement-formats",
+        json={"name": "Noordbank", "spec": NOORD_SPEC},
+        headers=HEADERS,
+    ).json()
+    file = client.get(f"/api/households/{house}/statement-formats/{fmt['id']}/file", headers=HEADERS)
+    assert file.headers["content-disposition"].startswith("attachment")
+    assert fmt["id"] not in file.text and house not in file.text
+
+    loaded = client.post(
+        f"/api/households/{other['id']}/statement-formats/file",
+        files={"file": ("statement-format.json", file.content, "application/json")},
+        headers=HEADERS,
+    )
+    assert loaded.status_code == 201, loaded.text
+    assert loaded.json()["spec"] == fmt["spec"] and loaded.json()["id"] != fmt["id"]
+
+    bad = client.post(
+        f"/api/households/{other['id']}/statement-formats/file",
+        files={"file": ("statement.csv", NOORD, "text/csv")},
+        headers=HEADERS,
+    )
+    assert (bad.status_code, bad.json()["code"]) == (422, "statement_format.not_a_format_file")
+    theirs = client.get(f"/api/households/{other['id']}/statement-formats", headers=HEADERS).json()
+    assert [one["name"] for one in theirs] == ["Noordbank"]
+
+
+def test_a_file_that_states_its_own_meaning_has_nothing_to_teach(client):
+    from pathlib import Path
+
+    home, _ = _two_households(client)
+    raw = (Path(__file__).parent / "statement_files" / "bank_sgml.ofx").read_bytes()
+    answer = _lesson(client, home["household"]["id"], home["checking"]["id"], raw)
+    assert answer.status_code == 422
+    assert answer.json()["code"] == "statement.read.nothing_to_teach"
+
+
+def test_a_lesson_refuses_a_spec_that_is_not_json_and_says_so(client):
+    home, _ = _two_households(client)
+    answer = client.post(
+        f"/api/households/{home['household']['id']}/imports/lesson",
+        data={"account_id": home["checking"]["id"], "spec": "{not json"},
+        files={"file": ("statement.csv", WISLA, "text/csv")},
+        headers=HEADERS,
+    )
+    assert (answer.status_code, answer.json()["code"]) == (422, "statement_format.invalid")
+
+
+def test_a_lesson_says_how_the_chosen_columns_are_written():
+    """The sniffer's separator was worked out for the column it picked. Point
+    at another and the question is asked again: carried over, "." read
+    -8,40 as -840 with every row looking well-formed."""
+    guess = taught.lesson(WISLA)
+    assert guess.suggested == {"date_format": None, "decimal_separator": None}
+    pointed = {
+        **guess.spec,
+        "columns": {"date": "Dzień operacji", "payee": "Tytuł", "amount": "Kwota"},
+    }
+    assert (pointed["date_format"], pointed["decimal_separator"]) == ("%Y-%m-%d", ".")
+    found = taught.lesson(WISLA, pointed)
+    assert found.suggested == {"date_format": "%d.%m.%Y", "decimal_separator": ","}
+    # Read as sent, it is a hundred times too large -- which is why it is said.
+    assert found.result[0]["amount"] == "-840"
+    right = taught.lesson(WISLA, {**pointed, **found.suggested})
+    assert right.result[0]["amount"] == "-8.40"

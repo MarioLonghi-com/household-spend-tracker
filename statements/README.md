@@ -62,6 +62,32 @@ verdict, the warnings, and the rows, without an app around it.
 sample file exists here to test against, and a format implemented against the
 spec alone is a format that has never been read.
 
+## Teaching it a file it reads wrongly
+
+`sniff` guesses. When it guesses wrongly, the answer is a `Taught` format
+(`taught.py`): which header is which, how dates and amounts are written, which
+of the bank's words mean money out, and what each status word means. It is data
+with a closed schema -- no pattern, no expression, nothing that runs -- so it
+can be stored, versioned and handed to somebody else.
+
+```python
+from statements import parsing, taught
+
+lesson = taught.lesson(raw)        # the file as a table, and a first draft
+lesson = taught.lesson(raw, spec)  # what that spec, a plain dict, makes of it
+fmt = taught.Taught.from_dict(spec)
+sniffed, rows = parsing.read(raw, taught=[fmt])  # used when the header row fits
+```
+
+A format is found by the **shape** of the header row (`shape_of`), not by a
+file name or an account. `sniff` still runs when one applies, and
+`Sniffed.differs` names the fields where its own guess would have differed.
+A reference column becomes `row.fitid`. A status word or an in-or-out word the
+format was never told about is a `problem` on its row, never a guess.
+
+`migrate` is where a format written by an older `VERSION` is brought forward.
+A format from a newer one is refused with `InvalidFormat`.
+
 ## The rule that keeps it honest
 
 A named PDF layout (`pdf_layouts.py`) must reconcile against a figure the

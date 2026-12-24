@@ -49,6 +49,7 @@ from ...services import accounts as account_service
 from ...services import categories as category_service
 from ...services import describing, importing
 from ...services import payees as payee_service
+from ...services import statement_formats as format_service
 from ..deps import CurrentHousehold, CurrentUser, SessionDep
 from ..offload import run_cpu
 from ..paging import MAX_INTEGER
@@ -81,6 +82,8 @@ def _preview(session, batch_row: Batch, lines: list[ImportLine], warnings: list[
         warning_codes=[notices.read(one, currency=account.currency if account else None) for one in said],
         counts=importing.summarise(lines),
         lines=[_line_out(line, landing) for line in lines],
+        reading=source.get("taught"),
+        unmatched=source.get("taught_unmatched"),
     )
 
 
@@ -164,8 +167,16 @@ async def upload(
     # and stays here. Issue #84.
     # The account's country breaks the tie when no amount in the file says
     # which decimal separator it uses ("1.500" reads either way, #259).
+    # The formats this household was taught are tried before the guess is
+    # believed: the account's own first, then the rest (#79). Loaded here, on
+    # the session's thread; the reading itself is pure and goes to the pool.
+    known, expected = format_service.candidates(session, household.id, account)
     sniffed, rows = await run_cpu(
-        parsing.read, raw, decimal_preference=importing.decimal_preference_for(account)
+        parsing.read,
+        raw,
+        decimal_preference=importing.decimal_preference_for(account),
+        taught=[one.taught for one in known],
+        expected=expected,
     )
     # Staging is the database half -- twin matching, rules, the transfer
     # matcher -- and was two seconds for a 3,000-line statement, all of it on
@@ -185,6 +196,29 @@ async def upload(
         # Its own key: staging writes `warnings` with what *it* noticed.
         "read_warnings": list(sniffed.warnings),
     }
+    if sniffed.taught is not None:
+        used = known[sniffed.taught]
+        source["taught"] = {
+            "format_id": used.row.id,
+            "name": used.row.name,
+            "version": used.version.version,
+            # Where the app's own guess would have read this file differently.
+            # Said in the preview: a format that has drifted from what its
+            # bank sends is visible there before it is trusted again.
+            "differs": list(sniffed.differs),
+            "changed_since": importing.read_before_with(
+                session, account_id=account.id, format_id=used.row.id,
+                version=used.version.version,
+            ),
+        }
+    elif sniffed.unmatched is not None:
+        missed = known[sniffed.unmatched[0]]
+        source["taught_unmatched"] = {
+            "format_id": missed.row.id,
+            "name": missed.row.name,
+            "gone": sniffed.unmatched[1],
+            "new": sniffed.unmatched[2],
+        }
     return await run_in_threadpool(
         _stage_and_preview, session, account, rows, user, household, source
     )

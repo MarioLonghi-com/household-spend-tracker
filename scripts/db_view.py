@@ -99,6 +99,12 @@ CARRIED_WHOLE = (
     # read from. The photographs themselves are `receipt_blobs`, purged above.
     "receipts",
     "reconciliations",
+    # Taught statement formats (#79): a name, and per version the header names
+    # of a bank's export and how to read them. No row of any statement is in
+    # one -- `statements.taught` refuses anything else -- and the header names
+    # are the bank's, which every imported line's details already show.
+    "statement_format_versions",
+    "statement_formats",
     "transactions",
     # Two transaction ids, who and when: pairs a person said are not a
     # transfer (#131). Nothing in it that the ledger does not already show.

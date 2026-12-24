@@ -62,6 +62,7 @@ const Payees = lazyScreen(() => import("./screens/Payees").then((it) => it.Payee
 const Profile = lazyScreen(() => import("./screens/Profile").then((it) => it.Profile));
 const Receipts = lazyScreen(() => import("./screens/Receipts").then((it) => it.Receipts));
 const Rules = lazyScreen(() => import("./screens/Rules").then((it) => it.Rules));
+const StatementFormats = lazyScreen(() => import("./screens/StatementFormats").then((it) => it.StatementFormats));
 const Setup = lazyScreen(() => import("./screens/Setup").then((it) => it.Setup));
 const Transfers = lazyScreen(() => import("./screens/Transfers").then((it) => it.Transfers));
 
@@ -162,6 +163,9 @@ export function menu(householdName: string, offered: Capabilities = EVERYTHING):
       children: [
         { key: "register", label: t({ message: "Transactions", comment: "Menu item and the name of its screen. See GLOSSARY.md" }) },
         { key: "import", label: t({ message: "Import", comment: "Menu item and the name of its screen: noun, one import of a statement. See GLOSSARY.md" }) },
+        // The banks this household taught the app to read (#79). Beside
+        // Import, which is where one is taught and where it is used.
+        { key: "statement-formats", label: t({ message: "Statement formats", comment: "Menu item and the name of its screen: the saved ways of reading each bank's statements" }) },
         { key: "receipts", label: t({ message: "Receipts", comment: "Menu item and the name of its screen: noun, photos or PDFs of receipts. See GLOSSARY.md" }) },
         // Reachable since receipts landed, and for a while linked from
         // nowhere: the only way to open it was to know the URL. Not in the
@@ -1014,6 +1018,7 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
           />
         )}
         {screen === "import" && <Import household={household} onGo={(to) => go(to as Screen)} />}
+        {screen === "statement-formats" && <StatementFormats household={household} />}
         {screen === "rules" && <Rules household={household} />}
         {screen === "payee-categorisation" && <PayeeCategorisation household={household} />}
         {screen === "transfers" && <Transfers household={household} />}
