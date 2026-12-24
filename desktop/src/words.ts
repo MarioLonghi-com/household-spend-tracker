@@ -32,6 +32,7 @@ export const MENU = {
 
   about: msg`About Household Spend Tracker`,
   licences: msg({ message: "Licences", comment: "Desktop app menu item and About dialog button: open the window with the app's licence and the third-party notices" }),
+  privacy: msg({ message: "Privacy policy", comment: "Desktop app menu item and About dialog button: open the app's privacy policy in the browser" }),
   hide: msg`Hide Household Spend Tracker`,
   hideOthers: msg({ message: "Hide others", comment: "macOS app menu item: hide every other app's windows" }),
   showAll: msg({ message: "Show all", comment: "macOS app menu item: show every app's windows again" }),

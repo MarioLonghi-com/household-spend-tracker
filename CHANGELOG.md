@@ -32,6 +32,11 @@ history this repository does not have.
 
 ## Unreleased
 
+### Added
+
+- The desktop app links to its privacy policy, from the app menu (Help on
+  Windows) and from the About box. It opens in the browser. (#63)
+
 ## 0.17.2 — 2026-12-23
 
 **Reversible: none** — no migration in this release. To go back to

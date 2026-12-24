@@ -49,6 +49,7 @@ import { LANGUAGE_CHANNEL, SYSTEM_LOCALE_ARG, UNLOCK_ARG } from "./bridge";
 import { contextTemplate } from "./context";
 import { CookieJar } from "./cookies";
 import { language, say, useLanguage } from "./i18n";
+import { PRIVACY_POLICY } from "./licences";
 import { Licences } from "./licences-window";
 import * as menu from "./menu";
 import { placesIn, rootFor } from "./places";
@@ -543,21 +544,23 @@ function setMenu(): void {
       showLedger: () => void shell.openPath(places.ledger),
       about: () => void about(),
       licences: () => licences.show(window),
+      privacy: () => openOutside(PRIVACY_POLICY),
     }),
   );
 }
 
-/** The About box: the version and the licence, with the Licences window a button away (#63). */
+/** The About box: the version and the licence, with the Licences window and the privacy policy a button away (#63). */
 async function about(): Promise<void> {
   const answer = await ask({
     type: "info",
     message: PRODUCT_NAME,
     detail: say(DIALOG.aboutDetail(app.getVersion())),
-    buttons: [say(BUTTON.ok), say(MENU.licences)],
+    buttons: [say(BUTTON.ok), say(MENU.licences), say(MENU.privacy)],
     defaultId: 0,
     cancelId: 0,
   });
   if (answer.response === 1) licences.show(window);
+  if (answer.response === 2) openOutside(PRIVACY_POLICY);
 }
 
 function createWindow(): BrowserWindow {

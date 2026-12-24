@@ -12512,6 +12512,11 @@ msgstr "moeda base"
 msgid "{by} reset {user}'s password"
 msgstr "{by} redefiniu a senha de {user}"
 
+#. Desktop app menu item and About dialog button: open the app's privacy policy in the browser
+#: ../desktop/src/words.ts
+msgid "Privacy policy"
+msgstr "Política de privacidade"
+
 #. Setup wizard, Household: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
