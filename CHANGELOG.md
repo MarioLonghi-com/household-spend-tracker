@@ -32,11 +32,21 @@ history this repository does not have.
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-24
+
 **Reversible: lossy** -- migration `d5a8c3f19e62` adds the tables
 `statement_formats` and `statement_format_versions` and the column
 `accounts.statement_format_id`. Undoing it drops every format a household has
 taught. No transaction is touched, and what was imported keeps the import ids
 it was given.
+
+The first version of every edition to carry the number 1.0. The headline is
+teaching the app a bank's statement. 0.17.2 was prepared and never published,
+so everything it held is here.
+
+Three of the import fixes below do not change what is already in the ledger.
+If you import OFX files, or files with amounts written like `Rs.500`, look for
+**If** in bold under *Fixed* and check those rows.
 
 ### Added
 
@@ -71,21 +81,6 @@ it was given.
     API reads no formats and writes none.
 - The desktop app links to its privacy policy, from the app menu (Help on
   Windows) and from the About box. It opens in the browser. (#63)
-
-### Fixed
-
-- *Clear*, beside a date range, was in English whatever the language chosen.
-
-## 0.17.2 — 2026-12-23
-
-**Reversible: none** — no migration in this release. To go back to
-`0.17.1`, use *Go back to 0.17.1* under Updates, or follow *Going back after
-a successful update* in `deploy/UPGRADING.md`. From a checkout, check out
-`v0.17.1` and restart.
-
-Three of the import fixes below do not change what is already in the ledger.
-If you import OFX files, or files with amounts written like `Rs.500`, look for
-**If** in bold under *Fixed* and check those rows.
 
 ### Security
 
@@ -129,6 +124,7 @@ If you import OFX files, or files with amounts written like `Rs.500`, look for
 
 ### Fixed
 
+- *Clear*, beside a date range, was in English whatever the language chosen.
 - The self-update tests no longer collide with the proxy GitHub's runners now keep
   on port 443. Nothing an instance runs has changed.
 - Losing the only device with your passkey now costs one recovery code, not
