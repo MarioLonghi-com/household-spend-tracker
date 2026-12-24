@@ -14658,6 +14658,11 @@ msgstr "<0>¿Vienes de otra aplicación de presupuestos?</0> Aquí los extractos
 msgid "Discarding the prepared update"
 msgstr "Descartando la actualización preparada"
 
+#. Button after a date range: verb, remove the range and show all dates. Not a transaction's Cleared state
+#: src/components/DateRange.tsx
+msgid "Clear"
+msgstr "Borrar"
+
 #: src/screens/reports/NetWorth.tsx
 msgid "Net worth on {endDate}"
 msgstr "Patrimonio neto el {endDate}"
