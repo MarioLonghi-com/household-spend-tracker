@@ -69,6 +69,12 @@ it was given.
     teaching serves another.
   - Any member can teach a format. Teaching is on the screens only: the agent
     API reads no formats and writes none.
+- The desktop app links to its privacy policy, from the app menu (Help on
+  Windows) and from the About box. It opens in the browser. (#63)
+
+### Fixed
+
+- *Clear*, beside a date range, was in English whatever the language chosen.
 
 ## 0.17.2 — 2026-12-23
 

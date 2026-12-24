@@ -111,6 +111,11 @@ own `LICENSES.chromium.html` electron-builder keeps from the Electron
 download. The build refuses to package without the notices, and checks both
 files are in the package.
 
+**Privacy policy** is in the app menu on a Mac, in Help on Windows, and a
+button in the About box. Apple wants the link inside the app as well as on
+the listing (guideline 5.1.1(i)). The address is in `src/licences.ts` and is
+the one both store records hold.
+
 ### Checks
 
 The shell's units, the packaged app end to end in `en` and `en-XA`, and the

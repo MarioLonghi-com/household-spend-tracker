@@ -12864,6 +12864,11 @@ msgstr "base currency"
 msgid "{by} reset {user}'s password"
 msgstr "{by} reset {user}'s password"
 
+#. Desktop app menu item and About dialog button: open the app's privacy policy in the browser
+#: ../desktop/src/words.ts
+msgid "Privacy policy"
+msgstr "Privacy policy"
+
 #. Setup wizard, Household: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -15073,6 +15078,11 @@ msgstr "<0>Coming from another budgeting app?</0> Statements go in one at a time
 #: src/screens/Updates.tsx
 msgid "Discarding the prepared update"
 msgstr "Discarding the prepared update"
+
+#. Button after a date range: verb, remove the range and show all dates. Not a transaction's Cleared state
+#: src/components/DateRange.tsx
+msgid "Clear"
+msgstr "Clear"
 
 #: src/screens/reports/NetWorth.tsx
 msgid "Net worth on {endDate}"
