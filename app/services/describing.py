@@ -69,6 +69,8 @@ NOUNS: dict[str, tuple[str, str]] = {
     "transfer_rejections": ("pair marked not a transfer", "pairs marked not a transfer"),
     "ignored_identifier_suggestions": ("ignored identifier suggestion", "ignored identifier suggestions"),
     "translation_suggestions": ("suggested wording", "suggested wordings"),
+    "statement_formats": ("statement format", "statement formats"),
+    "statement_format_versions": ("statement format version", "statement format versions"),
     "fx_manual_rates": ("exchange rate", "exchange rates"),
 }
 

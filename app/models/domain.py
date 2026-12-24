@@ -137,6 +137,9 @@ class Household(Base, UUIDPrimaryKey, Timestamped):
     translation_suggestions: Mapped[list[TranslationSuggestion]] = relationship(
         "TranslationSuggestion", back_populates="household", cascade="all, delete-orphan"
     )
+    statement_formats: Mapped[list[StatementFormat]] = relationship(
+        "StatementFormat", back_populates="household", cascade="all, delete-orphan"
+    )
     #: Deleted with the household, through the ORM. `receipts.household_id` is
     #: RESTRICT at the database level precisely so this is the only path: the
     #: hook walks it and writes a delete row for each.
@@ -225,6 +228,19 @@ class Account(Base, UUIDPrimaryKey, Timestamped):
     #: checking as `Current` and both savings pockets as `Deposit` (issue #68).
     #: Null for every account whose statements hold only itself.
     statement_product: Mapped[str | None] = mapped_column(String(40))
+    #: The taught format this account's statements are read with first (#79).
+    #: A format is found by a file's shape and serves every account at its
+    #: bank; this only says which to prefer when two fit one file, and which
+    #: the preview should miss when a file no longer fits it. Null for nearly
+    #: every account. SET NULL at the database for a delete that bypassed the
+    #: service; `statement_formats.remove` clears it through the loaded
+    #: account, so the log sees the link go.
+    statement_format_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("statement_formats.id", ondelete="SET NULL"), index=True
+    )
+    statement_format: Mapped[StatementFormat | None] = relationship(
+        "StatementFormat", back_populates="accounts"
+    )
 
     __table_args__ = (Index("ix_accounts_household_name", "household_id", "name"),)
 
@@ -800,6 +816,82 @@ class TranslationSuggestion(Base, UUIDPrimaryKey, Timestamped):
     )
 
     household: Mapped[Household] = relationship("Household", back_populates="translation_suggestions")
+
+
+class StatementFormat(Base, UUIDPrimaryKey, Timestamped):
+    """How to read one bank's export, as somebody in the household taught it (#79).
+
+    The row is the format's identity: its name, and whose it is. What it
+    *says* is in its versions, newest last -- teaching it again adds a version
+    and keeps the old one, so an import can always name the reading it was
+    made with.
+
+    Audited: teaching, renaming and deleting a format are deliberate acts, in
+    History and undone there. It holds column names and a few choices; no row
+    of any statement, and nothing secret (`statements.taught`).
+    """
+
+    __tablename__ = "statement_formats"
+    __audit__ = True
+
+    household_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+
+    household: Mapped[Household] = relationship("Household", back_populates="statement_formats")
+    #: Through the relationship rather than the database's own cascade, so a
+    #: format's deletion logs each version it takes with it.
+    versions: Mapped[list[StatementFormatVersion]] = relationship(
+        "StatementFormatVersion",
+        back_populates="format",
+        cascade="all, delete-orphan",
+        order_by="StatementFormatVersion.version",
+    )
+
+    #: The accounts that read their statements with this format first. A
+    #: relationship so that deleting the format nulls each link through the
+    #: unit of work, where the log sees it, rather than by the database's
+    #: SET NULL, where it would not.
+    accounts: Mapped[list[Account]] = relationship("Account", back_populates="statement_format")
+
+    __table_args__ = (
+        UniqueConstraint("household_id", "name", name="uq_statement_formats_name"),
+    )
+
+    @property
+    def current(self) -> StatementFormatVersion:
+        """The version that reads files today: the newest."""
+        return self.versions[-1]
+
+
+class StatementFormatVersion(Base, UUIDPrimaryKey, Timestamped):
+    """One reading of a format: what was taught, at one point in time.
+
+    Never edited. A correction is a new row with the next number, which is
+    what lets an import from last year say exactly how it was read.
+    """
+
+    __tablename__ = "statement_format_versions"
+    __audit__ = True
+
+    format_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("statement_formats.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    #: 1 for the first teaching, and one more each time after.
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: What a file's header row is found by (`statements.taught.shape_of`).
+    #: Derived from `spec`, but stored, because it is what an upload looks a
+    #: format up by.
+    shape: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    #: `statements.taught.Taught.to_dict()`: column names and choices.
+    spec: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+    format: Mapped[StatementFormat] = relationship("StatementFormat", back_populates="versions")
+
+    __table_args__ = (
+        UniqueConstraint("format_id", "version", name="uq_statement_format_versions_number"),
+    )
 
 
 class Receipt(Base, UUIDPrimaryKey, Timestamped):

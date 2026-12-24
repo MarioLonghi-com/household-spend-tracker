@@ -147,6 +147,12 @@ export const NOTICE_MESSAGES: Record<string, ErrorMessage> = {
   "statement.row.did_not_happen": {
     message: msg({ id: "notice.statement.row.did_not_happen", message: "The bank marked this {state}, so no money moved", comment: "{state} is the bank's own word for the row, like declined or reversed" }),
   },
+  "statement.row.state_unknown": {
+    message: msg({ id: "notice.statement.row.state_unknown", message: "The bank marked this {state}, and this format has not been told what that means -- teach the format again to say", comment: "{state} is the bank's own word for the row. A format is a saved way of reading one bank's statements, which a person taught the app" }),
+  },
+  "statement.row.direction_unknown": {
+    message: msg({ id: "notice.statement.row.direction_unknown", message: "The {column} column says {said}, and this format has not been told which way that is -- teach the format again to say", comment: "{column} is a column of a bank statement whose words say whether money went out or came in; {said} is the word it holds" }),
+  },
   "statement.row.not_settled": {
     message: msg({ id: "notice.statement.row.not_settled", message: "The bank marked this {state}: it has not settled, and will import from the next statement once it has", comment: "{state} is the bank's own word for the row, like pending" }),
   },
@@ -197,6 +203,9 @@ export const NOTICE_MESSAGES: Record<string, ErrorMessage> = {
   },
   "statement.read.no_rows": {
     message: msg({ id: "notice.statement.read.no_rows", message: "This file has no rows" }),
+  },
+  "statement.read.nothing_to_teach": {
+    message: msg({ id: "notice.statement.read.nothing_to_teach", message: "This file says for itself what every field is, so there is nothing to teach", comment: "Shown when a person asks to teach the app how to read a bank file that needs no teaching, like OFX" }),
   },
   "statement.read.no_date_column": {
     message: msg({ id: "notice.statement.read.no_date_column", message: "No date column found -- check the file has a header row, or add one" }),
