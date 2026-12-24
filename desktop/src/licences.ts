@@ -16,6 +16,12 @@ import path from "node:path";
 /** The repository every release is tagged in. */
 export const REPOSITORY = "https://github.com/MarioLonghi-com/household-spend-tracker";
 
+/**
+ * The privacy policy, the same page both store records hold. Apple asks for a
+ * link to it inside the app as well as on the listing (guideline 5.1.1(i)).
+ */
+export const PRIVACY_POLICY = "https://mariolonghi.com/spend-tracker/spend-tracker-policy.htm";
+
 /** The notices file's name, in the app's resources folder and in `build/` from source. */
 export const NOTICES_FILE = "THIRD-PARTY-NOTICES.txt";
 

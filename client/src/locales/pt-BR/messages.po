@@ -12512,6 +12512,11 @@ msgstr "moeda base"
 msgid "{by} reset {user}'s password"
 msgstr "{by} redefiniu a senha de {user}"
 
+#. Desktop app menu item and About dialog button: open the app's privacy policy in the browser
+#: ../desktop/src/words.ts
+msgid "Privacy policy"
+msgstr "Política de privacidade"
+
 #. Setup wizard, Household: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -14652,6 +14657,11 @@ msgstr "<0>Vindo de outro app de orçamento?</0> Aqui os extratos entram um de c
 #: src/screens/Updates.tsx
 msgid "Discarding the prepared update"
 msgstr "Descartando a atualização preparada"
+
+#. Button after a date range: verb, remove the range and show all dates. Not a transaction's Cleared state
+#: src/components/DateRange.tsx
+msgid "Clear"
+msgstr "Limpar"
 
 #: src/screens/reports/NetWorth.tsx
 msgid "Net worth on {endDate}"
