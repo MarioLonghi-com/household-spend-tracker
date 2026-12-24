@@ -452,7 +452,7 @@ export const ERROR_MESSAGES: Record<string, ErrorMessage> = {
     message: msg({ id: "error.statement_format.name_taken", message: "There is already a format called {name}", comment: "A format is a saved way of reading one bank's statements" }),
   },
   "statement_format.invalid": {
-    message: msg({ id: "error.statement_format.invalid", message: "This format cannot be used ({reason}, {field})", comment: "A format is a saved way of reading one bank's statements. {reason} and {field} are technical words naming what is wrong with it" }),
+    message: msg({ id: "error.statement_format.invalid", message: "This format cannot be used ({reason}, {field})", comment: "A format is a saved way of reading a bank's statements. {reason} and {field} name what is wrong with it" }),
   },
   "statement_format.not_a_format_file": {
     message: msg({ id: "error.statement_format.not_a_format_file", message: "This is not a statement format file", comment: "Shown when a person loads a file that should hold a saved way of reading a bank's statements, and does not" }),

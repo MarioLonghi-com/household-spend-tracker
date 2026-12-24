@@ -148,7 +148,7 @@ export const NOTICE_MESSAGES: Record<string, ErrorMessage> = {
     message: msg({ id: "notice.statement.row.did_not_happen", message: "The bank marked this {state}, so no money moved", comment: "{state} is the bank's own word for the row, like declined or reversed" }),
   },
   "statement.row.state_unknown": {
-    message: msg({ id: "notice.statement.row.state_unknown", message: "The bank marked this {state}, and this format has not been told what that means -- teach the format again to say", comment: "{state} is the bank's own word for the row. A format is a saved way of reading one bank's statements, which a person taught the app" }),
+    message: msg({ id: "notice.statement.row.state_unknown", message: "The bank marked this {state}, and this format has not been told what that means -- teach the format again to say", comment: "{state} is the bank's own word for the row. A format is a saved way of reading one bank's statements" }),
   },
   "statement.row.direction_unknown": {
     message: msg({ id: "notice.statement.row.direction_unknown", message: "The {column} column says {said}, and this format has not been told which way that is -- teach the format again to say", comment: "{column} is a column of a bank statement whose words say whether money went out or came in; {said} is the word it holds" }),

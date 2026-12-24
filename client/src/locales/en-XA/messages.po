@@ -1014,6 +1014,7 @@ msgstr ""
 msgid "yes"
 msgstr ""
 
+#. Teaching a statement format: shown while the file is read again after a choice changed
 #: src/components/TeachFormat.tsx
 msgid "Reading again…"
 msgstr ""
@@ -1549,6 +1550,7 @@ msgstr ""
 msgid "Add an account"
 msgstr ""
 
+#. Teaching a statement format: heading over the choice of how the file's dates are read
 #: src/components/TeachFormat.tsx
 msgid "The dates"
 msgstr ""
@@ -1915,7 +1917,7 @@ msgstr ""
 msgid "Flags & options"
 msgstr ""
 
-#. Teaching a statement format: this status word of the bank's means the transaction was declined or reversed, so no money moved
+#. Teaching a statement format: this status word means the transaction was declined or reversed
 #: src/components/TeachFormat.tsx
 msgid "It did not happen"
 msgstr ""
@@ -2088,7 +2090,7 @@ msgstr ""
 msgid "older than the limit set for rates"
 msgstr ""
 
-#. Column heading while teaching a statement format: the radio buttons that pick which row of the file holds the column names
+#. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
 msgstr ""
@@ -2186,7 +2188,7 @@ msgstr ""
 msgid "Covered"
 msgstr ""
 
-#. What the import detected: whether the file writes spending as positive, so every sign is turned round. Lower case, inside a list
+#. What the import detected: the file writes spending as positive, so signs are turned round. Lower case
 #: src/lib/labels.ts
 msgid "signs reversed"
 msgstr ""
@@ -4232,6 +4234,7 @@ msgstr ""
 msgid "{by} reset {user}'s password and second step"
 msgstr ""
 
+#. Teaching a statement format: first step, heading over the bank's file shown as a table
 #: src/components/TeachFormat.tsx
 msgid "1. The file"
 msgstr ""
@@ -5411,7 +5414,7 @@ msgstr ""
 msgid "error.split.zero_part"
 msgstr ""
 
-#. A format is a saved way of reading one bank's statements. {reason} and {field} are technical words naming what is wrong with it
+#. A format is a saved way of reading a bank's statements. {reason} and {field} name what is wrong with it
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
 msgid "error.statement_format.invalid"
@@ -6996,7 +6999,7 @@ msgstr ""
 #. Column name shown beside a value on phones on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #. Label of a choice on the Register screen: noun, a sum of money. See GLOSSARY.md
-#. Teaching a statement format: what a column of the bank's file is. One column holding every amount, money in and money out
+#. Teaching a statement format: a column of the bank's file holding every amount, in and out
 #. Text on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #: src/components/TeachFormat.tsx
 #: src/screens/Import.tsx
@@ -7712,7 +7715,7 @@ msgstr ""
 msgid "What reports will say"
 msgstr ""
 
-#. What kind of row changed, lower case, singular, in History beside its id: one teaching of a saved way of reading a bank's statements
+#. What kind of row changed, lower case, singular, in History: one teaching of a statement format
 #: src/lib/historyWords.ts
 msgctxt "history table"
 msgid "statement format version"
@@ -8151,12 +8154,10 @@ msgstr ""
 #. Label of a form field on the Import screen
 #. Label on the Import screen
 #. Label on the receipts
-#. Link on the Statement formats screen: download this format as a file to give to somebody else
 #: ../desktop/src/words.ts
 #: src/components/Receipts.tsx
 #: src/screens/ApplicationManagement.tsx
 #: src/screens/Import.tsx
-#: src/screens/StatementFormats.tsx
 msgid "File"
 msgstr ""
 
@@ -8472,6 +8473,7 @@ msgstr ""
 msgid "Link as transfer"
 msgstr ""
 
+#. Teaching a statement format: last step, heading over saving the format. Verb, save it
 #: src/components/TeachFormat.tsx
 msgid "4. Keep it"
 msgstr ""
@@ -9359,7 +9361,7 @@ msgstr ""
 msgid "This ledger never converts. Currency lives on the account and there is no exchange rate stored anywhere, so a figure adding {0} would be a number with nothing behind it."
 msgstr ""
 
-#. Teaching a statement format: after a date as the bank wrote it, how the app would read it. Example: 03-02-2026 is 3 February 2026
+#. After a date as the bank wrote it, how the app reads it. Example: 03-02-2026 is 3 February 2026
 #. placeholder {0}: formatDate(one.date)
 #: src/components/TeachFormat.tsx
 msgid "is {0}"
@@ -9638,7 +9640,7 @@ msgstr ""
 msgid "YNAB personal access token"
 msgstr ""
 
-#. Column heading on the Statement formats screen: the accounts whose statements are tried with this format before any other
+#. Column heading, Statement formats screen: accounts whose statements are tried with this format first
 #: src/screens/StatementFormats.tsx
 msgid "Read first for"
 msgstr ""
@@ -9848,11 +9850,13 @@ msgstr ""
 
 #. Link on the Backups screen
 #. Link on the Register screen
+#. Link on the Statement formats screen: download this format as a file to give to somebody else
 #. Link on the receipts
 #. Link: download this backup as a zip
 #: src/screens/Backups.tsx
 #: src/screens/Receipts.tsx
 #: src/screens/Register.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Download"
 msgstr ""
 
@@ -10537,7 +10541,7 @@ msgstr ""
 msgid "notice.statement.row.signed_twice"
 msgstr ""
 
-#. {state} is the bank's own word for the row. A format is a saved way of reading one bank's statements, which a person taught the app
+#. {state} is the bank's own word for the row. A format is a saved way of reading one bank's statements
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.row.state_unknown"
@@ -10874,7 +10878,7 @@ msgstr ""
 
 #. Column heading on the Transfers screen
 #. Column name shown beside a value on phones on the Transfers screen
-#. Teaching a statement format: what a column of the bank's file is. The bank's text for each transaction, which becomes the payee
+#. Teaching a statement format: a column of the bank's file holding the text that becomes the payee
 #: src/components/TeachFormat.tsx
 #: src/screens/TransferSections.tsx
 msgid "Description"
@@ -11626,6 +11630,7 @@ msgstr ""
 msgid "how this works"
 msgstr ""
 
+#. Teaching a statement format: label of the choice between a new format and a new version of one
 #: src/components/TeachFormat.tsx
 msgid "Save as"
 msgstr ""
@@ -13530,6 +13535,7 @@ msgstr ""
 msgid "Larger text in the table"
 msgstr ""
 
+#. Title of the confirmation before deleting a statement format; the placeholder is its name
 #. placeholder {0}: deleting.name
 #: src/screens/StatementFormats.tsx
 msgid "Delete {0}?"
@@ -13619,7 +13625,7 @@ msgstr ""
 msgid "Written off — work will not pay it"
 msgstr ""
 
-#. Menu item and the name of its screen: the saved ways of reading each bank's statements, which the household taught the app
+#. Menu item and the name of its screen: the saved ways of reading each bank's statements
 #: src/App.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Statement formats"
@@ -13888,7 +13894,7 @@ msgstr ""
 
 #. Column heading on the Admin screen: noun
 #. Column heading on the Exchange rates page
-#. Teaching a statement format: what a column of the bank's file is. A column saying whether each transaction completed, is pending or was reversed
+#. Teaching a statement format: a column saying whether each transaction completed, is pending or was reversed
 #: src/components/TeachFormat.tsx
 #: src/screens/Admin.tsx
 #: src/screens/ExchangeRates.tsx
@@ -16076,7 +16082,7 @@ msgstr ""
 msgid "Stored as"
 msgstr ""
 
-#. Teaching a statement format: what a column of the bank's file is. A column whose word says whether the amount came in or went out
+#. Teaching a statement format: a column whose word says whether the amount came in or went out
 #: src/components/TeachFormat.tsx
 msgid "In or out"
 msgstr ""

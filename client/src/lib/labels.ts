@@ -177,7 +177,7 @@ const DETECTED: Record<string, () => string> = {
   balance_column: () => t({ message: "balance column", comment: "What the import detected: the running balance column. Lower case, inside a list" }),
   direction_column: () => t({ message: "in-or-out column", comment: "What the import detected: the column whose word says whether an amount came in or went out. Lower case, inside a list" }),
   reference_column: () => t({ message: "reference column", comment: "What the import detected: the column holding the bank's own id for each line. Lower case, inside a list" }),
-  invert_amounts: () => t({ message: "signs reversed", comment: "What the import detected: whether the file writes spending as positive, so every sign is turned round. Lower case, inside a list" }),
+  invert_amounts: () => t({ message: "signs reversed", comment: "What the import detected: the file writes spending as positive, so signs are turned round. Lower case" }),
   skip_rows: () => t({ message: "skip rows", comment: "What the import detected: how many lines above the table are skipped. Lower case" }),
 };
 

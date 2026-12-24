@@ -203,7 +203,7 @@ export const HISTORY_TABLES: Record<string, string> = {
     return t({ message: "statement format", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id: a saved way of reading one bank's statements" });
   },
   get statement_format_versions() {
-    return t({ message: "statement format version", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id: one teaching of a saved way of reading a bank's statements" });
+    return t({ message: "statement format version", context: "history table", comment: "What kind of row changed, lower case, singular, in History: one teaching of a statement format" });
   },
   get fx_manual_rates() {
     return t({ message: "exchange rate", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id: a rate entered by hand" });

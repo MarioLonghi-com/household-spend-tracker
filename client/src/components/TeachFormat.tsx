@@ -51,23 +51,23 @@ export function roleLabel(role: FormatRole): string {
     case "date":
       return t({ message: "Date", comment: "Teaching a statement format: what a column of the bank's file is. The date of each transaction" });
     case "payee":
-      return t({ message: "Description", comment: "Teaching a statement format: what a column of the bank's file is. The bank's text for each transaction, which becomes the payee" });
+      return t({ message: "Description", comment: "Teaching a statement format: a column of the bank's file holding the text that becomes the payee" });
     case "memo":
       return t({ message: "Memo", comment: "Teaching a statement format: what a column of the bank's file is. A second line of text kept as the transaction's note" });
     case "amount":
-      return t({ message: "Amount", comment: "Teaching a statement format: what a column of the bank's file is. One column holding every amount, money in and money out" });
+      return t({ message: "Amount", comment: "Teaching a statement format: a column of the bank's file holding every amount, in and out" });
     case "outflow":
       return t({ message: "Money out", comment: "Teaching a statement format: what a column of the bank's file is. A column holding only payments" });
     case "inflow":
       return t({ message: "Money in", comment: "Teaching a statement format: what a column of the bank's file is. A column holding only money received" });
     case "direction":
-      return t({ message: "In or out", comment: "Teaching a statement format: what a column of the bank's file is. A column whose word says whether the amount came in or went out" });
+      return t({ message: "In or out", comment: "Teaching a statement format: a column whose word says whether the amount came in or went out" });
     case "balance":
       return t({ message: "Balance", comment: "Teaching a statement format: what a column of the bank's file is. The running balance after each transaction" });
     case "reference":
       return t({ message: "Reference", comment: "Teaching a statement format: what a column of the bank's file is. The bank's own id for each transaction" });
     case "state":
-      return t({ message: "Status", comment: "Teaching a statement format: what a column of the bank's file is. A column saying whether each transaction completed, is pending or was reversed" });
+      return t({ message: "Status", comment: "Teaching a statement format: a column saying whether each transaction completed, is pending or was reversed" });
     case "currency":
       return t({ message: "Currency", comment: "Teaching a statement format: what a column of the bank's file is. The currency code of each amount" });
     case "fee":
@@ -284,14 +284,14 @@ export function TeachFormat({
       <Problem error={error} />
 
       <h3>
-        <Trans>1. The file</Trans>
+        <Trans comment="Teaching a statement format: first step, heading over the bank's file shown as a table">1. The file</Trans>
       </h3>
       <div className="table-scroll" style={{ maxHeight: 320 }}>
         <table className="teach-file small">
           <thead>
             <tr>
               <th scope="col">
-                <Trans comment="Column heading while teaching a statement format: the radio buttons that pick which row of the file holds the column names">Names</Trans>
+                <Trans comment="Column heading, teaching a statement format: radio buttons picking the row that holds the column names">Names</Trans>
               </th>
               {Array.from({ length: width }, (_, at) => {
                 const name = (header[at] ?? "").trim();
@@ -358,7 +358,7 @@ export function TeachFormat({
         {lesson.date_formats.length > 0 && (
           <fieldset className="teach-words">
             <legend>
-              <Trans>The dates</Trans>
+              <Trans comment="Teaching a statement format: heading over the choice of how the file's dates are read">The dates</Trans>
             </legend>
             {lesson.date_formats.map((one) => (
               <label key={one.format} className="teach-word">
@@ -373,7 +373,7 @@ export function TeachFormat({
                 />
                 <span>
                   <span className="mono">{one.text}</span>{" "}
-                  {t({ message: `is ${formatDate(one.date)}`, comment: "Teaching a statement format: after a date as the bank wrote it, how the app would read it. Example: 03-02-2026 is 3 February 2026" })}
+                  {t({ message: `is ${formatDate(one.date)}`, comment: "After a date as the bank wrote it, how the app reads it. Example: 03-02-2026 is 3 February 2026" })}
                 </span>
               </label>
             ))}
@@ -458,7 +458,7 @@ export function TeachFormat({
                 }}
               >
                 <option value="happened">{t({ message: "It happened", comment: "Teaching a statement format: this status word of the bank's means the transaction completed" })}</option>
-                <option value="did_not_happen">{t({ message: "It did not happen", comment: "Teaching a statement format: this status word of the bank's means the transaction was declined or reversed, so no money moved" })}</option>
+                <option value="did_not_happen">{t({ message: "It did not happen", comment: "Teaching a statement format: this status word means the transaction was declined or reversed" })}</option>
                 <option value="not_yet">{t({ message: "Not yet", comment: "Teaching a statement format: this status word of the bank's means the transaction is still pending" })}</option>
               </select>
             </label>
@@ -481,7 +481,7 @@ export function TeachFormat({
         <>
           <p className={lesson.readable === 0 ? "banner warn" : "small"} aria-live="polite">
             {t({ message: plural(total, { one: `${lesson.readable} of ${total} row reads as a transaction.`, other: `${lesson.readable} of ${total} rows read as transactions.` }), comment: "Teaching a statement format: how many rows of the bank's file the chosen reading turns into transactions" })}
-            {busy ? ` ${t`Reading again…`}` : ""}
+            {busy ? ` ${t({ message: "Reading again…", comment: "Teaching a statement format: shown while the file is read again after a choice changed" })}` : ""}
           </p>
           <div className="table-scroll" style={{ maxHeight: 280 }}>
             <table className="small">
@@ -515,10 +515,10 @@ export function TeachFormat({
       )}
 
       <h3>
-        <Trans>4. Keep it</Trans>
+        <Trans comment="Teaching a statement format: last step, heading over saving the format. Verb, save it">4. Keep it</Trans>
       </h3>
       {formats.length > 0 && (
-        <Field label={t`Save as`}>
+        <Field label={t({ message: "Save as", comment: "Teaching a statement format: label of the choice between a new format and a new version of one" })}>
           <select value={target} onChange={(event) => setTarget(event.target.value)}>
             <option value="new">{t({ message: "A new format", comment: "Teaching a statement format: save what was taught under a new name, rather than as a new version of an existing format" })}</option>
             {formats.map((one) => (

@@ -165,7 +165,7 @@ export function menu(householdName: string, offered: Capabilities = EVERYTHING):
         { key: "import", label: t({ message: "Import", comment: "Menu item and the name of its screen: noun, one import of a statement. See GLOSSARY.md" }) },
         // The banks this household taught the app to read (#79). Beside
         // Import, which is where one is taught and where it is used.
-        { key: "statement-formats", label: t({ message: "Statement formats", comment: "Menu item and the name of its screen: the saved ways of reading each bank's statements, which the household taught the app" }) },
+        { key: "statement-formats", label: t({ message: "Statement formats", comment: "Menu item and the name of its screen: the saved ways of reading each bank's statements" }) },
         { key: "receipts", label: t({ message: "Receipts", comment: "Menu item and the name of its screen: noun, photos or PDFs of receipts. See GLOSSARY.md" }) },
         // Reachable since receipts landed, and for a while linked from
         // nowhere: the only way to open it was to know the URL. Not in the

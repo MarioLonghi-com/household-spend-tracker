@@ -161,7 +161,7 @@ export function StatementFormats({ household }: { household: Household }) {
                   <SortHeading label={t({ message: "Version", comment: "Column heading on the Statement formats screen: how many times this format has been taught" })} column="version" sort={order.sort} direction={order.direction} onSort={order.onSort} />
                   <SortHeading label={t({ message: "Taught", comment: "Column heading on the Statement formats screen: the date the format was last taught" })} column="taught" sort={order.sort} direction={order.direction} onSort={order.onSort} />
                   <SortHeading label={t({ message: "Imports", comment: "Column heading on the Statement formats screen: how many imports were read with this format" })} column="imports" sort={order.sort} direction={order.direction} onSort={order.onSort} />
-                  <SortHeading label={t({ message: "Read first for", comment: "Column heading on the Statement formats screen: the accounts whose statements are tried with this format before any other" })} column="accounts" sort={order.sort} direction={order.direction} onSort={order.onSort} />
+                  <SortHeading label={t({ message: "Read first for", comment: "Column heading, Statement formats screen: accounts whose statements are tried with this format first" })} column="accounts" sort={order.sort} direction={order.direction} onSort={order.onSort} />
                   <th />
                 </tr>
               </thead>
@@ -222,7 +222,7 @@ export function StatementFormats({ household }: { household: Household }) {
       )}
 
       {deleting && (
-        <Dialog title={t`Delete ${deleting.name}?`} onClose={() => setDeleting(null)}>
+        <Dialog title={t({ message: `Delete ${deleting.name}?`, comment: "Title of the confirmation before deleting a statement format; the placeholder is its name" })} onClose={() => setDeleting(null)}>
           <p>
             {t({ message: plural(deleting.imports, { one: `${deleting.imports} import was read with this format. It keeps its lines.`, other: `${deleting.imports} imports were read with this format. They keep their lines.` }), comment: "Confirmation before deleting a statement format: imports already made are not touched" })}
           </p>
