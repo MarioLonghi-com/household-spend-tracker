@@ -14,6 +14,7 @@ import { format } from "../lib/money";
 import { STEP, useWindowed } from "../lib/useWindowed";
 import { Dialog, Field, Problem, SortHeading, Toasts, useToasts } from "../components/bits";
 import { Combobox } from "../components/Combobox";
+import { TeachFormat } from "../components/TeachFormat";
 import type { SortDirection } from "../components/bits";
 import type {
   Account,
@@ -24,6 +25,7 @@ import type {
   IdentifierKind,
   OneTimePriorImport,
   Recognised,
+  StatementFormat,
 } from "../lib/types";
 import { IMPORT_OUTCOME_WORDS } from "../lib/labels";
 import { formatCount, formatLocale } from "../lib/locale";
@@ -499,6 +501,21 @@ export function Import({
     queryFn: () => api.get<Account[]>(`/households/${household.id}/accounts`),
   });
   const account = (accounts.data ?? []).find((a) => a.id === accountId);
+  //: The formats this household was taught (#79), for teaching one again.
+  const formats = useQuery({
+    queryKey: ["statement-formats", household.id],
+    queryFn: () => api.get<StatementFormat[]>(`/households/${household.id}/statement-formats`),
+  });
+  const [teaching, setTeaching] = useState(false);
+  //: Whether the preview on screen is of the file this browser still holds.
+  //: Not `rawText`: that is null for a PDF, which can be taught all the same.
+  const [held, setHeld] = useState(false);
+  //: Teaching needs the file, and only this browser has it: an import opened
+  //: from the queue was staged in another session, and its bytes are gone.
+  //: An OFX file says for itself what every field is.
+  const canTeach = Boolean(
+    preview && account && held && String(preview.detected.kind ?? "") !== "ofx" && (file || pasted),
+  );
   //: What the file said about which account it is for (issue #66), shown
   //: beside the picker so a pre-selection is never silent.
   const [recognised, setRecognised] = useState<Recognised | null>(null);
@@ -601,6 +618,7 @@ export function Import({
       commit.reset();
       setPreview(staged);
       setRawText(text);
+      setHeld(true);
       setDuplicateProblem(null);
       setSkipped(new Set());
       setRejected(new Set());
@@ -621,6 +639,25 @@ export function Import({
     },
   });
 
+  // A format was just taught for the file on screen (#79): the preview read
+  // the old way is thrown away, and the same bytes are read again -- through
+  // the ordinary upload, which now finds the format by the file's shape.
+  const reread = useMutation({
+    mutationFn: async (saved: StatementFormat) => {
+      if (preview) await api.del<null>(`/households/${household.id}/imports/${preview.batch_id}`);
+      return saved;
+    },
+    onSuccess: (saved) => {
+      setTeaching(false);
+      setPreview(null);
+      toasts.say(t`${saved.name} is saved. Reading the file again with it.`);
+      client.invalidateQueries({ queryKey: ["statement-formats", household.id] });
+      client.invalidateQueries({ queryKey: ["accounts", household.id] });
+      send.mutate(true);
+    },
+    onError: (error) => toasts.say((error as Error).message),
+  });
+
   // Open one off the queue. `GET /imports/{id}` already returned a whole
   // preview; all this screen was missing was a way to name the id.
   const open = useMutation({
@@ -635,6 +672,7 @@ export function Import({
       // There is no file in memory for an import staged in another session, so
       // the text box is honestly absent rather than showing the last upload's.
       setRawText(null);
+      setHeld(false);
       setDuplicateProblem(null);
       setSkipped(new Set());
       setRejected(new Set());
@@ -1107,6 +1145,19 @@ export function Import({
         </Dialog>
       )}
 
+      {teaching && preview && account && (
+        <TeachFormat
+          household={household}
+          account={account}
+          file={file}
+          pasted={pasted}
+          reading={preview.reading ?? null}
+          formats={formats.data ?? []}
+          onClose={() => setTeaching(false)}
+          onSaved={(saved) => reread.mutate(saved)}
+        />
+      )}
+
       {preview && (
         <>
           <div className="card">
@@ -1123,16 +1174,59 @@ export function Import({
               </div>
             ))}
 
+            {preview.reading && (
+              <p className="small" data-testid="import-reading">
+                {t`Read with your format ${preview.reading.name}, version ${preview.reading.version}.`}
+                {(preview.reading.differs ?? []).length > 0
+                  ? ` ${t`The app's own guess would have differed on: ${(preview.reading.differs ?? []).map(detectedLabel).join(", ")}.`}`
+                  : ""}
+              </p>
+            )}
+            {preview.reading?.changed_since != null && (
+              <div className="banner warn">
+                {t`This format has changed since the last import into this account (it was version ${preview.reading.changed_since}). Lines from a period already imported may not be recognised as already there, so check the dates before you import.`}
+              </div>
+            )}
+            {preview.unmatched && (
+              <div className="banner warn">
+                {t`This account's format ${preview.unmatched.name} does not fit this file, so the file was read by guessing. The bank has probably changed its export.`}
+                {preview.unmatched.gone.length > 0
+                  ? ` ${t`Columns that are gone: ${preview.unmatched.gone.join(", ")}.`}`
+                  : ""}
+                {preview.unmatched.new.length > 0
+                  ? ` ${t`Columns that are new: ${preview.unmatched.new.join(", ")}.`}`
+                  : ""}
+                {` ${t`If it reads wrongly, teach it again.`}`}
+              </div>
+            )}
+
             <dl className="small muted" style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-              {Object.entries(preview.detected).map(([key, value]) => (
+              {Object.entries(preview.detected)
+                // A switch that is off is not something the file was found to be.
+                .filter(([, value]) => value !== false)
+                .map(([key, value]) => (
                 <div key={key}>
                   <dt style={{ fontWeight: 600 }}>{detectedLabel(key)}</dt>
                   <dd style={{ margin: 0 }} className="mono">
-                    {value === null ? "—" : String(value)}
+                    {value === null ? "—" : value === true ? t({ message: "yes", comment: "What the import detected: the value of a switch that is on. Lower case" }) : String(value)}
                   </dd>
                 </div>
               ))}
             </dl>
+
+            {canTeach && (
+              <p className="small">
+                <button onClick={() => setTeaching(true)}>
+                  <Trans comment="Button on the Import preview: opens the panel where a person shows the app how to read this bank's file">This was read wrongly</Trans>
+                </button>{" "}
+                <span className="muted">
+                  <Trans>
+                    Show the app which column is which, and it reads this bank&rsquo;s files that
+                    way from now on.
+                  </Trans>
+                </span>
+              </p>
+            )}
 
             <div className="row" style={{ marginTop: 12 }}>
               {Object.entries(preview.counts)

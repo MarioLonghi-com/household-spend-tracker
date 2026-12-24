@@ -452,6 +452,12 @@ class Lesson:
     #: would make of it.
     state_values: list[dict[str, Any]]
     direction_values: list[dict[str, Any]]
+    #: What the chosen columns themselves say about how they are written:
+    #: ``date_format`` and ``decimal_separator``, each None when the columns
+    #: do not settle it. The sniffer worked these out for the columns *it*
+    #: picked; pointing at other columns asks the question again, and a
+    #: separator carried over from the wrong column reads -8,40 as -840.
+    suggested: dict[str, str | None]
     #: The first rows as this format reads them, and how the whole file fared.
     result: list[dict[str, Any]]
     readable: int
@@ -590,6 +596,26 @@ def lesson(
         name = columns.get(role)
         return name.strip() if isinstance(name, str) and name.strip() in headers else None
 
+    dates = _date_formats(body, chosen("date"))
+    suggested: dict[str, str | None] = {"date_format": None, "decimal_separator": None}
+    if dates:
+        samples = [(r.get(chosen("date") or "") or "").strip() for r in body]
+        guessed, _ = sniffing.guess_date_format([text for text in samples if text])
+        offered = [one["format"] for one in dates]
+        suggested["date_format"] = guessed if guessed in offered else offered[0]
+    money = [name for name in (chosen("amount"), chosen("outflow"), chosen("inflow")) if name]
+    if money:
+        suggested["decimal_separator"], _ = sniffing.decide_decimal_separator(
+            [str(r.get(name) or "") for r in body for name in money],
+            decimal_preference,
+            supporting=[
+                str(r.get(name) or "")
+                for name in (chosen("fee"), chosen("balance"))
+                if name
+                for r in body
+            ],
+        )
+
     result: list[dict[str, Any]] = []
     readable = problems = 0
     warnings: list[str] = []
@@ -622,7 +648,8 @@ def lesson(
         header_row=row,
         spec=spec if isinstance(spec, dict) else {},
         invalid=invalid,
-        date_formats=_date_formats(body, chosen("date")),
+        date_formats=dates,
+        suggested=suggested,
         state_values=[
             {"value": value, "rows": count, "meaning": sniffing.state_meaning(value)}
             for value, count in _counted(body, chosen("state"))

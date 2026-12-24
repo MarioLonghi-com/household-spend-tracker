@@ -762,3 +762,22 @@ def test_a_lesson_refuses_a_spec_that_is_not_json_and_says_so(client):
         headers=HEADERS,
     )
     assert (answer.status_code, answer.json()["code"]) == (422, "statement_format.invalid")
+
+
+def test_a_lesson_says_how_the_chosen_columns_are_written():
+    """The sniffer's separator was worked out for the column it picked. Point
+    at another and the question is asked again: carried over, "." read
+    -8,40 as -840 with every row looking well-formed."""
+    guess = taught.lesson(WISLA)
+    assert guess.suggested == {"date_format": None, "decimal_separator": None}
+    pointed = {
+        **guess.spec,
+        "columns": {"date": "Dzień operacji", "payee": "Tytuł", "amount": "Kwota"},
+    }
+    assert (pointed["date_format"], pointed["decimal_separator"]) == ("%Y-%m-%d", ".")
+    found = taught.lesson(WISLA, pointed)
+    assert found.suggested == {"date_format": "%d.%m.%Y", "decimal_separator": ","}
+    # Read as sent, it is a hundred times too large -- which is why it is said.
+    assert found.result[0]["amount"] == "-840"
+    right = taught.lesson(WISLA, {**pointed, **found.suggested})
+    assert right.result[0]["amount"] == "-8.40"

@@ -4024,6 +4024,8 @@ class StatementLessonOut(BaseModel):
     #: Why `spec` cannot be used as it stands: ``reason`` and ``field``.
     invalid: dict | None = None
     date_formats: list[dict]
+    #: What the chosen columns say about how they are written, or null.
+    suggested: dict[str, str | None] = {}
     state_values: list[dict]
     direction_values: list[dict]
     result: list[dict]

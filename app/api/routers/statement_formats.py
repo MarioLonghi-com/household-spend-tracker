@@ -248,6 +248,7 @@ async def lesson(
         spec=found.spec,
         invalid={"reason": found.invalid[0], "field": found.invalid[1]} if found.invalid else None,
         date_formats=found.date_formats,
+        suggested=found.suggested,
         state_values=found.state_values,
         direction_values=found.direction_values,
         result=found.result,

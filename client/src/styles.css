@@ -1698,3 +1698,18 @@ table.passkeys tr.fresh td { background: color-mix(in srgb, var(--accent) 14%, t
 .fx-cell.gap { background: repeating-linear-gradient(45deg, var(--warn) 0 2px, transparent 2px 5px); border-color: var(--warn); }
 .fx-cell.empty { background: transparent; }
 .fx-legend .fx-cell { margin: 0 2px 0 8px; }
+
+/* Teaching a statement format (#79): the file as the reader sees it, with a
+   picker above each column and a radio beside each row. */
+.teach-file th { vertical-align: bottom; font-weight: 400; }
+.teach-file th select { max-width: 11em; }
+.teach-file td { white-space: nowrap; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+.teach-file tr.teach-header td { font-weight: 600; background: var(--accent-soft, rgba(127, 127, 127, 0.12)); }
+.teach-words { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+.teach-words legend { font-weight: 600; padding: 0 4px; }
+.teach-words .teach-word { display: flex; align-items: center; gap: 12px; margin: 4px 0; }
+.teach-words .teach-word > span:first-child { min-width: 12em; }
+.teach-words input[type="radio"],
+.teach-file input[type="radio"] { width: auto; flex: 0 0 auto; }
+.teach-words select { width: auto; }
+.panel h3 { margin: 20px 0 8px; }
