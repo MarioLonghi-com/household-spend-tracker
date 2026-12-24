@@ -33,6 +33,7 @@ from statements import (
     parse,
     sniffing,
 )
+from statements.parsing import REFERENCE_PREFIX
 
 from .. import countries
 from ..errors import Conflict, NotFound, ValidationError
@@ -126,6 +127,33 @@ def previous_import_of(session: Session, *, account_id: str, digest: str) -> Bat
 #: What every row a One-time Import writes carries in `import_source`
 #: (`one_time_import.model.Source.import_source`): ``one-time-import:<via>``.
 _ONE_TIME_SOURCE = "one-time-import:"
+
+
+def read_before_with(
+    session: Session, *, account_id: str, format_id: str, version: int
+) -> int | None:
+    """The version of a taught format this account's last import was read
+    with, when it was not ``version``; None when it was, or there was none.
+
+    A line's import id is built from how it was read. Teach a format again
+    and the same bank line may get another id, so a period imported before
+    the change and again after it is not recognised as already there. The
+    preview says so with this (#79).
+    """
+    for source in session.execute(
+        select(Batch.source)
+        .where(
+            Batch.kind == BatchKind.imported,
+            Batch.status == BatchStatus.applied,
+            Batch.source["account_id"].as_string() == account_id,
+        )
+        .order_by(Batch.started_at.desc())
+        .limit(1)
+    ).scalars():
+        used = (source or {}).get("taught") or {}
+        if used.get("format_id") == format_id and used.get("version") != version:
+            return used.get("version")
+    return None
 
 
 def _absorbable():
@@ -453,9 +481,10 @@ class _Currencies:
     def belongs_elsewhere(self, row: ParsedRow) -> bool:
         """A row in another currency that is another account's, not a problem.
 
-        Never an OFX row: an OFX file is one account (one `ACCTID`), so a
-        transaction there in another currency is still this account's money
-        -- skipping it would drop real spending without a word.
+        Never an OFX row: an OFX file says which account each transaction is
+        in (`ParsedRow.product` when it holds several), so one of this
+        account's in another currency is still this account's money --
+        skipping it would drop real spending without a word.
         """
         return self.several and row.currency_from == "column"
 
@@ -837,6 +866,18 @@ def stage(
             # One-time Import row's YNAB key is kept in, so it matches exactly
             # (#264). Never consulted for "already in the account".
             line.parsed["nth_import_id"] = build_import_id(minor, row.when, occurrence)
+            if row.fitid.startswith(REFERENCE_PREFIX):
+                # A reference column somebody pointed at while teaching a
+                # format (#79). The account may hold this same line from
+                # before the format knew it, under a derived key -- so those
+                # keys ride along and it is still recognised.
+                alts = [line.parsed["nth_import_id"]]
+                if balance_minor is not None:
+                    bkey = (minor, row.when, balance_minor)
+                    nth = balance_occurrences.get(bkey, 0)
+                    balance_occurrences[bkey] = nth + 1
+                    alts.insert(0, build_balance_import_id(minor, row.when, balance_minor, nth))
+                line.parsed["alt_import_ids"] = alts
         elif balance_minor is not None:
             balance = balance_minor
             bkey = (minor, row.when, balance)
@@ -1810,7 +1851,9 @@ def preview_categories(
         elif parsed.get("payee"):
             # Looked up, never created: a preview that is abandoned should not
             # leave payees behind for statements that were never imported.
-            payee = payees.get(payee_service.fold(str(parsed["payee"])))
+            # By the name the commit will use: a rewrite rule's, where one fired.
+            name = parsed.get("payee_rewritten") or parsed["payee"]
+            payee = payees.get(payee_service.fold(str(name)))
 
         chosen_id = None
         if payee is not None:

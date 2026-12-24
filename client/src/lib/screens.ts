@@ -25,6 +25,7 @@ export const SCREENS = [
   "transfers",
   "import-guide",
   "import",
+  "statement-formats",
   "rules",
   "history",
   "admin",

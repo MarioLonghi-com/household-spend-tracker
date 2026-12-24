@@ -207,6 +207,11 @@ def rename(src: Path, dst: Path) -> None:
         fsync_dir(Path(src).parent)
 
 
+#: What opening a socket, or a FIFO nobody writes to, answers: ENXIO on Linux,
+#: and for a socket EOPNOTSUPP on a Mac, where the tests run too.
+_NOT_A_FILE = (errno.ENXIO, errno.EOPNOTSUPP)
+
+
 def read_untrusted(path: Path, owner_uid: int = REQUEST_OWNER_UID, limit: int = MAX_REQUEST_BYTES) -> bytes:
     """Read an input file the app wrote, on the updater's terms.
 
@@ -220,7 +225,7 @@ def read_untrusted(path: Path, owner_uid: int = REQUEST_OWNER_UID, limit: int = 
     except OSError as e:
         if e.errno in (errno.ELOOP, errno.EMLINK):
             raise UnsafeFile("The request is a symbolic link, which the updater never follows.") from e
-        if e.errno == errno.ENXIO:  # a FIFO with no writer, or a socket
+        if e.errno in _NOT_A_FILE:  # a FIFO with no writer, or a socket
             raise UnsafeFile("The request is not a regular file.") from e
         raise
     try:
@@ -252,13 +257,16 @@ def read_own_json(path: Path) -> dict | None:
     Still never through a symlink, and never more than `MAX_OWN_JSON_BYTES`:
     the app shares the volume and could have replaced one. Not by owner: the
     app and the updater run as the same user by default (65532), so an
-    owner check would refuse nothing the app wrote.
+    owner check would refuse nothing the app wrote. What is not a regular file
+    reads as absent, and `O_NONBLOCK` so that opening one never waits.
     """
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
     except FileNotFoundError:
         return None
     except OSError as e:
+        if e.errno in _NOT_A_FILE:  # a socket
+            return None
         if e.errno in (errno.ELOOP, errno.EMLINK):
             raise UnsafeFile(f"{Path(path).name} is a symbolic link, which the updater never follows.") from e
         raise

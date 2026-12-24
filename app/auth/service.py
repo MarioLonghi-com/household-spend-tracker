@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import delete, false, select
 from sqlalchemy.orm import Session
 
 from ..errors import ProofRefused, Unauthorized
-from ..models import RecoveryCode, User, utcnow
+from ..models import RecoveryCode, User, WebSession, utcnow
 from ..services import agent_keys
 from . import devices, email_canonical, factors, keycheck, passwords, ratelimit, sessions, totp, unlock
 
@@ -225,6 +225,35 @@ def match_recovery_code(session: Session, user: User | None, code: str) -> Recov
     return matched
 
 
+def spend_recovery_code(session: Session, matched: RecoveryCode) -> bool:
+    """Mark a matched code used. True only for the one request that did.
+
+    Matching takes ten slow hashes, and two requests carrying one code could
+    both match it before either wrote. So this takes SQLite's write lock first,
+    which the transaction then keeps until it commits, and reads the row again
+    under it: a second request waits, and finds the code used. The lock is
+    taken by a write to `sessions` that matches nothing, because that table is
+    not audited; the change itself goes through the ORM, where the audit log
+    sees it.
+
+    Release any `ratelimit` reservation before calling this. That writes on
+    its own connection, and would wait for the lock this one holds.
+    """
+    session.execute(  # audit-exempt: sessions are not audited, and this matches no row
+        delete(WebSession.__table__).where(false())
+    )
+    still_unused = session.execute(
+        select(RecoveryCode.id).where(
+            RecoveryCode.id == matched.id, RecoveryCode.used_at.is_(None)
+        )
+    ).first()
+    if still_unused is None:
+        return False
+    matched.used_at = utcnow()
+    session.flush()
+    return True
+
+
 def redeem_recovery_code(session: Session, engine, user: User, code: str, *, ip: str | None) -> int:
     """Spend one recovery code in place of an authenticator code.
 
@@ -268,8 +297,12 @@ def redeem_recovery_code(session: Session, engine, user: User, code: str, *, ip:
             code="auth.recovery_code_wrong",
         )
     ratelimit.release(engine, held)
+    if not spend_recovery_code(session, matched):
+        raise Unauthorized(
+            "that recovery code is not right, or has already been used",
+            code="auth.recovery_code_wrong",
+        )
 
-    matched.used_at = utcnow()
     sessions.revoke_all_for(session, user.id)
     devices.revoke_all_for(session, user.id)
     unlock.revoke_all_for(session, user.id)
@@ -315,8 +348,14 @@ def replace_password_with_recovery_code(
     """Spend the code, set the new password, and end every session and trusted
     browser: whoever had the old password, it is no longer this person alone.
     Call inside a batch."""
-    matched.used_at = utcnow()
-    user.password_hash = passwords.hash_password(new_password)
+    # Hashed before the code is claimed: the claim holds the write lock.
+    replacement = passwords.hash_password(new_password)
+    if not spend_recovery_code(session, matched):
+        raise Unauthorized(
+            "that recovery code is not right, or has already been used",
+            code="auth.recovery_code_wrong",
+        )
+    user.password_hash = replacement
     sessions.revoke_all_for(session, user.id)
     devices.revoke_all_for(session, user.id)
     # And the desktop's Touch ID secret (#432): whoever turned it on knew the

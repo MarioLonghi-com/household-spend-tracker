@@ -100,9 +100,15 @@ container the engine can still describe is never removed that way, and
 nothing but the updater's own temporary containers ever matches it.
 Every container it creates is refused if it asks for `Privileged`, added
 capabilities, the host's PID, IPC, UTS, user or network namespace, devices,
-or any host path other than the socket and the compose directory the updater
-itself was started with (plus the pre-update hook's directory, on a server
-that set one up).
+another container's namespaces, or any host path. The one exception is the
+updater's own successor, which gets the socket and the compose directory the
+updater itself was started with (plus the pre-update hook's directory, on a
+server that set one up); a container of the app's image never does. The app's
+containers also bring no seccomp profile of their own, and join only this
+project's networks, the networks the running app is already on, or its own
+sidecar. A container is remade with the reach the running one has: its
+volumes, networks, ports, user, command and security options are read from
+the engine, never from a file in the shared volume.
 
 The step-up an owner gives to *Update* (the password, then a passkey or an
 authenticator code, #456) protects the
@@ -155,7 +161,9 @@ notices. What the updater creates is held to this installation whatever a
 forged file says (#334): only this project's own volumes
 (`<project>_<name>`) and the ones the updater was itself started with, never
 a volume with a driver configuration of its own, and never its own container
-removed or stopped except by the handover that means to. It can never get
+removed or stopped except by the handover that means to. A record of an
+interrupted update that names a container the engine does not describe as the
+app's is not acted on; the updater leaves it for the owner. It can never get
 unverified code run: an updater checks its successor's image with the engine,
 at the verified digest, before it starts it, and a resumed update checks the
 new app image again before it runs it. At worst the app makes the updater
@@ -211,6 +219,13 @@ agent keys. Putting the original key back ends recovery mode for everybody
 who has not re-enrolled, but it brings back nothing a recovery code has
 already revoked, so a key that was only misplaced is worth finding before
 anybody signs in.
+
+A member whose **only** second step is a passkey, and who loses the device
+holding it, gets back in with one recovery code (#464). Signing in with it
+carries leave to add an authenticator, sealed to that member and that session,
+good for 15 minutes, refused once the account has an authenticator, and
+accepted by no other act: agent keys, backups, invitations, promotions and
+updates still ask for the password and a second factor.
 
 So it is not a backup you can skip. And if an older install still keeps its
 data in the checkout's own `./data`, that directory is gitignored, so `git

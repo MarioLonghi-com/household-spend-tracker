@@ -15,7 +15,7 @@ is not a one-off and is not a parked `-previous`.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from updater import detect as det
 from updater import engine as eng
@@ -32,6 +32,10 @@ class NotStarted(Exception):
         super().__init__(sentence)
         self.sentence = sentence
         self.code = code
+
+
+class NotTheApp(eng.NotAllowed):
+    """A container a journal names as the app's, which the engine says is not one."""
 
 
 def service_of(labels: object) -> str | None:
@@ -79,6 +83,40 @@ def app_listing(listing: list[dict]) -> dict | None:
     return found[0] if found else None
 
 
+def app_only(client: eng.EngineClient, inspect: Mapping) -> None:
+    """Raise `NotTheApp` unless the engine describes this container as the app's.
+
+    A journal names containers by id, and is a file in a shared volume (#334).
+    What is copied from, renamed or started on its word is asked of the engine
+    first: a container of the `app` service, not a one-off, not this updater,
+    and binding nothing of the host's, which no update has ever copied.
+    """
+    labels = (inspect.get("Config") or {}).get("Labels")
+    if (
+        service_of(labels) != APP_SERVICE
+        or is_oneoff({"Labels": labels})
+        or (client.scope.own_id and inspect.get("Id") == client.scope.own_id)
+        or any(isinstance(m, dict) and m.get("Type") == "bind" for m in inspect.get("Mounts") or [])
+    ):
+        raise NotTheApp("The container the update's record names is not the app's.")
+
+
+def adopt_networks(client: eng.EngineClient, inspect: Mapping) -> None:
+    """The networks this container is on, as the engine reports them, become the
+    ones a container of the app's image may join besides the project's own: an
+    app behind a reverse proxy sits on a network another project made."""
+    mode, endpoints = shapes.network_of(inspect)
+    joined = set(endpoints)
+    if mode and not mode.startswith(("container:", "service:")):
+        joined.add(mode)
+    client.scope = replace(client.scope, networks=tuple(sorted(joined)))
+
+
+def adopt_sidecar(client: eng.EngineClient, sidecar: Sidecar) -> None:
+    """The sidecar as it is now: never touched, and the one namespace the app may join."""
+    client.scope = replace(client.scope, sidecar=sidecar.name, sidecar_id=sidecar.id)
+
+
 @dataclass(frozen=True)
 class Sidecar:
     """The container whose network namespace the app joins (8.4)."""
@@ -108,7 +146,8 @@ def sidecar_of(
     for c in listing:
         if str(c.get("Id", "")).startswith(ref) or ref in names(c):
             chosen = c
-    if service is not None:
+    # `service` can come from a journal: never the app's own, nor the updater's.
+    if service is not None and service not in (APP_SERVICE, "updater"):
         current = [c for c in listing if service_of(c.get("Labels")) == service and not is_oneoff(c)]
         current.sort(key=lambda c: not running(c))
         if current and (chosen is None or not running(chosen)):

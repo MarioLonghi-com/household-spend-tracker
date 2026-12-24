@@ -310,7 +310,7 @@ export function DateRange({
 
         {(value.since || value.until) && (
           <button type="button" className="link" onClick={() => onChange(ALL_DATES)}>
-            Clear
+            {t({ message: "Clear", comment: "Button after a date range: verb, remove the range and show all dates. Not a transaction's Cleared state" })}
           </button>
         )}
       </div>

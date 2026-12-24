@@ -21,6 +21,17 @@ CONFIG = ("User", "ExposedPorts", "Healthcheck", "StopSignal", "Tty", "OpenStdin
 ENGINE_ENV = ("HOSTNAME=",)
 
 
+#: How engines write "no limit on processes": unset, 0 as asked, and -1, which
+#: Podman 6.2 stores for a requested 0 (#483).
+NO_PIDS_LIMIT = (None, 0, -1)
+
+
+def _same(key: str, previous: object, new: object) -> bool:
+    if key == "PidsLimit" and previous in NO_PIDS_LIMIT and new in NO_PIDS_LIMIT:
+        return True
+    return previous == new
+
+
 def _own(values: list[str], image: list[str]) -> set[str]:
     return {v for v in values if not v.startswith(ENGINE_ENV)} - set(image)
 
@@ -38,7 +49,7 @@ def differences(
     out: dict[str, tuple] = {}
     ph, nh = previous.get("HostConfig") or {}, new.get("HostConfig") or {}
     for key in HOST:
-        if ph.get(key) != nh.get(key):
+        if not _same(key, ph.get(key), nh.get(key)):
             out[f"HostConfig.{key}"] = (ph.get(key), nh.get(key))
     if (ph.get("LogConfig") or {}).get("Type") != (nh.get("LogConfig") or {}).get("Type"):
         out["HostConfig.LogConfig"] = (ph.get("LogConfig"), nh.get("LogConfig"))

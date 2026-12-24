@@ -197,6 +197,11 @@ msgctxt "setup wizard"
 msgid "This only changes how the app talks to you on this device. You can switch later in Your account."
 msgstr "This only changes how the app talks to you on this device. You can switch later in Your account."
 
+#. What the import detected: the column holding the bank's own id for each line. Lower case, inside a list
+#: src/lib/labels.ts
+msgid "reference column"
+msgstr "reference column"
+
 #. Sentence on the one-time import
 #: src/screens/OneTimeImport.tsx
 msgid "From <0>{where}</0>."
@@ -231,6 +236,11 @@ msgstr "Receipt, {0}"
 #: src/screens/Accounts.tsx
 msgid "this account is closed"
 msgstr "this account is closed"
+
+#. placeholder {0}: preview.reading.changed_since
+#: src/screens/Import.tsx
+msgid "This format has changed since the last import into this account (it was version {0}). Lines from a period already imported may not be recognised as already there, so check the dates before you import."
+msgstr "This format has changed since the last import into this account (it was version {0}). Lines from a period already imported may not be recognised as already there, so check the dates before you import."
 
 #: src/screens/Reports.tsx
 msgid "Where you are"
@@ -359,6 +369,11 @@ msgstr "Banks"
 msgid "Select {0}"
 msgstr "Select {0}"
 
+#. Column heading on the Statement formats screen: how many imports were read with this format
+#: src/screens/StatementFormats.tsx
+msgid "Imports"
+msgstr "Imports"
+
 #. Setup wizard, Review & finish: a next step on the finish screen: its name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -398,6 +413,11 @@ msgstr "History"
 #: src/screens/ExchangeRates.tsx
 msgid "Show my own rates next to the rate in use"
 msgstr "Show my own rates next to the rate in use"
+
+#. placeholder {0}: one.name
+#: src/components/TeachFormat.tsx
+msgid "A new version of {0}"
+msgstr "A new version of {0}"
 
 #. placeholder {0}: formatDate(sheet.data.last_statement_date)
 #. placeholder {1}: format(sheet.data.last_statement_balance ?? 0, account.currency)
@@ -474,9 +494,15 @@ msgstr "Locked — checked against the bank, refuse every change"
 
 #. Screen-reader name of a button on the passkeys panel
 #. placeholder {0}: passkey.label
+#. placeholder {0}: renaming.name
 #: src/screens/Passkeys.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Rename {0}"
 msgstr "Rename {0}"
+
+#: src/components/TeachFormat.tsx
+msgid "Say which words of the in-or-out column mean money out."
+msgstr "Say which words of the in-or-out column mean money out."
 
 #. placeholder {0}: confirming.user.display_name
 #. placeholder {1}: confirming.user.email
@@ -506,6 +532,10 @@ msgstr "One of the newest five update backups: kept so an update can be undone"
 #: src/screens/SignIn.tsx
 msgid "Change password and sign in"
 msgstr "Change password and sign in"
+
+#: src/components/ScreenBoundary.tsx
+msgid "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
+msgstr "It could not be fetched. Either the app has been updated since you opened this page, and reloading brings the new version, or there is no connection."
 
 #: src/screens/reports/NetWorth.tsx
 msgid "The exchange-rate effect is what the balances held at the start would be worth at the end rates, less what they were worth at the start rates: {fxEffect}. The rest of the change, {moneyMoved}, is money added or spent, including money that arrived during the range and then moved with the rate."
@@ -898,6 +928,7 @@ msgstr "Nothing is converted: there are no exchange rates, so each currency keep
 
 #. Button on the passkeys panel
 #: src/screens/Passkeys.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Rename"
 msgstr "Rename"
 
@@ -978,9 +1009,24 @@ msgstr "Create new…"
 msgid "Earlier: the same length of time, just before"
 msgstr "Earlier: the same length of time, just before"
 
+#. What the import detected: the value of a switch that is on. Lower case
+#: src/screens/Import.tsx
+msgid "yes"
+msgstr "yes"
+
+#. Teaching a statement format: shown while the file is read again after a choice changed
+#: src/components/TeachFormat.tsx
+msgid "Reading again…"
+msgstr "Reading again…"
+
 #: src/components/ReenrolmentDue.tsx
 msgid "The recovery code you signed in with in this tab covers it, while you stay signed in and for up to a day."
 msgstr "The recovery code you signed in with in this tab covers it, while you stay signed in and for up to a day."
+
+#. placeholder {0}: preview.unmatched.new.join(", ")
+#: src/screens/Import.tsx
+msgid "Columns that are new: {0}."
+msgstr "Columns that are new: {0}."
 
 #: src/screens/PayeeCategorisation.tsx
 msgid "What each payee is categorised as"
@@ -1103,6 +1149,10 @@ msgstr "Use a passkey"
 #: src/screens/Admin.tsx
 msgid "Keep them active"
 msgstr "Keep them active"
+
+#: src/components/TeachFormat.tsx
+msgid "Say which column is the amount, or which columns are money out and money in."
+msgstr "Say which column is the amount, or which columns are money out and money in."
 
 #. Label on the receipts
 #: src/components/Receipts.tsx
@@ -1271,6 +1321,7 @@ msgstr "delimiter"
 msgid "This update changes your ledger in a way that cannot be undone"
 msgstr "This update changes your ledger in a way that cannot be undone"
 
+#. Button on the Register screen
 #. Button on the Register screen
 #: src/screens/Register.tsx
 msgid "Keep editing"
@@ -1499,6 +1550,11 @@ msgstr "Review"
 msgid "Add an account"
 msgstr "Add an account"
 
+#. Teaching a statement format: heading over the choice of how the file's dates are read
+#: src/components/TeachFormat.tsx
+msgid "The dates"
+msgstr "The dates"
+
 #: src/screens/Admin.tsx
 msgid "Couldn't reach the clipboard. Select the link above and copy it by hand."
 msgstr "Couldn't reach the clipboard. Select the link above and copy it by hand."
@@ -1579,6 +1635,11 @@ msgstr "(rows with no category yet)"
 msgid "Everything recorded about this"
 msgstr "Everything recorded about this"
 
+#. Teaching a statement format: this status word of the bank's means the transaction is still pending
+#: src/components/TeachFormat.tsx
+msgid "Not yet"
+msgstr "Not yet"
+
 #: src/screens/ynab/results.tsx
 msgid "(the {RULES_LISTED} largest are listed)"
 msgstr "(the {RULES_LISTED} largest are listed)"
@@ -1608,6 +1669,10 @@ msgstr "Not covered"
 #: src/screens/Register.tsx
 msgid "All transactions"
 msgstr "All transactions"
+
+#: src/components/TeachFormat.tsx
+msgid "Opening the file…"
+msgstr "Opening the file…"
 
 #: src/screens/Register.tsx
 msgid "Set the category…"
@@ -1741,6 +1806,11 @@ msgctxt "setup wizard"
 msgid "Categories"
 msgstr "Categories"
 
+#. placeholder {0}: preview.unmatched.name
+#: src/screens/Import.tsx
+msgid "This account's format {0} does not fit this file, so the file was read by guessing. The bank has probably changed its export."
+msgstr "This account's format {0} does not fit this file, so the file was read by guessing. The bank has probably changed its export."
+
 #: src/screens/Rules.tsx
 msgid "Call the payee"
 msgstr "Call the payee"
@@ -1782,6 +1852,7 @@ msgstr "Let it add categories, and delete one nothing uses"
 #. Label of a form field on the Payees screen: noun
 #. Label of a form field on the app's menu and frame: noun
 #. Label of a form field on the household page: noun
+#. Label of the text box for a statement format's name
 #: src/App.tsx
 #: src/screens/Accounts.tsx
 #: src/screens/Admin.tsx
@@ -1789,6 +1860,7 @@ msgstr "Let it add categories, and delete one nothing uses"
 #: src/screens/Household.tsx
 #: src/screens/Passkeys.tsx
 #: src/screens/Payees.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Name"
 msgstr "Name"
 
@@ -1844,6 +1916,11 @@ msgstr "{name} is told on the link page that you reset them, and every owner see
 #: src/lib/labels.ts
 msgid "Flags & options"
 msgstr "Flags & options"
+
+#. Teaching a statement format: this status word means the transaction was declined or reversed
+#: src/components/TeachFormat.tsx
+msgid "It did not happen"
+msgstr "It did not happen"
 
 #. Before a menu of other newer releases to prepare instead
 #: src/screens/Updates.tsx
@@ -2013,6 +2090,11 @@ msgstr "Out"
 msgid "older than the limit set for rates"
 msgstr "older than the limit set for rates"
 
+#. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
+#: src/components/TeachFormat.tsx
+msgid "Names"
+msgstr "Names"
+
 #. placeholder {0}: one.account
 #. placeholder {1}: money(one.ynab_balance_minor, one.currency)
 #. placeholder {2}: money(one.imported_minor, one.currency)
@@ -2059,6 +2141,8 @@ msgid "Each spelling a bank uses for someone in this household. A payment naming
 msgstr "Each spelling a bank uses for someone in this household. A payment naming one is your own money moving, not income or spending."
 
 #. Title of the help panel, opened from Help in the menu
+#. Title of the help panel, opened from Help in the menu
+#: src/App.tsx
 #: src/help/HelpPanel.tsx
 msgid "Ask how to…"
 msgstr "Ask how to…"
@@ -2104,10 +2188,20 @@ msgstr "A screen copy and a thumbnail. About <0>33 KB</0> per receipt."
 msgid "Covered"
 msgstr "Covered"
 
+#. What the import detected: the file writes spending as positive, so signs are turned round. Lower case
+#: src/lib/labels.ts
+msgid "signs reversed"
+msgstr "signs reversed"
+
 #. Line on the Net Worth report: the change that was not exchange rates
 #: src/screens/reports/NetWorth.tsx
 msgid "Money added or spent"
 msgstr "Money added or spent"
+
+#. Column heading while teaching a statement format: why a row of the file was not read as a transaction
+#: src/components/TeachFormat.tsx
+msgid "Not read, because"
+msgstr "Not read, because"
 
 #: src/lib/labels.ts
 msgid "Day-to-day money at a bank. Salary in, card and direct debits out."
@@ -2351,6 +2445,11 @@ msgstr "On this computer only you sign in. To share a household with someone who
 msgid "That is more than you chose: what was already reset for them stays reset, so the link has to set it too."
 msgstr "That is more than you chose: what was already reset for them stays reset, so the link has to set it too."
 
+#. Title of the panel where a person shows the app how to read a bank statement it read wrongly
+#: src/components/TeachFormat.tsx
+msgid "Teach this file"
+msgstr "Teach this file"
+
 #. placeholder {0}: row.error ?? ""
 #: src/screens/ExchangeRates.tsx
 msgid "The fetch failed: {0}"
@@ -2374,6 +2473,10 @@ msgstr "Anything you change here is recorded, and can be put back from the Histo
 #: src/lib/historyWords.ts
 msgid "Undo"
 msgstr "Undo"
+
+#: src/screens/Register.tsx
+msgid "Your last changes to this transaction have not been saved."
+msgstr "Your last changes to this transaction have not been saved."
 
 #. Review mode: the suggestion was saved
 #: src/components/SuggestWording.tsx
@@ -2429,6 +2532,11 @@ msgstr "their password stops working"
 #: src/screens/Updates.tsx
 msgid "In Docker Desktop or Podman Desktop, open Containers, find the <0>updater</0> service of the <1>spend-tracker</1> project and press Start."
 msgstr "In Docker Desktop or Podman Desktop, open Containers, find the <0>updater</0> service of the <1>spend-tracker</1> project and press Start."
+
+#. Column heading on the Statement formats screen: the date the format was last taught
+#: src/screens/StatementFormats.tsx
+msgid "Taught"
+msgstr "Taught"
 
 #: src/lib/reimbursement.ts
 msgid "Work expense — reimbursed"
@@ -2907,6 +3015,10 @@ msgstr "second step"
 msgid "Row colours"
 msgstr "Row colours"
 
+#: src/components/TeachFormat.tsx
+msgid "This is the file as the app sees it. Say which row holds the column names and what each column is. Nothing is imported here: the reading below shows what your choices make of the file."
+msgstr "This is the file as the app sees it. Say which row holds the column names and what each column is. Nothing is imported here: the reading below shows what your choices make of the file."
+
 #: src/screens/Passkeys.tsx
 msgid "Add a second on another device. If you lose this one, you will need your password and code."
 msgstr "Add a second on another device. If you lose this one, you will need your password and code."
@@ -3042,6 +3154,7 @@ msgstr "Open in Transactions"
 msgid "monthly rate"
 msgstr "monthly rate"
 
+#. Button on the Statement formats screen: choose which accounts read their statements with this format first
 #. Column heading on the household page: noun, bank or cash accounts. See GLOSSARY.md
 #. Column name shown beside a value on phones on the household page: noun, bank or cash accounts. See GLOSSARY.md
 #. Label on the household page: noun, bank or cash accounts. See GLOSSARY.md
@@ -3059,6 +3172,7 @@ msgstr "monthly rate"
 #: src/screens/OneTimeImport.tsx
 #: src/screens/Register.tsx
 #: src/screens/reports/NetWorth.tsx
+#: src/screens/StatementFormats.tsx
 #: src/screens/ynab/results.tsx
 msgid "Accounts"
 msgstr "Accounts"
@@ -3152,6 +3266,7 @@ msgid "or"
 msgstr "or"
 
 #. Button on the Import screen: verb, throw away what was not saved
+#. Button on the Register screen: verb, throw away what was not saved
 #. Button on the Register screen: verb, throw away what was not saved
 #. Button: throw the prepared update away; deletes the downloaded images
 #: src/screens/Import.tsx
@@ -3445,6 +3560,7 @@ msgstr "while checking everything was ready"
 #: src/screens/Receipts.tsx
 #: src/screens/Register.tsx
 #: src/screens/Rules.tsx
+#: src/screens/StatementFormats.tsx
 #: src/screens/TranslationReview.tsx
 msgid "Delete"
 msgstr "Delete"
@@ -3702,12 +3818,14 @@ msgstr "{0, plural, one {{1} category folded away} other {{2} categories folded 
 #. Button: close the go-back confirmation without doing anything
 #. Desktop app dialog button: do nothing and close the dialog
 #: ../desktop/src/words.ts
+#: src/components/TeachFormat.tsx
 #: src/screens/Admin.tsx
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Import.tsx
 #: src/screens/Passkeys.tsx
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
+#: src/screens/StatementFormats.tsx
 #: src/screens/Updates.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -3715,6 +3833,11 @@ msgstr "Cancel"
 #: src/screens/reports/NetWorth.tsx
 msgid "Net worth at each month end, split into its parts."
 msgstr "Net worth at each month end, split into its parts."
+
+#. placeholder {0}: account.name
+#: src/components/TeachFormat.tsx
+msgid "Read {0}'s statements with this format first"
+msgstr "Read {0}'s statements with this format first"
 
 #: src/screens/Payees.tsx
 msgid "The one you keep is the one you choose here."
@@ -3828,6 +3951,7 @@ msgstr "Make {0} a member?"
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
 #: src/screens/ResetAccount.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Done"
 msgstr "Done"
 
@@ -4031,11 +4155,13 @@ msgstr "Since the start of the range"
 msgid "Who was paid"
 msgstr "Who was paid"
 
+#. Column heading on the Statement formats screen: how many times this format has been taught
 #. Column heading: the app version that took the backup
 #. Column heading: the app version that took the backup
 #. Name of a fact on the Application management screen: noun, the software version
 #: src/screens/ApplicationManagement.tsx
 #: src/screens/Backups.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Version"
 msgstr "Version"
 
@@ -4107,6 +4233,11 @@ msgstr "Pick an accent colour"
 #: src/lib/signInChanges.ts
 msgid "{by} reset {user}'s password and second step"
 msgstr "{by} reset {user}'s password and second step"
+
+#. Teaching a statement format: first step, heading over the bank's file shown as a table
+#: src/components/TeachFormat.tsx
+msgid "1. The file"
+msgstr "1. The file"
 
 #. Column heading on the Reimbursements report: the start of a range, or where money comes from
 #. Label of a date field: the first day of a range to fetch
@@ -4190,6 +4321,11 @@ msgstr "Runtime"
 #: src/screens/Admin.tsx
 msgid "{name} is signed out everywhere and cannot sign in until they follow this link. It sets a new password and second step."
 msgstr "{name} is signed out everywhere and cannot sign in until they follow this link. It sets a new password and second step."
+
+#. placeholder {0}: (preview.reading.differs ?? []).map(detectedLabel).join(", ")
+#: src/screens/Import.tsx
+msgid "The app's own guess would have differed on: {0}."
+msgstr "The app's own guess would have differed on: {0}."
 
 #: ../desktop/src/words.ts
 msgid "Show backups folder"
@@ -4834,11 +4970,6 @@ msgstr "That passkey could not be registered here. Start again."
 msgid "error.passkey.refused"
 msgstr "That passkey cannot sign in here"
 
-#. js-lingui-explicit-id
-#: src/lib/errorMessages.ts
-msgid "error.passkey.too_many_at_once"
-msgstr "Too many sign-ins at once. Try again in a minute."
-
 #. Why passkeys cannot be used here; {reason} picks the sentence. See GLOSSARY.md (passkey)
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -5282,6 +5413,36 @@ msgstr "Every part of a work expense has to be money going out, because each par
 #: src/lib/errorMessages.ts
 msgid "error.split.zero_part"
 msgstr "A part of a split cannot be zero"
+
+#. A format is a saved way of reading a bank's statements. {reason} and {field} name what is wrong with it
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.statement_format.invalid"
+msgstr "This format cannot be used ({reason}, {field})"
+
+#. A format is a saved way of reading one bank's statements
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.statement_format.name_taken"
+msgstr "There is already a format called {name}"
+
+#. A format is a saved way of reading one bank's statements
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.statement_format.needs_name"
+msgstr "A format needs a name"
+
+#. Shown when a person loads a file that should hold a saved way of reading a bank's statements, and does not
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.statement_format.not_a_format_file"
+msgstr "This is not a statement format file"
+
+#. A statement format is a saved way of reading one bank's statements, which a person taught the app
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.statement_format.not_found"
+msgstr "No such statement format"
 
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -5834,6 +5995,10 @@ msgstr "No households yet."
 msgid "Changed {done} row and left {skipped} alone — only money out that is not a transfer can be a work expense."
 msgstr "Changed {done} row and left {skipped} alone — only money out that is not a transfer can be a work expense."
 
+#: src/components/TeachFormat.tsx
+msgid "Spending is written as a positive amount, as on a card bill"
+msgstr "Spending is written as a positive amount, as on a card bill"
+
 #. What kind of row changed, lower case, singular, in History beside its id
 #: src/lib/historyWords.ts
 msgctxt "history table"
@@ -5874,6 +6039,10 @@ msgstr "via {pivot}"
 #: src/screens/Payees.tsx
 msgid "Add payee"
 msgstr "Add payee"
+
+#: src/screens/StatementFormats.tsx
+msgid "How to read the statements of banks the app did not know. Each was taught from a file on the Import screen, and the next file with the same column names is read the same way. A format holds column names and choices, and no line of any statement, so its file is safe to pass to somebody else."
+msgstr "How to read the statements of banks the app did not know. Each was taught from a file on the Import screen, and the next file with the same column names is read the same way. A format holds column names and choices, and no line of any statement, so its file is safe to pass to somebody else."
 
 #. placeholder {0}: section.rows.length
 #. placeholder {1}: section.rows.length
@@ -6047,6 +6216,11 @@ msgstr "A household holds the accounts and the register. The currency here is on
 msgid "Zoom out"
 msgstr "Zoom out"
 
+#. placeholder {0}: preview.unmatched.gone.join(", ")
+#: src/screens/Import.tsx
+msgid "Columns that are gone: {0}."
+msgstr "Columns that are gone: {0}."
+
 #. Screen-reader name of a warning on the Updates section
 #: src/screens/Updates.tsx
 msgid "What going back loses"
@@ -6158,12 +6332,18 @@ msgstr "Origin"
 msgid "Replace"
 msgstr "Replace"
 
+#: src/screens/StatementFormats.tsx
+msgid "The next file from this bank is read by guessing again. Deleting can be undone from History."
+msgstr "The next file from this bank is read by guessing again. Deleting can be undone from History."
+
 #. Column heading on the Accounts screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column heading on the Net Worth report: in the account's own currency
 #. Column heading on the Register screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column heading on the one-time import's mapping step: noun, the amount an account holds. See GLOSSARY.md
 #. Column name for resizing the column on the Register screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Register screen: noun, the amount an account holds. See GLOSSARY.md
+#. Teaching a statement format: what a column of the bank's file is. The running balance after each transaction
+#: src/components/TeachFormat.tsx
 #: src/screens/Accounts.tsx
 #: src/screens/Register.tsx
 #: src/screens/reports/NetWorth.tsx
@@ -6373,6 +6553,8 @@ msgid "Create household"
 msgstr "Create household"
 
 #. Title of a panel on the Your account panel
+#. Title of a panel on the Your account panel
+#: src/App.tsx
 #: src/screens/Profile.tsx
 msgid "Your account"
 msgstr "Your account"
@@ -6788,6 +6970,12 @@ msgstr "Machine"
 msgid "Counts every account these filters let through: current accounts, savings, cash, credit cards, other assets and other debts. Not counted: investments, property, vehicles, pensions, and loans not kept as an account."
 msgstr "Counts every account these filters let through: current accounts, savings, cash, credit cards, other assets and other debts. Not counted: investments, property, vehicles, pensions, and loans not kept as an account."
 
+#. placeholder {0}: spec.columns.direction
+#. placeholder {0}: spec.columns.state
+#: src/components/TeachFormat.tsx
+msgid "What the words in {0} mean"
+msgstr "What the words in {0} mean"
+
 #. Button on the Admin screen: verb, copy to the clipboard
 #. Desktop app Edit menu item (clipboard)
 #: ../desktop/src/words.ts
@@ -6811,7 +6999,9 @@ msgstr "{others, plural, one {with {others} other expense} other {with {others} 
 #. Column name shown beside a value on phones on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #. Label of a choice on the Register screen: noun, a sum of money. See GLOSSARY.md
+#. Teaching a statement format: a column of the bank's file holding every amount, in and out
 #. Text on the Transfers screen: noun, a sum of money. See GLOSSARY.md
+#: src/components/TeachFormat.tsx
 #: src/screens/Import.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
@@ -6822,6 +7012,10 @@ msgstr "{others, plural, one {with {others} other expense} other {with {others} 
 #: src/screens/ynab/results.tsx
 msgid "Amount"
 msgstr "Amount"
+
+#: src/screens/Import.tsx
+msgid "If it reads wrongly, teach it again."
+msgstr "If it reads wrongly, teach it again."
 
 #. Setup wizard, Household: a choice of who the household is for: its name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -6852,6 +7046,10 @@ msgstr "Close: {name}"
 #: src/help/HelpPanel.tsx
 msgid "Help could not be loaded. Close this panel and open it again."
 msgstr "Help could not be loaded. Close this panel and open it again."
+
+#: src/components/TeachFormat.tsx
+msgid "Name, such as the bank and the kind of export"
+msgstr "Name, such as the bank and the kind of export"
 
 #: src/screens/Transfers.tsx
 msgid "The amounts match and the dates are close, but nothing names the other account — or a row could pair with more than one. Pairs whose two descriptions say the same thing come first. Link the ones that are a transfer; mark the rest <0>Not a transfer</0> and they are not offered again."
@@ -6963,6 +7161,18 @@ msgstr "{count, plural, one {# receipt} other {# receipts}}"
 #: src/lib/historyWords.ts
 msgid "history.count.reconciliations"
 msgstr "{count, plural, one {# reconciliation} other {# reconciliations}}"
+
+#. History: each time a saved way of reading a bank's statements was taught
+#. js-lingui-explicit-id
+#: src/lib/historyWords.ts
+msgid "history.count.statement_format_versions"
+msgstr "{count, plural, one {# statement format version} other {# statement format versions}}"
+
+#. History: saved ways of reading a bank's statements, which a member taught the app
+#. js-lingui-explicit-id
+#: src/lib/historyWords.ts
+msgid "history.count.statement_formats"
+msgstr "{count, plural, one {# statement format} other {# statement formats}}"
 
 #. History: a count of changed rows of one kind
 #. js-lingui-explicit-id
@@ -7464,6 +7674,11 @@ msgstr "Nothing to look at."
 msgid "Added"
 msgstr "Added"
 
+#. Button: load the whole page again in the browser
+#: src/components/ScreenBoundary.tsx
+msgid "Reload"
+msgstr "Reload"
+
 #. placeholder {0}: format(Math.abs(left), currency)
 #: src/screens/Register.tsx
 msgid "{0} left to account for"
@@ -7481,6 +7696,10 @@ msgstr "this payee"
 msgid "Withdrawing…"
 msgstr "Withdrawing…"
 
+#: src/components/TeachFormat.tsx
+msgid "A word that is not in this list, in a later file, holds its row back for you to look at. It is not imported."
+msgstr "A word that is not in this list, in a later file, holds its row back for you to look at. It is not imported."
+
 #. placeholder {0}: purging.row_count
 #: src/screens/Import.tsx
 msgid "<0>{purgingName}</0> and its {0} lines will be deleted. Nothing in it has reached the register, so there is nothing to undo afterwards — and the file can be imported again from scratch."
@@ -7496,6 +7715,12 @@ msgstr "Skip"
 #: src/screens/ExchangeRates.tsx
 msgid "What reports will say"
 msgstr "What reports will say"
+
+#. What kind of row changed, lower case, singular, in History: one teaching of a statement format
+#: src/lib/historyWords.ts
+msgctxt "history table"
+msgid "statement format version"
+msgstr "statement format version"
 
 #. Review mode: label of the note written for translators
 #: src/components/SuggestWording.tsx
@@ -7920,6 +8145,11 @@ msgstr "Category: no category needed, this is one leg of a transfer"
 msgid "no git history and no build stamp to ask"
 msgstr "no git history and no build stamp to ask"
 
+#. Teaching a statement format: what a column of the bank's file is. A column holding only payments
+#: src/components/TeachFormat.tsx
+msgid "Money out"
+msgstr "Money out"
+
 #. Column heading on the Application management screen
 #. Desktop app menu bar: the File menu
 #. Label of a form field on the Import screen
@@ -8047,6 +8277,11 @@ msgstr "{text} — edit the memo"
 #: src/screens/Admin.tsx
 msgid "Changing…"
 msgstr "Changing…"
+
+#. placeholder {0}: at + 1
+#: src/components/TeachFormat.tsx
+msgid "Row {0} holds the column names"
+msgstr "Row {0} holds the column names"
 
 #. Setup wizard, Household: title of the step. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -8239,6 +8474,11 @@ msgstr "{name} is signed out everywhere and cannot sign in until they follow thi
 msgid "Link as transfer"
 msgstr "Link as transfer"
 
+#. Teaching a statement format: last step, heading over saving the format. Verb, save it
+#: src/components/TeachFormat.tsx
+msgid "4. Keep it"
+msgstr "4. Keep it"
+
 #: src/screens/ynab/results.tsx
 msgid "Rules can be suggested after the first statement import: this import brought no bank text to suggest them from."
 msgstr "Rules can be suggested after the first statement import: this import brought no bank text to suggest them from."
@@ -8312,6 +8552,10 @@ msgstr "Put this back instead (leave empty to remove it)"
 msgid "Drag to resize · double-click to reset every column"
 msgstr "Drag to resize · double-click to reset every column"
 
+#: src/screens/StatementFormats.tsx
+msgid "A format is found by a file’s column names, whichever account the file is for. Ticking an account only decides which format wins when two fit one file, and lets the preview say when that account’s file stops fitting. An account has one."
+msgstr "A format is found by a file’s column names, whichever account the file is for. Ticking an account only decides which format wins when two fit one file, and lets the preview say when that account’s file stops fitting. An account has one."
+
 #. Button on the Backups screen
 #: src/screens/Backups.tsx
 msgid "Saving…"
@@ -8363,6 +8607,11 @@ msgstr "Open the receipt from {when}"
 #: src/screens/Register.tsx
 msgid "This transaction was changed somewhere else while you were editing it. Nothing has been saved over it."
 msgstr "This transaction was changed somewhere else while you were editing it. Nothing has been saved over it."
+
+#. Teaching a statement format: save what was taught under a new name, rather than as a new version of an existing format
+#: src/components/TeachFormat.tsx
+msgid "A new format"
+msgstr "A new format"
 
 #. Button on the Backups screen: make the zip file to download
 #: src/screens/Backups.tsx
@@ -8437,6 +8686,8 @@ msgstr "This proves you are the person who installed this server."
 #. Screen-reader name on the Import screen: noun, the free-text line of a transaction. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, the free-text line of a transaction. See GLOSSARY.md
 #. Table cell on the Register screen: noun, the free-text line of a transaction. See GLOSSARY.md
+#. Teaching a statement format: what a column of the bank's file is. A second line of text kept as the transaction's note
+#: src/components/TeachFormat.tsx
 #: src/screens/Import.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
@@ -8471,8 +8722,10 @@ msgid "The server reset {user}'s password"
 msgstr "The server reset {user}'s password"
 
 #. Button on the app's menu and frame
+#. Button on the app's menu and frame
 #. Button: prepare the same release again
 #: src/App.tsx
+#: src/components/ScreenBoundary.tsx
 #: src/screens/Updates.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -8546,6 +8799,11 @@ msgstr "Leave it blank for an account that starts empty."
 #: src/lib/signInChanges.ts
 msgid "{user} set up this instance as its owner"
 msgstr "{user} set up this instance as its owner"
+
+#. Column heading on the Statement formats screen: the name of a saved way of reading one bank's statements
+#: src/screens/StatementFormats.tsx
+msgid "Format"
+msgstr "Format"
 
 #: src/screens/Transfer.tsx
 msgid "This writes both rows as one act, so undoing it from History takes both back together."
@@ -9104,6 +9362,12 @@ msgstr "Went back to {target} at {at}. The ledger is as it was before the update
 msgid "This ledger never converts. Currency lives on the account and there is no exchange rate stored anywhere, so a figure adding {0} would be a number with nothing behind it."
 msgstr "This ledger never converts. Currency lives on the account and there is no exchange rate stored anywhere, so a figure adding {0} would be a number with nothing behind it."
 
+#. After a date as the bank wrote it, how the app reads it. Example: 03-02-2026 is 3 February 2026
+#. placeholder {0}: formatDate(one.date)
+#: src/components/TeachFormat.tsx
+msgid "is {0}"
+msgstr "is {0}"
+
 #. Setup wizard, Household: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -9166,6 +9430,10 @@ msgstr "{said} It finished at {at}."
 #: src/screens/Accounts.tsx
 msgid "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
 msgstr "It is recorded as a real transaction on that date, not a hidden number, so it shows in the register and can be corrected like anything else. For a card or a loan, type what you owe as a negative."
+
+#: src/screens/SignIn.tsx
+msgid "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
+msgstr "To do it later, open your account — your name in the menu. In this tab, for the next 15 minutes, the code you just used still covers it; after that it takes your passkey or one more recovery code."
 
 #: src/screens/Profile.tsx
 msgid "Have one of your recovery codes ready: it proves it is you in place of the old authenticator. (The recovery code you signed in with covers it only in the tab where you used it, while you stay signed in, and for a day.)"
@@ -9373,6 +9641,11 @@ msgstr "Open the service in a new tab:"
 msgid "YNAB personal access token"
 msgstr "YNAB personal access token"
 
+#. Column heading, Statement formats screen: accounts whose statements are tried with this format first
+#: src/screens/StatementFormats.tsx
+msgid "Read first for"
+msgstr "Read first for"
+
 #. Setup wizard, Review & finish: a next step on the finish screen: its name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -9398,6 +9671,11 @@ msgstr "{0} not yet cleared"
 msgctxt "setup wizard"
 msgid "Essentials"
 msgstr "Essentials"
+
+#. Teaching a statement format: nobody has said yet whether this word of the bank's means money in or money out
+#: src/components/TeachFormat.tsx
+msgid "Not said yet"
+msgstr "Not said yet"
 
 #. Setup wizard, Categories: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -9538,6 +9816,8 @@ msgstr "This file looks like it is for <0>{0}</0> ({1}), not the account chosen 
 #. Label on the Register screen: noun. See GLOSSARY.md
 #. Label on the Register screen: noun. See GLOSSARY.md
 #. Name of a fact on the Reimbursements report: noun. See GLOSSARY.md
+#. Teaching a statement format: what a column of the bank's file is. The date of each transaction
+#: src/components/TeachFormat.tsx
 #: src/screens/ExchangeRates.tsx
 #: src/screens/exchangeRates/Browse.tsx
 #: src/screens/Import.tsx
@@ -9571,11 +9851,13 @@ msgstr "Open in Google Maps ↗"
 
 #. Link on the Backups screen
 #. Link on the Register screen
+#. Link on the Statement formats screen: download this format as a file to give to somebody else
 #. Link on the receipts
 #. Link: download this backup as a zip
 #: src/screens/Backups.tsx
 #: src/screens/Receipts.tsx
 #: src/screens/Register.tsx
+#: src/screens/StatementFormats.tsx
 msgid "Download"
 msgstr "Download"
 
@@ -9606,6 +9888,11 @@ msgstr "It claims <0>{0}</0> of {1, plural, one {{2} row already in this ledger.
 #: src/lib/signInChanges.ts
 msgid "Somebody reset {user}'s password"
 msgstr "Somebody reset {user}'s password"
+
+#. Teaching a statement format: what a column of the bank's file is. The bank's own id for each transaction
+#: src/components/TeachFormat.tsx
+msgid "Reference"
+msgstr "Reference"
 
 #. Column heading in the list of exchange rates a report used: units of the currency per one base currency
 #. Column heading: the rate as units per one unit of the base currency
@@ -9789,9 +10076,17 @@ msgctxt "setup wizard"
 msgid "Import statements from that date onward, as far back as your bank lets you download them."
 msgstr "Import statements from that date onward, as far back as your bank lets you download them."
 
+#: src/screens/Register.tsx
+msgid "Close without saving your changes?"
+msgstr "Close without saving your changes?"
+
 #: src/screens/Categories.tsx
 msgid "New transactions arrive blank and you choose each time. Right for a payee that is genuinely different every time."
 msgstr "New transactions arrive blank and you choose each time. Right for a payee that is genuinely different every time."
+
+#: src/components/TeachFormat.tsx
+msgid "The amounts are written like"
+msgstr "The amounts are written like"
 
 #: ../desktop/src/words.ts
 msgid "These notices are also in {folder}."
@@ -10153,6 +10448,18 @@ msgstr "No date column found -- check the file has a header row, or add one"
 msgid "notice.statement.read.no_rows"
 msgstr "This file has no rows"
 
+#. Shown when a person asks to teach the app how to read a bank file that needs no teaching, like OFX
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.nothing_to_teach"
+msgstr "This file says for itself what every field is, so there is nothing to teach"
+
+#. {example} is an amount as the bank wrote it, such as 1,234
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.read.ofx_comma_either_way"
+msgstr "An amount like “{example}” reads as thousands or with a decimal comma, and nothing in the file says which. Amounts read as thousands: {count}. Check them in the preview before importing"
+
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.read.ofx_empty"
@@ -10189,6 +10496,12 @@ msgstr "Could not read {text} as a date"
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.row.did_not_happen"
 msgstr "The bank marked this {state}, so no money moved"
+
+#. {column} is a column of a bank statement whose words say whether money went out or came in; {said} is the word it holds
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.row.direction_unknown"
+msgstr "The {column} column says {said}, and this format has not been told which way that is -- teach the format again to say"
 
 #. {problem} is why a cell could not be read; {column} is the file's own column name
 #. js-lingui-explicit-id
@@ -10233,6 +10546,12 @@ msgstr "The bank marked this {kind}, which is a pending hold rather than a trans
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.row.signed_twice"
 msgstr "{text} is signed twice, so whether it is money in or money out would be a guess"
+
+#. {state} is the bank's own word for the row. A format is a saved way of reading one bank's statements
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.row.state_unknown"
+msgstr "The bank marked this {state}, and this format has not been told what that means -- teach the format again to say"
 
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
@@ -10565,6 +10884,8 @@ msgstr "<0>{0} selected.</0> Deleting them is one act, so one undo brings the wh
 
 #. Column heading on the Transfers screen
 #. Column name shown beside a value on phones on the Transfers screen
+#. Teaching a statement format: a column of the bank's file holding the text that becomes the payee
+#: src/components/TeachFormat.tsx
 #: src/screens/TransferSections.tsx
 msgid "Description"
 msgstr "Description"
@@ -10858,6 +11179,12 @@ msgstr "Following this device, which is dark right now."
 msgid "About this screen"
 msgstr "About this screen"
 
+#. placeholder {0}: lesson.rows.length
+#. placeholder {1}: lesson.row_count
+#: src/components/TeachFormat.tsx
+msgid "Showing the first {0} of {1} rows. The reading below is of the whole file."
+msgstr "Showing the first {0} of {1} rows. The reading below is of the whole file."
+
 #. Heading over the other-asset accounts on the Accounts screen. See GLOSSARY.md
 #: src/lib/labels.ts
 msgid "Other assets"
@@ -10885,6 +11212,10 @@ msgstr "Discard this staged import?"
 #: src/screens/ynab/mapping.tsx
 msgid "Uncategorised"
 msgstr "Uncategorised"
+
+#: src/components/TeachFormat.tsx
+msgid "2. How it is written"
+msgstr "2. How it is written"
 
 #: src/screens/Household.tsx
 msgid "why households have colours"
@@ -11196,6 +11527,10 @@ msgstr "outflow column"
 msgid "Each one with the expenses linked to it."
 msgstr "Each one with the expenses linked to it."
 
+#: src/screens/StatementFormats.tsx
+msgid "A format file to load"
+msgstr "A format file to load"
+
 #: src/screens/Updates.tsx
 msgid "This instance runs from a checkout. Update it from the terminal: <0>make upgrade-check</0>, then <1>make upgrade</1>."
 msgstr "This instance runs from a checkout. Update it from the terminal: <0>make upgrade-check</0>, then <1>make upgrade</1>."
@@ -11301,6 +11636,11 @@ msgstr "Duplicates imported anyway"
 msgid "how this works"
 msgstr "how this works"
 
+#. Teaching a statement format: label of the choice between a new format and a new version of one
+#: src/components/TeachFormat.tsx
+msgid "Save as"
+msgstr "Save as"
+
 #. Option of a filter: no source chosen
 #: src/screens/exchangeRates/Browse.tsx
 msgid "Every source"
@@ -11309,6 +11649,11 @@ msgstr "Every source"
 #: src/screens/Rules.tsx
 msgid "The bank keeps saying"
 msgstr "The bank keeps saying"
+
+#. Teaching a statement format: what a column of the bank's file is. What the bank charged on top of the amount
+#: src/components/TeachFormat.tsx
+msgid "Fee"
+msgstr "Fee"
 
 #. placeholder {0}: confirming.user.display_name
 #: src/screens/Admin.tsx
@@ -11347,6 +11692,10 @@ msgstr "while recording the update"
 #: src/lib/historyWords.ts
 msgid "group"
 msgstr "group"
+
+#: src/screens/SignIn.tsx
+msgid "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
+msgstr "You're signed in. If the device with your passkey is gone, set up an authenticator app now, so your next sign-in doesn't need another recovery code. Scan this with the app and type the six digits it shows — the recovery code you just used covers this, so it costs no other."
 
 #: src/screens/Accounts.tsx
 msgid "Nothing to suggest."
@@ -11409,6 +11758,10 @@ msgstr "Add an authenticator app as another second step. Your passkeys keep work
 msgid "Out {code}"
 msgstr "Out {code}"
 
+#: src/screens/Import.tsx
+msgid "Show the app which column is which, and it reads this bank’s files that way from now on."
+msgstr "Show the app which column is which, and it reads this bank’s files that way from now on."
+
 #: src/screens/AccountImport.tsx
 msgid "Required, one of"
 msgstr "Required, one of"
@@ -11440,6 +11793,7 @@ msgstr "Ignore it and carry on"
 #. Text on the Income vs Expense report
 #. Text on the Net Worth report
 #. Text on the Reimbursements report
+#. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
@@ -11547,9 +11901,11 @@ msgstr "Recovered"
 #. Option: split the Net Worth chart by currency
 #. Screen-reader name on the Income vs Expense report: noun. See GLOSSARY.md
 #. Screen-reader name on the Reimbursements report: noun. See GLOSSARY.md
+#. Teaching a statement format: what a column of the bank's file is. The currency code of each amount
 #. Text on the Income vs Expense report: noun. See GLOSSARY.md
 #. Text on the Register screen: noun. See GLOSSARY.md
 #. Text on the Reimbursements report: noun. See GLOSSARY.md
+#: src/components/TeachFormat.tsx
 #: src/screens/AccountImport.tsx
 #: src/screens/Accounts.tsx
 #: src/screens/ExchangeRates.tsx
@@ -11593,6 +11949,10 @@ msgstr "How the amounts are put together"
 msgid "decimal separator"
 msgstr "decimal separator"
 
+#: src/screens/StatementFormats.tsx
+msgid "Load a format file"
+msgstr "Load a format file"
+
 #. Label of a form field on the invitation page
 #: src/screens/AcceptInvite.tsx
 msgid "Your name"
@@ -11606,6 +11966,10 @@ msgstr "no source in the chain publishes a rate for it."
 #: src/screens/Admin.tsx
 msgid "None yet."
 msgstr "None yet."
+
+#: src/components/TeachFormat.tsx
+msgid "One column has two jobs that cannot share a column. Give each its own."
+msgstr "One column has two jobs that cannot share a column. Give each its own."
 
 #. Heading of a choice on setup: the second step is a passkey. See GLOSSARY.md
 #: src/components/PasskeyChoice.tsx
@@ -11853,6 +12217,11 @@ msgstr "A group can only be deleted when there are no categories under it, archi
 msgid "{by} gave {user} a new authenticator"
 msgstr "{by} gave {user} a new authenticator"
 
+#. Button on the Import preview: opens the panel where a person shows the app how to read this bank's file
+#: src/screens/Import.tsx
+msgid "This was read wrongly"
+msgstr "This was read wrongly"
+
 #: src/screens/Register.tsx
 msgid "A transfer moves money between your own accounts, so it is not spending and has no category"
 msgstr "A transfer moves money between your own accounts, so it is not spending and has no category"
@@ -11953,6 +12322,10 @@ msgstr "{by} reset your password for {email} on {when}. Every browser that was s
 msgid "{0, plural, one {{1} rule} other {{2} rules}}"
 msgstr "{0, plural, one {{1} rule} other {{2} rules}}"
 
+#: src/components/TeachFormat.tsx
+msgid "What the column {name} is"
+msgstr "What the column {name} is"
+
 #: src/screens/Rules.tsx
 msgid "Working out what would change…"
 msgstr "Working out what would change…"
@@ -12011,6 +12384,10 @@ msgstr "A one-time link. The role travels on it, so you can hand somebody owners
 msgctxt "setup wizard"
 msgid "Next: invite your housemates from Admin."
 msgstr "Next: invite your housemates from Admin."
+
+#: src/components/TeachFormat.tsx
+msgid "Pick the row that holds the column names."
+msgstr "Pick the row that holds the column names."
 
 #. A changed field in History's detail, lower case: whether work should pay it back
 #: src/lib/historyWords.ts
@@ -12109,8 +12486,10 @@ msgstr "Disabling…"
 
 #. Column heading on the accounts import: noun, a line of a file
 #. Column heading on the rates import: noun, a line of a file
+#. Column heading: the line number in the statement file
 #. Column name shown beside a value on phones on the accounts import: noun, a line of a file
 #. Label on the Import screen: noun, a line of a file
+#: src/components/TeachFormat.tsx
 #: src/screens/AccountImport.tsx
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Import.tsx
@@ -12412,6 +12791,14 @@ msgstr "Money in within {PAYMENT_PICKER_DAYS} days either side of {0}. Either si
 msgid "Out of"
 msgstr "Out of"
 
+#. Confirmation before deleting a statement format: imports already made are not touched
+#. placeholder {0}: deleting.imports
+#. placeholder {1}: deleting.imports
+#. placeholder {2}: deleting.imports
+#: src/screens/StatementFormats.tsx
+msgid "{0, plural, one {{1} import was read with this format. It keeps its lines.} other {{2} imports were read with this format. They keep their lines.}}"
+msgstr "{0, plural, one {{1} import was read with this format. It keeps its lines.} other {{2} imports were read with this format. They keep their lines.}}"
+
 #. Screen-reader text after a date on the Income vs Expense report's transaction list
 #: src/screens/reports/IncomeExpense.tsx
 msgid ", open in Transactions in a new tab"
@@ -12476,6 +12863,11 @@ msgstr "base currency"
 #: src/lib/signInChanges.ts
 msgid "{by} reset {user}'s password"
 msgstr "{by} reset {user}'s password"
+
+#. Desktop app menu item and About dialog button: open the app's privacy policy in the browser
+#: ../desktop/src/words.ts
+msgid "Privacy policy"
+msgstr "Privacy policy"
 
 #. Setup wizard, Household: label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -12895,6 +13287,10 @@ msgstr "<0>Last check.</0> {count} row goes back to how they were {0}."
 msgid "Merge into {0}"
 msgstr "Merge into {0}"
 
+#: src/screens/StatementFormats.tsx
+msgid "No formats yet. When an import reads a file wrongly, press “This was read wrongly” on its preview."
+msgstr "No formats yet. When an import reads a file wrongly, press “This was read wrongly” on its preview."
+
 #: src/screens/reports/NetWorth.tsx
 msgid "Converted figures depend on the rate source: a different source gives slightly different numbers. The amounts in each account's own currency are exact."
 msgstr "Converted figures depend on the rate source: a different source gives slightly different numbers. The amounts in each account's own currency are exact."
@@ -12972,6 +13368,11 @@ msgstr "Rows touched"
 #: src/screens/Admin.tsx
 msgid "Invite somebody"
 msgstr "Invite somebody"
+
+#. placeholder {0}: saved.name
+#: src/screens/Import.tsx
+msgid "{0} is saved. Reading the file again with it."
+msgstr "{0} is saved. Reading the file again with it."
 
 #: src/screens/Import.tsx
 msgid "Leave them <0>uncategorised</0> too?"
@@ -13145,6 +13546,12 @@ msgstr "Transfer — the other side is in {otherAccount}"
 msgid "Larger text in the table"
 msgstr "Larger text in the table"
 
+#. Title of the confirmation before deleting a statement format; the placeholder is its name
+#. placeholder {0}: deleting.name
+#: src/screens/StatementFormats.tsx
+msgid "Delete {0}?"
+msgstr "Delete {0}?"
+
 #. Button on the Accounts screen: verb
 #. Button on the Categories screen: verb
 #. Button on the Categories screen: verb
@@ -13192,6 +13599,11 @@ msgstr "Work expense — written off"
 msgid "{0} will no longer be able to administer this instance."
 msgstr "{0} will no longer be able to administer this instance."
 
+#. placeholder {0}: linked.name
+#: src/screens/StatementFormats.tsx
+msgid "Accounts read with {0} first"
+msgstr "Accounts read with {0} first"
+
 #. Name of a fact on the Reimbursements report
 #: src/screens/reports/Reimbursements.tsx
 msgid "Linked to"
@@ -13223,6 +13635,12 @@ msgstr "uncategorised"
 #: src/lib/reimbursement.ts
 msgid "Written off — work will not pay it"
 msgstr "Written off — work will not pay it"
+
+#. Menu item and the name of its screen: the saved ways of reading each bank's statements
+#: src/App.tsx
+#: src/screens/StatementFormats.tsx
+msgid "Statement formats"
+msgstr "Statement formats"
 
 #. Tag on an update backup that cannot be deleted
 #: src/screens/Backups.tsx
@@ -13259,9 +13677,18 @@ msgstr "No invitations outstanding."
 msgid "If <0>Google Drive for desktop</0> or the Dropbox app is installed, it keeps a folder in sync — usually <1>Google Drive</1> or <2>Dropbox</2> in your home folder. Pick it, and the app uploads the zip from there."
 msgstr "If <0>Google Drive for desktop</0> or the Dropbox app is installed, it keeps a folder in sync — usually <1>Google Drive</1> or <2>Dropbox</2> in your home folder. Pick it, and the app uploads the zip from there."
 
+#: src/components/TeachFormat.tsx
+msgid "The format holds the column names and your choices. It holds no line of this statement. The next file with these column names is read this way, with nothing typed."
+msgstr "The format holds the column names and your choices. It holds no line of this statement. The next file with these column names is read this way, with nothing typed."
+
 #: src/screens/ApplicationManagement.tsx
 msgid "The second one is what a phone on this network types in. Location on the Snap page needs an https address — a browser will not offer it over plain http, whatever this app sends."
 msgstr "The second one is what a phone on this network types in. Location on the Snap page needs an https address — a browser will not offer it over plain http, whatever this app sends."
+
+#. Teaching a statement format: what a column of the bank's file is. A column holding only money received
+#: src/components/TeachFormat.tsx
+msgid "Money in"
+msgstr "Money in"
 
 #. Row state in the one-time import's mapping: YNAB's own bucket, cannot be changed
 #. Row state in the one-time import's mapping: YNAB's own bucket, cannot be changed
@@ -13478,6 +13905,8 @@ msgstr "call it one payee"
 
 #. Column heading on the Admin screen: noun
 #. Column heading on the Exchange rates page
+#. Teaching a statement format: a column saying whether each transaction completed, is pending or was reversed
+#: src/components/TeachFormat.tsx
 #: src/screens/Admin.tsx
 #: src/screens/ExchangeRates.tsx
 msgid "Status"
@@ -13788,6 +14217,10 @@ msgstr "contains"
 msgid "No flagged rows were found."
 msgstr "No flagged rows were found."
 
+#: src/components/TeachFormat.tsx
+msgid "3. What that makes of the file"
+msgstr "3. What that makes of the file"
+
 #. A changed field in History's detail, lower case
 #: src/lib/historyWords.ts
 msgid "default category"
@@ -13936,6 +14369,11 @@ msgstr "Nothing in the register yet."
 msgid "bank"
 msgstr "bank"
 
+#. What the import detected: the column whose word says whether an amount came in or went out. Lower case, inside a list
+#: src/lib/labels.ts
+msgid "in-or-out column"
+msgstr "in-or-out column"
+
 #. Button in a confirmation: yes, change the rate settings
 #: src/screens/ExchangeRates.tsx
 msgid "Change it"
@@ -13973,6 +14411,13 @@ msgstr "This browser hasn't been used here recently, so the second step is your 
 #: src/screens/Updates.tsx
 msgid "If something goes wrong <0>during</0> this update, it rolls back by restoring the backup, and nothing is lost. If you decide <1>afterwards</1> that you want {from} back, the only way is that same backup, and everything written after the update goes with it."
 msgstr "If something goes wrong <0>during</0> this update, it rolls back by restoring the backup, and nothing is lost. If you decide <1>afterwards</1> that you want {from} back, the only way is that same backup, and everything written after the update goes with it."
+
+#. Teaching a statement format: how many rows of the bank's file the chosen reading turns into transactions
+#. placeholder {0}: lesson.readable
+#. placeholder {1}: lesson.readable
+#: src/components/TeachFormat.tsx
+msgid "{total, plural, one {{0} of {total} row reads as a transaction.} other {{1} of {total} rows read as transactions.}}"
+msgstr "{total, plural, one {{0} of {total} row reads as a transaction.} other {{1} of {total} rows read as transactions.}}"
 
 #: src/screens/AccountImport.tsx
 msgid "Reading the file…"
@@ -14024,6 +14469,12 @@ msgstr "Spent"
 msgid "{0, plural, one {{1} expense, counted as your spending} other {{2} expenses, counted as your spending}}"
 msgstr "{0, plural, one {{1} expense, counted as your spending} other {{2} expenses, counted as your spending}}"
 
+#. What kind of row changed, lower case, singular, in History beside its id: a saved way of reading one bank's statements
+#: src/lib/historyWords.ts
+msgctxt "history table"
+msgid "statement format"
+msgstr "statement format"
+
 #. Placeholder of a search box in a dropdown; the placeholder is what it lists, e.g. accounts
 #. placeholder {0}: label.toLowerCase()
 #: src/components/GroupedPicker.tsx
@@ -14063,6 +14514,11 @@ msgstr "Change your own password or authenticator from your profile"
 #: src/screens/History.tsx
 msgid "undone"
 msgstr "undone"
+
+#. placeholder {0}: invalid.reason
+#: src/components/TeachFormat.tsx
+msgid "This cannot be read yet ({0})."
+msgstr "This cannot be read yet ({0})."
 
 #. Text on the shared controls
 #: src/components/bits.tsx
@@ -14466,6 +14922,11 @@ msgstr "These look like the same shop"
 msgid "Account import"
 msgstr "Account import"
 
+#. Teaching a statement format: this status word of the bank's means the transaction completed
+#: src/components/TeachFormat.tsx
+msgid "It happened"
+msgstr "It happened"
+
 #: src/screens/Register.tsx
 msgid "Changed {done} rows and left {skipped} alone — only money out that is not a transfer can be a work expense."
 msgstr "Changed {done} rows and left {skipped} alone — only money out that is not a transfer can be a work expense."
@@ -14617,6 +15078,11 @@ msgstr "<0>Coming from another budgeting app?</0> Statements go in one at a time
 #: src/screens/Updates.tsx
 msgid "Discarding the prepared update"
 msgstr "Discarding the prepared update"
+
+#. Button after a date range: verb, remove the range and show all dates. Not a transaction's Cleared state
+#: src/components/DateRange.tsx
+msgid "Clear"
+msgstr "Clear"
 
 #: src/screens/reports/NetWorth.tsx
 msgid "Net worth on {endDate}"
@@ -14826,6 +15292,10 @@ msgstr "Installation"
 #: src/screens/ynab/results.tsx
 msgid "{0} not imported, with the reason for each"
 msgstr "{0} not imported, with the reason for each"
+
+#: src/components/TeachFormat.tsx
+msgid "Say which column is the date."
+msgstr "Say which column is the date."
 
 #: src/screens/AcceptInvite.tsx
 msgid "An owner can administer this instance: people, households and invitations."
@@ -15118,6 +15588,10 @@ msgstr "Your bank's CSV or OFX file. Rows already there are skipped."
 msgid "Restore"
 msgstr "Restore"
 
+#: src/components/TeachFormat.tsx
+msgid "Save and read the file again"
+msgstr "Save and read the file again"
+
 #. Label on the one-time import's results
 #: src/screens/ynab/results.tsx
 msgid "Duplicates skipped"
@@ -15194,6 +15668,12 @@ msgstr "Own rates"
 #: src/screens/OneTimeImport.tsx
 msgid "Cleared states"
 msgstr "Cleared states"
+
+#. placeholder {0}: preview.reading.name
+#. placeholder {1}: preview.reading.version
+#: src/screens/Import.tsx
+msgid "Read with your format {0}, version {1}."
+msgstr "Read with your format {0}, version {1}."
 
 #: src/screens/Accounts.tsx
 msgid "The type says what kind of thing the account is. It sorts the list and marks which balances are money you <0>owe</0> rather than money you have."
@@ -15325,6 +15805,11 @@ msgstr "Keep them"
 #: src/screens/OneTimeImport.tsx
 msgid "Date format in the file"
 msgstr "Date format in the file"
+
+#. Teaching a statement format: this column of the bank's file is ignored
+#: src/components/TeachFormat.tsx
+msgid "Not used"
+msgstr "Not used"
 
 #: src/screens/ynab/mapping.tsx
 msgid "an existing category"
@@ -15617,6 +16102,11 @@ msgstr "Still working ({elapsed}). This can take a few minutes; keep this window
 #: src/components/Receipts.tsx
 msgid "Stored as"
 msgstr "Stored as"
+
+#. Teaching a statement format: a column whose word says whether the amount came in or went out
+#: src/components/TeachFormat.tsx
+msgid "In or out"
+msgstr "In or out"
 
 #: src/components/RatesAsOf.tsx
 msgid "No exchange rates yet · enter them on the Exchange rates page"

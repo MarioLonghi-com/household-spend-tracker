@@ -166,5 +166,3 @@ export function HelpPanel({ screen, start, onClose, onScreen }: HelpPanelProps) 
     </Panel>
   );
 }
-
-export default HelpPanel;

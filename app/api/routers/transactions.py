@@ -62,6 +62,7 @@ from ...services import payees as payee_service
 from ...services import receipts as receipt_service
 from ...services import transactions as txn_service
 from ..deps import CurrentHousehold, CurrentUser, SessionDep, load_for
+from ..paging import MAX_INTEGER
 
 router = APIRouter(tags=["register"])
 
@@ -386,7 +387,7 @@ def register(
     sort: RegisterSort = RegisterSort.date,
     direction: SortDirection = SortDirection.desc,
     limit: int = Query(default=REGISTER_CEILING, ge=1, le=REGISTER_CEILING),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
 ) -> Response:
     """The register, whole.
 
@@ -441,45 +442,12 @@ def register(
     )
     stmt = txn_service.filtered(household.id, currencies=currency, **every_filter)
 
-    total = session.execute(
-        select(func.count()).select_from(stmt.subquery())
-    ).scalar_one()
-    hidden_by_currency = 0
-    if currency:
-        hidden_by_currency = (
-            session.execute(
-                select(func.count()).select_from(
-                    txn_service.filtered(household.id, **every_filter).subquery()
-                )
-            ).scalar_one()
-            - total
-        )
-
-    # The badge beside "Needs a category" (#188): how many of *these* rows --
-    # every other filter applied, the category picker set aside -- have no
-    # category. It used to be a second request from the screen, to this same
-    # path with `uncategorised=true&limit=1`, fired in the same tick as the
-    # first. `access.log` drops the query string, so every register load and
-    # every refresh showed up as two identical GETs a few milliseconds apart,
-    # and each of them ran the filter, the count and the lookups again (#101).
-    # One more count here is cheaper than a second request.
-    needs_category = session.execute(
-        select(func.count()).select_from(
-            txn_service.filtered(
-                household.id,
-                account_ids=account_id,
-                since=since,
-                until=until,
-                search=search,
-                cleared=cleared,
-                uncategorised=True,
-                amount=amount_spans,
-                source=source,
-                reimbursement=reimbursement,
-                currencies=currency,
-            ).subquery()
-        )
-    ).scalar_one()
+    # `needs_category` is the badge beside "Needs a category" (#188): how many
+    # of *these* rows -- every other filter applied, the category picker set
+    # aside -- have no category. It used to be a second request from the
+    # screen, to this same path with `uncategorised=true&limit=1`, fired in the
+    # same tick as the first (#101).
+    counts = txn_service.register_counts(session, household.id, currencies=currency, **every_filter)
 
     ordered, joins = _ordering(stmt, sort, direction)
     if "account" in joins:
@@ -531,11 +499,11 @@ def register(
         shown = _row_dicts(rows, names, cats, currencies, receipted=receipted)
         return _register_page(
             shown,
-            total=total,
-            capped=total > len(shown) + offset,
+            total=counts.total,
+            capped=counts.total > len(shown) + offset,
             balance=False,
-            needs_category=needs_category,
-            hidden_by_currency=hidden_by_currency,
+            needs_category=counts.needs_category,
+            hidden_by_currency=counts.hidden_by_currency,
         )
 
     # The running balance needs the rows in date order with their created_at,
@@ -575,11 +543,11 @@ def register(
     shown = _row_dicts(rows, names, cats, currencies, balances=by_id, receipted=receipted)
     return _register_page(
         shown,
-        total=total,
-        capped=total > len(shown) + offset,
+        total=counts.total,
+        capped=counts.total > len(shown) + offset,
         balance=True,
-        needs_category=needs_category,
-        hidden_by_currency=hidden_by_currency,
+        needs_category=counts.needs_category,
+        hidden_by_currency=counts.hidden_by_currency,
     )
 
 

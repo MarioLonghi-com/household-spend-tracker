@@ -340,11 +340,18 @@ class Scope:
     project: str
     #: The host path of the engine socket the updater was started with, and of
     #: the project directory mounted at `/project` (S1). The only host paths a
-    #: created container may bind.
+    #: created container may bind, and only one of the updater's own image.
     bind_sources: tuple[str, ...] = ()
     #: The sidecar's container name, if the layout has one. Never stopped,
     #: started, renamed or removed; probed only with `wget`.
     sidecar: str | None = None
+    #: That sidecar's id as the engine reports it now: the one container whose
+    #: network namespace a container of the app's image may join.
+    sidecar_id: str | None = None
+    #: Networks a container of the app's image may join besides the project's
+    #: own `<project>_<name>` ones: those the app's container is on, read from
+    #: the engine (`survey.adopt_networks`). Never configured, never from a file.
+    networks: tuple[str, ...] = ()
     #: Named volumes a created container may mount besides the project's own
     #: `<project>_<name>` ones: those the updater itself was started with, read
     #: from the engine (#334). Never configured.
@@ -779,6 +786,8 @@ def _pull_stream(data: bytes) -> list[dict]:
 # --------------------------------------------------------------------------- #
 
 _HOST_MODES = ("PidMode", "NetworkMode", "IpcMode", "UTSMode", "UsernsMode", "CgroupnsMode")
+#: Network modes that name no network of anyone's: none, and the engine's default.
+_PLAIN_NETWORKS = ("", "none", "bridge", "default", "podman")
 _DEVICE_KEYS = ("Devices", "DeviceRequests", "DeviceCgroupRules")
 
 
@@ -791,8 +800,10 @@ def guard_create(body: object, scope: Scope) -> None:
     if not isinstance(body, dict):
         raise NotAllowed("A create body is a JSON object.")
     image = body.get("Image")
-    if not isinstance(image, str) or not IMAGE_BY_DIGEST.fullmatch(image):
+    by_digest = IMAGE_BY_DIGEST.fullmatch(image) if isinstance(image, str) else None
+    if by_digest is None:
         raise NotAllowed("A container is created only from this repository's images, by digest.")
+    updaters_own = by_digest.group(1) == REPOSITORIES[1]
     labels = body.get("Labels")
     if not (isinstance(labels, dict) and any(labels.get(k) == scope.project for k in PROJECT_LABELS)):
         raise NotAllowed(f"A created container must carry project {scope.project!r}'s label.")
@@ -808,6 +819,8 @@ def guard_create(body: object, scope: Scope) -> None:
         value = host.get(key)
         if isinstance(value, str) and (value == "host" or value.startswith("host:")):
             raise NotAllowed(f"{key} host is refused.")
+        if key != "NetworkMode" and isinstance(value, str) and value.startswith("container:"):
+            raise NotAllowed(f"{key} of another container is refused.")
     for key in _DEVICE_KEYS:
         if host.get(key):
             raise NotAllowed("Devices are refused.")
@@ -816,7 +829,11 @@ def guard_create(body: object, scope: Scope) -> None:
     for opt in host.get("SecurityOpt") or []:
         if not isinstance(opt, str) or "unconfined" in opt:
             raise NotAllowed(f"Security option {opt!r} is refused.")
-    allowed_sources = set(scope.bind_sources)
+    if not updaters_own:
+        _guard_app(body, host, scope)
+    # The socket and the project directory are the updater's to hold: only its
+    # successor is created with them, never a container of the app's image.
+    allowed_sources = set(scope.bind_sources) if updaters_own else set()
     for bind in host.get("Binds") or []:
         if not isinstance(bind, str):
             raise NotAllowed("A bind is a string.")
@@ -850,6 +867,38 @@ def guard_create(body: object, scope: Scope) -> None:
             raise NotAllowed(f"A {kind} mount is refused.")
 
 
+def _guard_app(body: dict, host: dict, scope: Scope) -> None:
+    """What a container of the app's image may not ask for besides: a seccomp
+    profile of its own, or a network that is neither this project's nor one
+    the app's container is on."""
+    for opt in host.get("SecurityOpt") or []:
+        # `key=value`, and the older `key:value`.
+        key, _, value = re.sub(r"[:=]", "=", opt, count=1).partition("=")
+        if key.strip().lower() == "seccomp" and value.strip() != "builtin":
+            raise NotAllowed("A seccomp profile of its own is refused for the app.")
+    mode = host.get("NetworkMode") or ""
+    config = body.get("NetworkingConfig") or {}
+    endpoints = (config.get("EndpointsConfig") or {}) if isinstance(config, dict) else None
+    if not isinstance(mode, str) or not isinstance(endpoints, dict):
+        raise NotAllowed("A container's networks are named.")
+    joined = set(endpoints)
+    if mode.startswith(("container:", "service:")):
+        if not scope.sidecar_id or mode != f"container:{scope.sidecar_id}":
+            raise NotAllowed("The app joins the network of its own sidecar, and of no other container.")
+    else:
+        joined.add(mode)
+    for name in sorted(joined):
+        if name in _PLAIN_NETWORKS or name in scope.networks or _of_project(name, scope):
+            continue
+        raise NotAllowed(f"The network {name!r} is not one of project {scope.project!r}'s.")
+
+
+def _of_project(name: str, scope: Scope) -> bool:
+    """Whether compose named it for this project: `<project>_<key>`, the key without an underscore."""
+    prefix = f"{scope.project}_"
+    return name.startswith(prefix) and len(name) > len(prefix) and "_" not in name[len(prefix) :]
+
+
 def _guard_volume(name: str, scope: Scope) -> None:
     """A named volume a created container may mount: this project's, and no other's (#334).
 
@@ -861,9 +910,7 @@ def _guard_volume(name: str, scope: Scope) -> None:
     app had forged could name another installation's ledger, and a restore
     one-off would have mounted it read-write.
     """
-    prefix = f"{scope.project}_"
-    own = name.startswith(prefix) and len(name) > len(prefix) and "_" not in name[len(prefix) :]
-    if not own and name not in scope.volumes:
+    if not _of_project(name, scope) and name not in scope.volumes:
         raise NotAllowed(f"The volume {name!r} is not one of project {scope.project!r}'s.")
 
 

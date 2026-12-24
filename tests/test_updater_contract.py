@@ -154,6 +154,7 @@ SHAPE_REFUSALS = {
     "protocol as text": (lambda v: valid("prepare", v, protocol="1"), "prepare", "protocol"),
     "protocol as true": (lambda v: valid("prepare", v, protocol=True), "prepare", "protocol"),
     "an unknown kind": (lambda v: {**valid("prepare", v), "kind": "build"}, "prepare", "kind"),
+    "a list for a kind": (lambda v: {**valid("prepare", v), "kind": ["prepare"]}, "prepare", "kind"),
     "an image key": (lambda v: valid("prepare", v, image="docker.io/evil"), "prepare", "keys"),
     "a path key": (lambda v: valid("discard", v, path="/etc/passwd"), "discard", "keys"),
     "a missing key": (
@@ -527,6 +528,7 @@ def test_every_recovery_kind_has_a_shape(kind):
         (recovery("retry_rollback", code="x"), "code"),
         (recovery("retry_rollback", protocol=2), "protocol"),
         ({**recovery("retry_rollback"), "kind": "run_shell"}, "kind"),
+        ({**recovery("retry_rollback"), "kind": {"retry_rollback": 1}}, "kind"),
         (recovery("retry_rollback", created_at=at(-3600)), "stale"),
     ],
 )

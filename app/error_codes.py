@@ -247,6 +247,12 @@ REGISTRY: dict[str, Code] = {
         "That transaction is locked; set it back to cleared before editing it"
     ),
     "transaction.not_found": Code("No such transaction"),
+    # -- statement_format: app/services/statement_formats.py (#79) ---------- #
+    "statement_format.not_found": Code("No such statement format"),
+    "statement_format.needs_name": Code("A format needs a name"),
+    "statement_format.name_taken": Code("There is already a format called {name}", ("name",)),
+    "statement_format.invalid": Code("This format cannot be used ({reason}, {field})", ("reason", "field")),
+    "statement_format.not_a_format_file": Code("This is not a statement format file"),
     # -- translation: app/services/translation_suggestions.py (#272) -------- #
     "translation.suggestion_not_found": Code("No such suggested wording"),
     # -- transfer: app/services/transactions.py, app/services/transfers.py - #
@@ -400,7 +406,6 @@ REGISTRY: dict[str, Code] = {
     "passkey.none_here": Code("You have no passkey that works here"),
     "passkey.not_found": Code("No such passkey"),
     "passkey.needs_name": Code("A passkey needs a name"),
-    "passkey.too_many_at_once": Code("Too many sign-ins at once. Try again in a minute."),
     "passkey.refused": Code("That passkey cannot sign in here"),
     "passkey.not_an_answer": Code("That is not a passkey answer"),
     # -- password: app/auth/passwords.py `refuse_weak` (#267) -------------------- #

@@ -49,8 +49,10 @@ from ...services import accounts as account_service
 from ...services import categories as category_service
 from ...services import describing, importing
 from ...services import payees as payee_service
+from ...services import statement_formats as format_service
 from ..deps import CurrentHousehold, CurrentUser, SessionDep
 from ..offload import run_cpu
+from ..paging import MAX_INTEGER
 from ..uploads import read_capped, refuse_declared_size
 
 router = APIRouter(tags=["import"])
@@ -80,6 +82,8 @@ def _preview(session, batch_row: Batch, lines: list[ImportLine], warnings: list[
         warning_codes=[notices.read(one, currency=account.currency if account else None) for one in said],
         counts=importing.summarise(lines),
         lines=[_line_out(line, landing) for line in lines],
+        reading=source.get("taught"),
+        unmatched=source.get("taught_unmatched"),
     )
 
 
@@ -163,8 +167,16 @@ async def upload(
     # and stays here. Issue #84.
     # The account's country breaks the tie when no amount in the file says
     # which decimal separator it uses ("1.500" reads either way, #259).
+    # The formats this household was taught are tried before the guess is
+    # believed: the account's own first, then the rest (#79). Loaded here, on
+    # the session's thread; the reading itself is pure and goes to the pool.
+    known, expected = format_service.candidates(session, household.id, account)
     sniffed, rows = await run_cpu(
-        parsing.read, raw, decimal_preference=importing.decimal_preference_for(account)
+        parsing.read,
+        raw,
+        decimal_preference=importing.decimal_preference_for(account),
+        taught=[one.taught for one in known],
+        expected=expected,
     )
     # Staging is the database half -- twin matching, rules, the transfer
     # matcher -- and was two seconds for a 3,000-line statement, all of it on
@@ -184,6 +196,29 @@ async def upload(
         # Its own key: staging writes `warnings` with what *it* noticed.
         "read_warnings": list(sniffed.warnings),
     }
+    if sniffed.taught is not None:
+        used = known[sniffed.taught]
+        source["taught"] = {
+            "format_id": used.row.id,
+            "name": used.row.name,
+            "version": used.version.version,
+            # Where the app's own guess would have read this file differently.
+            # Said in the preview: a format that has drifted from what its
+            # bank sends is visible there before it is trusted again.
+            "differs": list(sniffed.differs),
+            "changed_since": importing.read_before_with(
+                session, account_id=account.id, format_id=used.row.id,
+                version=used.version.version,
+            ),
+        }
+    elif sniffed.unmatched is not None:
+        missed = known[sniffed.unmatched[0]]
+        source["taught_unmatched"] = {
+            "format_id": missed.row.id,
+            "name": missed.row.name,
+            "gone": sniffed.unmatched[1],
+            "new": sniffed.unmatched[2],
+        }
     return await run_in_threadpool(
         _stage_and_preview, session, account, rows, user, household, source
     )
@@ -700,29 +735,27 @@ def list_batches(
         )
 
     rows = list(session.execute(stmt.order_by(Batch.started_at.desc()).limit(limit)).scalars())
-    counts = dict(
-        session.execute(
-            select(Change.batch_id, func.count())
-            .where(Change.batch_id.in_([row.id for row in rows] or [""]))
-            .group_by(Change.batch_id)
-        ).all()
-    )
-    # One set of name lookups for the page, and the counts above in place of
-    # reading every change row: an import's sentence needs only how many.
+    # One set of name lookups for the page, and one grouped read of how many
+    # changes each batch made to which table, in place of reading every change
+    # row: most sentences need only how many.
+    tallies = describing.tallies(session, [row.id for row in rows])
     names = describing.names_for(session, household.id)
     return [
-        _described(session, row, counts.get(row.id, 0), names=names, counted=True)
+        _described(
+            session, row, describing.counted(tallies[row.id]), names=names, tally=tallies[row.id]
+        )
         for row in rows
     ]
 
 
 def _described(
-    session, batch: Batch, change_count: int, *, names=None, counted: bool = False
+    session, batch: Batch, change_count: int, *, names=None, tally=None
 ) -> BatchOut:
-    """`counted` says `change_count` is the batch's real count, safe to describe
-    from. The undo route passes 0 without having counted anything."""
+    """`tally` is what `change_count` was added up from, and is what makes it
+    safe to describe from. The undo route passes 0 without having counted
+    anything."""
     words = describing.describe(
-        session, batch, names=names, change_count=change_count if counted else None
+        session, batch, names=names, change_count=None if tally is None else change_count, tally=tally
     )
     out = BatchOut.model_validate(batch)
     out.headline = words.headline
@@ -743,7 +776,7 @@ def batch_detail(
     household: CurrentHousehold,
     session: SessionDep,
     limit: int = Query(default=200, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_INTEGER),
 ) -> BatchDetail:
     """One batch, row by row -- a page of rows at a time.
 

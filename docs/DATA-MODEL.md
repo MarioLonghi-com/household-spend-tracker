@@ -37,6 +37,12 @@ which account a statement belongs to. Others record a deliberate act that
 can't be recomputed afterwards, such as a bank's stated closing balance when
 an account is reconciled.
 
+A household also keeps the **statement formats** it was taught: how to read
+the files of a bank the app guessed wrongly. A format holds column names and
+choices and no line of any statement. Each teaching is a **version**, kept so
+an import can say which one read it, and an account may name the one format
+its files are tried with first.
+
 A few shapes appear throughout:
 
 - **A transfer is two transactions**, one on each account, pointing at each

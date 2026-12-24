@@ -152,6 +152,8 @@ export interface Account {
   sort_order: number;
   /** In a statement holding several accounts, the product this one takes (#68). */
   statement_product: string | null;
+  /** The taught format this account's statements are read with first (#79). */
+  statement_format_id?: string | null;
   balance: number;
   cleared: number;
   uncleared: number;
@@ -492,6 +494,86 @@ export interface ImportPreview {
   warning_codes?: (Coded | null)[];
   counts: Record<string, number>;
   lines: ImportLine[];
+  /** The taught format this file was read with (#79), or null when it was read by guessing. */
+  reading?: {
+    format_id: string;
+    name: string;
+    version: number;
+    /** `detected` fields the app's own guess would have read differently. */
+    differs?: string[];
+    /** The version this account's last import was read with, when it was another. */
+    changed_since?: number | null;
+  } | null;
+  /** The account's own format, when it did not fit this file. */
+  unmatched?: { format_id: string; name: string; gone: string[]; new: string[] } | null;
+}
+
+/** What a column of a statement may be taught to be (`statements/taught.py`). */
+export type FormatRole =
+  | "date"
+  | "payee"
+  | "memo"
+  | "amount"
+  | "outflow"
+  | "inflow"
+  | "direction"
+  | "reference"
+  | "state"
+  | "currency"
+  | "fee"
+  | "balance"
+  | "product";
+
+export type StateMeaning = "happened" | "did_not_happen" | "not_yet";
+
+/** A taught statement format, as `Taught.to_dict` writes it. */
+export interface FormatSpec {
+  version: number;
+  headers: string[];
+  columns: Partial<Record<FormatRole, string>>;
+  date_format: string;
+  decimal_separator: string;
+  invert_amounts?: boolean;
+  direction?: { out: string[]; in: string[] };
+  states?: Record<StateMeaning, string[]>;
+}
+
+export interface StatementFormat {
+  id: string;
+  name: string;
+  version: number;
+  spec: FormatSpec;
+  versions: { version: number; taught_at: string }[];
+  imports: number;
+  account_ids: string[];
+}
+
+/** A file laid open for teaching: its rows, and one reading of them. */
+export interface StatementLesson {
+  rows: string[][];
+  row_count: number;
+  header_row: number;
+  spec: FormatSpec;
+  invalid: { reason: string; field: string } | null;
+  date_formats: { format: string; reads: number; of: number; text: string; date: string }[];
+  /** What the chosen columns say about how they are written, or null. */
+  suggested: { date_format?: string | null; decimal_separator?: string | null };
+  state_values: { value: string; rows: number; meaning: StateMeaning }[];
+  direction_values: { value: string; rows: number }[];
+  result: {
+    line_no: number;
+    date: string | null;
+    amount: string | null;
+    payee: string | null;
+    memo: string | null;
+    balance: string | null;
+    currency: string | null;
+    problem: string | null;
+  }[];
+  readable: number;
+  problems: number;
+  warnings: string[];
+  problem_codes?: Record<string, Coded | null>;
 }
 
 /**

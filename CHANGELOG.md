@@ -30,6 +30,205 @@ history this repository does not have.
 
 ---
 
+## Unreleased
+
+## 1.0.0 — 2026-12-24
+
+**Reversible: lossy** -- migration `d5a8c3f19e62` adds the tables
+`statement_formats` and `statement_format_versions` and the column
+`accounts.statement_format_id`. Undoing it drops every format a household has
+taught. No transaction is touched, and what was imported keeps the import ids
+it was given.
+
+The first version of every edition to carry the number 1.0. The headline is
+teaching the app a bank's statement. 0.17.2 was prepared and never published,
+so everything it held is here.
+
+Three of the import fixes below do not change what is already in the ledger.
+If you import OFX files, or files with amounts written like `Rs.500`, look for
+**If** in bold under *Fixed* and check those rows.
+
+### Added
+
+- **A household can teach the app a bank's statement** (#79). When an import
+  reads a delimited file or a spreadsheet wrongly, *This was read wrongly* on
+  the preview shows the file as a table: say which row holds the column names
+  and what each column is, and the reading underneath changes as you choose.
+  Saved, the format reads the next file with the same column names with
+  nothing typed. A format is data, not code, and holds no line of any
+  statement.
+  - A format can say which column is the date, the description, the amount or
+    the money-out and money-in pair, the balance, the currency, the fee, the
+    bank's own reference, a column whose word says in or out, and a status
+    column; how dates and amounts are written; and that spending is written
+    as a positive amount.
+  - A **reference column** becomes the line's import id, so a file imported
+    twice is recognised by the bank's own id rather than by date and amount.
+  - A **status column** needs each of the bank's words placed: it happened,
+    it did not happen, or not yet. A word the format was never told about
+    holds its row back as *Needs a look* rather than guessing.
+  - The preview says which format read the file and at which version, where
+    the app's own guess would have differed, and when the format has changed
+    since the account's last import.
+  - An account can be read with one format first. When that account's file
+    stops fitting, the preview names the columns that went and the ones that
+    are new.
+  - **Statement formats**, a new screen under Import, lists them with how many
+    imports each read. A format can be renamed, taught again as a new version,
+    deleted, downloaded as a file and loaded from one, so one household's
+    teaching serves another.
+  - Any member can teach a format. Teaching is on the screens only: the agent
+    API reads no formats and writes none.
+- The desktop app links to its privacy policy, from the app menu (Help on
+  Windows) and from the About box. It opens in the browser. (#63)
+
+### Security
+
+- Dependencies with published advisories move to their fixed versions.
+  In what an instance runs: dnspython 2.9.2, in the updater. In the build and
+  test tools only: vite 8.3.7, tar, minimatch, glob, cross-spawn, semver,
+  parse5 and filelock. Two advisories stay open because nothing here can reach
+  them: Pillow's `ImageMath` division has no fixed release and the app never
+  calls it, and plist's binary parser is used only on the desktop build's own
+  files.
+- Links an owner has sent -- invitations and account resets -- stop working
+  when that owner is demoted or disabled.
+- The last owner who can still sign in can no longer step down. A disabled
+  owner used to count as the one left.
+- A recovery code is accepted once, even by two requests at the same moment.
+- When the ledger is busy, the log line about the refused request no longer
+  holds the link it carried.
+- Asking for passkey sign-ins over and over no longer stops other people from
+  signing in with one.
+- Going back to the previous version, and finishing an update that was
+  interrupted, now set the app up exactly as the app you are running is: the
+  same ports, networks, volumes, user and settings, read from the container
+  engine itself. If you changed the compose file since the update, going back
+  keeps your change. The updater also holds the app's containers to a tighter
+  list of what they may ask for, and leaves an interrupted update's record
+  alone, saying so, when it names a container that is not the app's.
+
+### Changed
+
+- Routine updates to what the app is built on. In what an instance runs:
+  FastAPI, SQLAlchemy, pdfplumber, pypdfium2, pyotp, python-multipart, the
+  updater's sigstore, Lingui, TanStack Query, the Chainguard Python base image
+  and, for a tailnet install, Tailscale v1.106.6. The rest are build and test
+  tools. No setting or database changes.
+- Ticking a row in the register, or typing in its search box, no longer draws
+  every row on the page again, so a long page answers at once.
+- The app opens faster: the first visit downloads about a third less code. Each
+  screen other than Transactions is fetched when you first open it. If one
+  cannot be fetched, because the app was updated while the page was open or
+  the connection dropped, the page says so and offers to reload or try again.
+
+### Fixed
+
+- *Clear*, beside a date range, was in English whatever the language chosen.
+- The self-update tests no longer collide with the proxy GitHub's runners now keep
+  on port 443. Nothing an instance runs has changed.
+- Losing the only device with your passkey now costs one recovery code, not
+  two: signing in with it offers to set up an authenticator straight away
+  (#464).
+- An agent key stuck in a loop no longer fills the ledger with its refusals:
+  they are recorded once a minute.
+- A number or a date out of range in a list or match request is refused, or
+  stops at the end of the calendar, instead of failing with an error 500.
+- A backup that fails halfway, on a full disk for instance, is no longer
+  listed under *Backups* as if it were a good one.
+- `make snapshot` no longer leaves a half-made copy behind when it stops
+  partway; the last good snapshot stays where it was.
+- Restoring from a zip that has a password, or is packed in a way this cannot
+  read, now says so in a sentence.
+- The updater refuses a malformed request, and passes over a file of the wrong
+  type in its shared volume, instead of stopping on it.
+- The Docker image's web client is built with Node 22, the supported release
+  the tests run on, instead of Node 25, which no longer gets fixes.
+- The Mac App Store upload step reads Apple's answer again. Xcode 26.3's
+  altool reports `BUILD-STATUS: VALID`, which `upload-mas.sh` did not
+  recognise, so 0.17.0's and 0.17.1's release jobs waited half an hour on
+  builds Apple had accepted at once, and went red.
+- A One-time import of a few thousand rows no longer stands still for five
+  seconds per thousand of them, with every other screen refused as busy
+  meanwhile. The database's statistics were refreshed after each part of the
+  import, while the import itself still held the write lock; they are now
+  refreshed once, after it is committed.
+- An amount with an absurd exponent, such as `1E999999`, is refused as too
+  large to record as money, in a statement and in an agent's search alike,
+  instead of ending in a server error.
+- Adding or renaming a category or a group to a name that is already there,
+  when the name starts with or contains an accented capital such as
+  *Économie*, says the name is taken instead of ending in a server error, and
+  an import finds such a category instead of trying to make it twice.
+- The import preview shows the category a line will really land in when a
+  rewrite rule has renamed its payee. It looked the payee up by the bank's
+  words, and the commit by the rewritten name.
+- A receipt photograph with a damaged metadata block is kept, the right way up
+  when its orientation can still be read, instead of being refused with a
+  server error.
+- The housekeeping that deletes receipt pictures nothing points at no longer
+  reads the pictures into memory to do it.
+- Importing a file with more than about sixteen thousand different amounts no
+  longer fails while looking for transfers.
+- An OFX file that writes its amounts with a decimal comma is read right:
+  `-12,50` was read as 1,250. A comma on its own is now the decimal mark, and
+  where a file has both marks the last one is. An amount like `1,234` can mean
+  either; it is still read as thousands, and the preview now says so and how
+  many there are. **If you have imported OFX files from a bank that writes
+  decimal commas, check those amounts in the register**: a wrong one is a
+  hundred times too large (ten times where the bank wrote one decimal).
+  History can undo a whole import, and the file can then be read again.
+- An OFX file that holds several accounts is read one account at a time, each
+  in its own currency. Everything in it was read as the first account's, in
+  the first account's currency. The import now asks which of them an account
+  is, as it does for a Revolut export: set the account's *statement product*
+  on the Accounts screen to the number the message shows. **If you have
+  imported such a file, check that account for rows that belong to another
+  one**, and for amounts recorded in the wrong currency.
+- An amount written with an abbreviated currency is read whole: `Rs.500` in a
+  CSV, spreadsheet or PDF was read as 0.50, and `45,20 kr.` could make a whole
+  file read with the wrong decimal mark. **If your bank writes amounts like
+  that, check the ones already imported**: they are too small, or in the
+  second case a hundred times too large.
+- A statement with an empty row of cells in the title block above its table
+  can be read again. The header was looked for one row too low, so every line
+  was refused.
+- *Fetch now* brings in the exchange rates that older transactions need. After
+  an import had added rows from before the first stored rate, only dates after
+  the last stored one were ever asked for, and those rows stayed without a
+  rate unless the range was refetched by hand. Dates the ECB has already been
+  asked for and had nothing on are not asked for again on every press.
+- The register counts its rows once rather than two or three times, so a
+  search over a large ledger answers sooner. The figures are the same.
+- History, and a file of exchange rates entered by hand, no longer ask the
+  database once for every entry or line.
+- Switching household from the menu while its settings are open no longer
+  keeps the first household's name, currency and note in the form, where Save
+  wrote them over the second household's. Every screen now starts afresh on a
+  switch.
+- Picking a suggested payee and then typing on keeps what you typed. Choosing
+  "Tesco" and carrying on to "Tesco Express" used to save "Tesco".
+- Closing a transaction's panel with an edit the server refuses no longer
+  loses the edit without a word. The panel stays open, says why, and asks
+  before it discards anything. It asks too when the transaction was changed
+  somewhere else, or is locked.
+- Replacing a receipt replaces it even when the first file you pick is
+  refused. The next one used to be added beside the old receipt instead of
+  taking its place. Picking more than three files as the replacement no longer
+  leaves the fourth and later ones out.
+- Snap a Receipt sends a photo even when the phone has no room left to keep a
+  copy of it. The photo, and any picked with it, used to disappear without
+  being sent. Signing out now clears the photos kept on the device while the
+  Snap page is open in another tab, and a note you are typing stays put when
+  another photo finishes sending.
+- Desktop app: large downloads and backups no longer slow to a crawl. A 100 MB
+  file spent half a minute being copied over and over on its way to the window.
+- The sample agent client (`agent/mcp/`) keeps its key to the server it was
+  given. A redirect to another address used to be followed with the key
+  attached; it is now refused, and the error names the address. If your
+  instance is reached by a redirect, from `http` to `https` for example, give
+  the client the final address.
+
 ## 0.17.1 — 2026-11-13
 
 **Reversible: none** — no migration in this release. To go back to

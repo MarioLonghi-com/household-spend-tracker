@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import json
 import pathlib
+import struct
 
 import pytest
 from PIL import Image
@@ -367,3 +368,28 @@ def test_the_extension_comes_from_the_sniffed_type_and_nothing_else(household):
     assert ".." not in name and "cron" not in name, (
         "the uploaded name is provenance, never a path and never an extension"
     )
+
+
+@pytest.mark.parametrize("orientation, size", [(6, (800, 600)), (3, (600, 800))])
+def test_a_photograph_with_a_damaged_exif_block_is_still_kept_the_right_way_up(
+    monkeypatch, orientation, size
+):
+    """The pixels are good and the tag is readable; only writing the block back
+    fails. That raised out of the upload as a 500."""
+    def broken(self, *args, **kwargs):
+        raise struct.error("required argument is not an integer")
+
+    raw = with_exif(orientation=orientation)
+    monkeypatch.setattr(Image.Exif, "tobytes", broken)
+    prepared = receipts.prepare(raw)
+    assert [(one.width, one.height) for one in prepared.blobs if one.role is BlobRole.display] == [size]
+
+
+def test_an_exif_block_that_cannot_be_read_leaves_the_picture_as_it_was_sent(monkeypatch):
+    def broken(self, *args, **kwargs):
+        raise TypeError("an IFD that is not one")
+
+    raw = with_exif(orientation=6)
+    monkeypatch.setattr(Image.Exif, "get", broken)
+    prepared = receipts.prepare(raw)
+    assert [(one.width, one.height) for one in prepared.blobs if one.role is BlobRole.display] == [(600, 800)]

@@ -312,14 +312,13 @@ def match(
             session, house.id, evidence, accounts=accounts, limit=body.limit
         )
         rows += len(found)
-        window = evidence.window_days
         results.append(
             MatchResultOut(
                 ref=query.ref,
                 amount_minor=evidence.amount_minor,
                 currency=evidence.currency,
-                since=Date.fromordinal(evidence.date.toordinal() - window),
-                until=Date.fromordinal(evidence.date.toordinal() + window),
+                since=evidence.since,
+                until=evidence.until,
                 note=note,
                 candidates=_candidates(session, found),
             )

@@ -237,11 +237,14 @@ class SignInState(BaseModel):
     #: Only after a recovery code: how many live agent keys it revoked, so the
     #: screen can say so rather than leave them to be found not working.
     keys_revoked: int = 0
-    #: Only after a recovery code, and only in recovery mode -- the server's
-    #: key cannot open this member's authenticator (#287): leave to set up a
-    #: new one without a second recovery code. Handed back as `grant` to
-    #: `POST /me/authenticator/confirm`; see `profile.grant_key_recovery`.
+    #: Only after a recovery code: leave to set up an authenticator without a
+    #: second one. Given when the server's key cannot open this member's
+    #: authenticator (#287), or when a passkey is their only second step
+    #: (#464); `reenrolment_reason` says which. Handed back as `grant` to
+    #: `POST /me/authenticator/confirm`; see `profile.grant_key_recovery` and
+    #: `profile.grant_second_step`.
     reenrolment_grant: str | None = None
+    reenrolment_reason: Literal["key_replaced", "passkey_only"] | None = None
     #: Only after the right password, in recovery mode (#287): no code from
     #: this member's authenticator can be checked, so the screen goes straight
     #: to a recovery code. With `detail`, the sentence that says why -- the
@@ -647,6 +650,8 @@ class AccountOut(ORMModel):
     #: six menu items with no behaviour behind them.
     is_liability: bool = False
     statement_product: str | None = None
+    #: The taught format this account's statements are read with first (#79).
+    statement_format_id: str | None = None
     #: Minor units, in this account's own currency.
     sort_order: int = 0
     balance: int = 0
@@ -1195,6 +1200,16 @@ class ImportPreview(BaseModel):
     #: The compact answer. Null on the file path, which has the lines already.
     decision: ImportDecision | None = None
     lines: list[ImportLineOut]
+    #: The taught format this file was read with (#79), or null when it was
+    #: read by guessing: ``format_id``, ``name``, ``version``; ``differs``,
+    #: the `detected` fields where the app's own guess would have read the
+    #: file differently; and ``changed_since``, the version this account's
+    #: last import was read with when that was another one -- lines from a
+    #: period already imported may then not be recognised as already there.
+    reading: dict | None = None
+    #: The account's own format, when it did not fit this file: ``format_id``,
+    #: ``name``, and the header names that are ``gone`` and ``new``.
+    unmatched: dict | None = None
 
 
 class ImportCommit(BaseModel):
@@ -3958,6 +3973,68 @@ class TranslationSuggestionOut(ORMModel):
 class TranslationSuggestionsMark(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=500)
     status: SuggestionStatus
+
+
+# --------------------------------------------------------------------------- #
+# Taught statement formats (#79)
+# --------------------------------------------------------------------------- #
+
+
+class StatementFormatVersionOut(BaseModel):
+    version: int
+    taught_at: datetime
+
+
+class StatementFormatOut(BaseModel):
+    id: str
+    name: str
+    #: The version that reads files today, and what it says
+    #: (`statements.taught.Taught.to_dict`).
+    version: int
+    spec: dict
+    versions: list[StatementFormatVersionOut]
+    #: How many committed imports were read with this format.
+    imports: int = 0
+    #: The accounts that read their statements with it first.
+    account_ids: list[str] = []
+
+
+class StatementFormatTeach(BaseModel):
+    """A new format, or -- on the versions route -- a format taught again."""
+
+    name: str | None = Field(default=None, max_length=200)
+    #: What was taught. Checked by `statements.taught`, which is the only
+    #: thing that knows what one may hold; bounded here only in size.
+    spec: dict
+    #: An account to read its statements with this format first.
+    account_id: str | None = Field(default=None, max_length=32)
+
+
+class StatementFormatRename(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class StatementLessonOut(BaseModel):
+    """A file laid open for teaching: its rows, and one reading of them."""
+
+    rows: list[list[str]]
+    row_count: int
+    header_row: int
+    spec: dict
+    #: Why `spec` cannot be used as it stands: ``reason`` and ``field``.
+    invalid: dict | None = None
+    date_formats: list[dict]
+    #: What the chosen columns say about how they are written, or null.
+    suggested: dict[str, str | None] = {}
+    state_values: list[dict]
+    direction_values: list[dict]
+    result: list[dict]
+    readable: int
+    problems: int
+    warnings: list[str] = []
+    #: Each of `result`'s problems as a code and raw params, by line number,
+    #: for a translated screen (#267).
+    problem_codes: dict[int, dict | None] = {}
 
 
 # --------------------------------------------------------------------------- #

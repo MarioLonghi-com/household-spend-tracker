@@ -442,6 +442,21 @@ export const ERROR_MESSAGES: Record<string, ErrorMessage> = {
   "transaction.not_found": {
     message: msg({ id: "error.transaction.not_found", message: "No such transaction" }),
   },
+  "statement_format.not_found": {
+    message: msg({ id: "error.statement_format.not_found", message: "No such statement format", comment: "A statement format is a saved way of reading one bank's statements, which a person taught the app" }),
+  },
+  "statement_format.needs_name": {
+    message: msg({ id: "error.statement_format.needs_name", message: "A format needs a name", comment: "A format is a saved way of reading one bank's statements" }),
+  },
+  "statement_format.name_taken": {
+    message: msg({ id: "error.statement_format.name_taken", message: "There is already a format called {name}", comment: "A format is a saved way of reading one bank's statements" }),
+  },
+  "statement_format.invalid": {
+    message: msg({ id: "error.statement_format.invalid", message: "This format cannot be used ({reason}, {field})", comment: "A format is a saved way of reading a bank's statements. {reason} and {field} name what is wrong with it" }),
+  },
+  "statement_format.not_a_format_file": {
+    message: msg({ id: "error.statement_format.not_a_format_file", message: "This is not a statement format file", comment: "Shown when a person loads a file that should hold a saved way of reading a bank's statements, and does not" }),
+  },
   "translation.suggestion_not_found": {
     message: msg({ id: "error.translation.suggestion_not_found", message: "No such suggested wording" }),
   },
@@ -782,9 +797,6 @@ export const ERROR_MESSAGES: Record<string, ErrorMessage> = {
   },
   "passkey.needs_name": {
     message: msg({ id: "error.passkey.needs_name", message: "A passkey needs a name" }),
-  },
-  "passkey.too_many_at_once": {
-    message: msg({ id: "error.passkey.too_many_at_once", message: "Too many sign-ins at once. Try again in a minute." }),
   },
   "passkey.refused": {
     message: msg({ id: "error.passkey.refused", message: "That passkey cannot sign in here" }),

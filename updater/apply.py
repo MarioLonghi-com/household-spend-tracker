@@ -89,7 +89,6 @@ import contextlib
 import json
 import os
 import uuid
-from dataclasses import replace
 from pathlib import Path
 
 from updater import contract, health, hook, journal, oneoff, pin, prepare, shapes, survey, verify, volume
@@ -140,6 +139,12 @@ _STEP_ERRORS = (eng.EngineError, eng.NotAllowed, oneoff.TimedOut, StepFailed, Va
 def previous_name(app_name: str) -> str:
     return app_name + shapes.PREVIOUS_SUFFIX
 
+
+#: The record of an interrupted update whose journal does not name the app.
+LEFT_ALONE = (
+    "The record of this interrupted update names a container that is not the app's, so the updater "
+    "did not touch it. Check the app is running, and start it from a terminal if it is not."
+)
 
 #: What `-previous` is parked with from step 3 on (#169).
 PARKED_POLICY = {"Name": "no"}
@@ -243,8 +248,14 @@ class Apply:
         return self.vol.work(self.id) / DRILL_REPORT
 
     def previous(self) -> dict:
-        """The previous app container, inspected now, by the id recorded at preflight."""
-        return self.client.inspect(str(self.ctx["previous_id"]))
+        """The previous app container, inspected now, by the id recorded at preflight.
+
+        `survey.NotTheApp` when the engine describes something else under that id.
+        """
+        seen = self.client.inspect(str(self.ctx["previous_id"]))
+        survey.app_only(self.client, seen)
+        survey.adopt_networks(self.client, seen)
+        return seen
 
     def by_id(self, cid: str | None) -> dict | None:
         if not cid:
@@ -255,7 +266,7 @@ class Apply:
         recorded = self.ctx.get("sidecar") or {}
         found = survey.sidecar_of(self.client, app_inspect, service=recorded.get("service"))
         if found is not None:
-            self.client.scope = replace(self.client.scope, sidecar=found.name)
+            survey.adopt_sidecar(self.client, found)
         return found
 
     def _finish(
@@ -361,7 +372,7 @@ class Apply:
             sidecar = survey.sidecar_of(client, app.inspect)
             if sidecar is None or not sidecar.running:
                 raise survey.NotStarted("The Tailscale sidecar is not running.")
-            client.scope = replace(client.scope, sidecar=sidecar.name)
+            survey.adopt_sidecar(client, sidecar)
         try:
             measured = prepare.measure(self.kit, app, self.id)
         except prepare.PrepareFailed as e:
@@ -377,6 +388,7 @@ class Apply:
         )
         if problem:
             raise survey.NotStarted(problem.sentence, problem.code)
+        survey.adopt_networks(client, app.inspect)
         # The copy is built now and put to the engine client's guard, so a
         # setting the updater will not copy refuses here, not at step 7.
         try:
@@ -1071,6 +1083,7 @@ class Apply:
         prev = self.by_id(pid)
         if prev is None:
             raise StepFailed("the previous container is gone")
+        self.previous()  # refused here if it is not the app's, before it is renamed or started
         if self.app_name not in survey.names(prev):
             squatter = survey.find(self.client, self.app_name)
             if squatter is not None and squatter.get("Id") != pid:
@@ -1231,8 +1244,27 @@ class Apply:
             owner_alive=alive,
         )
 
+    def names_the_app(self) -> str | None:
+        """None when the journal's previous container is the app's, or is gone; else the refusal."""
+        if "previous_id" in self.ctx:
+            try:
+                self.previous()
+            except survey.NotTheApp as e:
+                return str(e)
+            except _STEP_ERRORS:
+                pass  # gone, or not to be read now: each step says so for itself
+        return None
+
+    def left_alone(self, problem: str) -> str:
+        """A journal that names a container that is not the app's is not acted on at all."""
+        self.notes.append(problem)
+        return self._finish("left_for_operator", LEFT_ALONE, failed_step=self.j.step)
+
     def resume(self) -> str:
         """Carry out 5.6's branch for this journal."""
+        problem = self.names_the_app()
+        if problem is not None:
+            return self.left_alone(problem)
         decision = journal.resume(self.j, self.observe(), self.kit.site.me)
         action = decision.action
         self.records.say("The updater restarted; resuming the update.")

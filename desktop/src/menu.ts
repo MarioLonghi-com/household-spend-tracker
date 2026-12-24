@@ -19,6 +19,7 @@ export type Actions = {
   showLedger: () => void;
   about: () => void;
   licences: () => void;
+  privacy: () => void;
 };
 
 /** Ids the end-to-end smoke test clicks, since it cannot open a native menu. */
@@ -29,6 +30,7 @@ export const IDS = {
   showBackups: "show-backups-folder",
   showLedger: "show-ledger-folder",
   licences: "licences",
+  privacy: "privacy-policy",
 } as const;
 
 export function build(actions: Actions, platform: NodeJS.Platform = process.platform): Menu {
@@ -82,6 +84,7 @@ export function build(actions: Actions, platform: NodeJS.Platform = process.plat
     submenu: [
       { label: say(MENU.about), click: actions.about },
       { id: IDS.licences, label: say(MENU.licences), click: actions.licences },
+      { id: IDS.privacy, label: say(MENU.privacy), click: actions.privacy },
     ],
   };
   const template: MenuItemConstructorOptions[] = [file, edit, view, window, help];
@@ -91,6 +94,7 @@ export function build(actions: Actions, platform: NodeJS.Platform = process.plat
       submenu: [
         { label: say(MENU.about), click: actions.about },
         { id: IDS.licences, label: say(MENU.licences), click: actions.licences },
+        { id: IDS.privacy, label: say(MENU.privacy), click: actions.privacy },
         { type: "separator" },
         { role: "hide", label: say(MENU.hide) },
         { role: "hideOthers", label: say(MENU.hideOthers) },

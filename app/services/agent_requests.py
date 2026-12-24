@@ -52,6 +52,10 @@ def _window_start(now: datetime | None = None) -> datetime:
 
 #: A refusal by this limiter, which is logged but never counted. See below.
 REFUSED = 429
+#: And logged once in this long per key. One line says the key is looping; a
+#: line per refusal had a loop writing to the ledger's one writer without end,
+#: and every later refusal reading them all to count past them.
+REFUSED_EVERY = timedelta(minutes=1)
 
 
 def used_in_window(session: Session, agent_key_id: str, *, now: datetime | None = None) -> int:
@@ -132,6 +136,16 @@ def record(
     it -- a limit you can escape by failing is not a limit.
     """
     with Session(engine, expire_on_commit=False) as own:
+        if status == REFUSED and own.execute(
+            select(AgentRequest.id)
+            .where(
+                AgentRequest.agent_key_id == agent_key_id,
+                AgentRequest.at > utcnow() - REFUSED_EVERY,
+                AgentRequest.status == REFUSED,
+            )
+            .limit(1)
+        ).first():
+            return
         own.add(
             AgentRequest(
                 agent_key_id=agent_key_id,

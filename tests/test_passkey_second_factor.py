@@ -540,6 +540,98 @@ def test_a_passkey_only_account_redeems_a_recovery_code(client, world):
     assert _codes_of(client, world["jane"]["user"]["id"]) == 10  # used, still listed
 
 
+def _recovered(client, world, who: str, code: int = 0) -> tuple:
+    """A browser signed in with a recovery code, and what it was answered."""
+    browser = _browser(client)
+    email = world[who]["user"]["email"]
+    _password_step(browser, email)
+    done = browser.post(
+        "/api/session/recovery", json={"code": world[who]["recovery_codes"][code]}, headers=HEADERS
+    )
+    assert done.status_code == 200, done.text
+    return browser, done.json()
+
+
+def _confirm_with(browser, grant: str):
+    offer = browser.post("/api/me/authenticator", json={"current_password": PASSWORD}, headers=HEADERS)
+    assert offer.status_code == 200, offer.text
+    return browser.post(
+        "/api/me/authenticator/confirm",
+        json={
+            "token": offer.json()["token"],
+            "code": pyotp.TOTP(offer.json()["secret"]).at(int(time.time())),
+            "grant": grant,
+        },
+        headers=HEADERS,
+    )
+
+
+def test_a_passkey_only_member_down_to_one_code_gets_a_second_step_with_it(client, world):
+    """#464: signing in took the code, and adding an authenticator took another."""
+    from app.audit.batch import batch
+    from app.auth import passwords
+    from app.models import BatchKind, RecoveryCode, utcnow
+
+    jane = world["jane"]["user"]["id"]
+    with _db(client) as own, batch(own, kind=BatchKind.admin, actor_id=jane):
+        for row in own.query(RecoveryCode).filter_by(user_id=jane):
+            if not passwords.verify_password(row.code_hash, world["jane"]["recovery_codes"][0].replace("-", "")):
+                row.used_at = utcnow()
+        own.flush()
+
+    browser, answer = _recovered(client, world, "jane")
+    assert answer["reenrolment_reason"] == "passkey_only"
+    assert _user(client, jane).totp_secret is None
+    done = _confirm_with(browser, answer["reenrolment_grant"])
+    assert done.status_code == 200, done.text
+    assert _user(client, jane).totp_secret is not None
+    assert len(_passkeys_of(client, jane)) == 1
+
+    # Spent by its use, and never good for anything else.
+    again = _confirm_with(browser, answer["reenrolment_grant"])
+    assert (again.status_code, again.json()["code"]) == (401, "profile.recovery_grant_refused")
+
+
+def test_the_second_step_grant_buys_nothing_else_and_nobody_else(client, world, monkeypatch):
+    from app.services import profile
+
+    browser, answer = _recovered(client, world, "jane")
+    grant = answer["reenrolment_grant"]
+    owner_link = browser.post(
+        "/api/admin/invitations",
+        json={"role": "owner", "household_ids": [], "step_up_token": grant}, headers=HEADERS,
+    )
+    # Not a step-up token by its length alone, nor by its first 100 characters.
+    assert owner_link.status_code == 422, owner_link.text
+    cut = browser.post(
+        "/api/admin/invitations",
+        json={"role": "owner", "household_ids": [], "step_up_token": grant[:100]}, headers=HEADERS,
+    )
+    assert (cut.status_code, cut.json()["code"]) == (401, "stepup.needed")
+    codes = browser.post(
+        "/api/me/recovery-codes", json={"password": PASSWORD, "code": "", "step_up_token": grant},
+        headers=HEADERS,
+    )
+    assert codes.status_code in (401, 422), codes.text
+    assert _codes_of(client, world["jane"]["user"]["id"]) == 10
+
+    # Another session of the same member's.
+    other, _ = _recovered(client, world, "jane", code=1)
+    assert _confirm_with(other, grant).status_code == 401
+    # Its own session, too late.
+    fresh, answer = _recovered(client, world, "jane", code=2)
+    monkeypatch.setattr(profile, "SECOND_STEP_SECONDS", -1)
+    late = _confirm_with(fresh, answer["reenrolment_grant"])
+    assert (late.status_code, late.json()["code"]) == (401, "profile.recovery_grant_refused")
+    assert _user(client, world["jane"]["user"]["id"]).totp_secret is None
+
+
+def test_a_member_with_an_authenticator_is_given_no_second_step_grant(client, world):
+    for who in ("sam", "robin"):
+        _, answer = _recovered(client, world, who)
+        assert (answer["reenrolment_grant"], answer["reenrolment_reason"]) == (None, None), who
+
+
 # --------------------------------------------------------------------------- #
 # Removing second factors
 # --------------------------------------------------------------------------- #

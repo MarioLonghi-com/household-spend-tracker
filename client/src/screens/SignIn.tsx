@@ -47,8 +47,11 @@ interface SignInState {
   user: User | null;
   /** Only after a recovery code: the live agent keys it revoked (#210). */
   keys_revoked?: number;
-  /** Only after a recovery code, in recovery mode: leave to re-enrol (#287). */
+  /** Only after a recovery code: leave to set up an authenticator without a
+   * second one, and why -- recovery mode (#287), or a passkey as the only
+   * second step (#464). */
   reenrolment_grant?: string | null;
+  reenrolment_reason?: "key_replaced" | "passkey_only" | null;
   /**
    * Only after the right password, in recovery mode (#287): no code from this
    * member's authenticator can be checked. `detail` is the sentence that says
@@ -74,10 +77,12 @@ interface Offer {
   uri: string;
 }
 
-/** A new authenticator owed after a recovery sign-in in recovery mode. */
+/** An authenticator to set up after a recovery sign-in, paid for by its grant. */
 interface Owed {
   user: User;
   keys: number;
+  passkeys: number;
+  passkeyOnly: boolean;
   grant: string;
   offer: Offer | null;
 }
@@ -261,6 +266,8 @@ export function SignIn({ onDone }: { onDone: (user: User) => void }) {
         await offer({
           user: state.user,
           keys: state.keys_revoked ?? 0,
+          passkeys: state.passkeys_live ?? 0,
+          passkeyOnly: state.reenrolment_reason === "passkey_only",
           grant: state.reenrolment_grant,
         });
       } else if (state.authenticated && state.user) {
@@ -286,15 +293,15 @@ export function SignIn({ onDone }: { onDone: (user: User) => void }) {
   const enrol = (event: React.FormEvent) => {
     event.preventDefault();
     if (!owed?.offer) return;
-    const { user, keys, grant, offer: made } = owed;
+    const { user, keys, passkeys, grant, offer: made } = owed;
     return run(async () => {
       await api.post("/me/authenticator/confirm", { token: made.token, code: newCode, grant });
-      // Spent: the key opens the new authenticator, so the grant is dead.
+      // Spent: the account has an authenticator that works, so the grant is dead.
       dropGrant();
       // The secret and the code have done their job; neither stays in state.
       setOwed(null);
       setNewCode("");
-      finish(user, keys);
+      finish(user, keys, passkeys);
     });
   };
 
@@ -308,12 +315,21 @@ export function SignIn({ onDone }: { onDone: (user: User) => void }) {
             <Trans>A new authenticator</Trans>
           </h2>
           <p className="muted small">
+            {owed.passkeyOnly ? (
+              <Trans>
+                You're signed in. If the device with your passkey is gone, set up an authenticator
+                app now, so your next sign-in doesn't need another recovery code. Scan this with
+                the app and type the six digits it shows — the recovery code you just used covers
+                this, so it costs no other.
+              </Trans>
+            ) : (
             <Trans>
               You're signed in. This server's secret key was replaced, so the authenticator you had
               no longer works here. Scan this with your authenticator app and type the six digits
               it shows — the recovery code you just used covers this, so it costs no other. Then
               delete the old entry for this account from your app.
             </Trans>
+            )}
           </p>
           {owed.offer ? (
             <>
@@ -349,7 +365,7 @@ export function SignIn({ onDone }: { onDone: (user: User) => void }) {
               type="button"
               disabled={busy || !password}
               onClick={() =>
-                run(() => offer({ user: owed.user, keys: owed.keys, grant: owed.grant }))
+                run(() => offer(owed))
               }
             >
               <Trans>Show a code to scan</Trans>
@@ -362,18 +378,26 @@ export function SignIn({ onDone }: { onDone: (user: User) => void }) {
             onClick={() => {
               setOwed(null);
               setPassword("");
-              finish(owed.user, owed.keys);
+              finish(owed.user, owed.keys, owed.passkeys);
             }}
           >
             <Trans comment="Button on the sign-in page">Not now</Trans>
           </button>
           <p className="muted small">
+            {owed.passkeyOnly ? (
+              <Trans>
+                To do it later, open your account — your name in the menu. In this tab, for the
+                next 15 minutes, the code you just used still covers it; after that it takes your
+                passkey or one more recovery code.
+              </Trans>
+            ) : (
             <Trans>
               Until you do, every sign-in will ask for another recovery code. To do it later, open
               your account — your name in the menu — and set up a new authenticator there. In this
               tab, while you stay signed in and for up to a day, the code you just used still
               covers it; after that, or anywhere else, it takes one more recovery code.
             </Trans>
+            )}
           </p>
         </div>
       </form>

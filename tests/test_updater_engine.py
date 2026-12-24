@@ -20,7 +20,7 @@ import pytest
 
 from tests.updater_fake_engine import FakeEngine, Running, engine_fixture
 from updater import engine
-from updater.engine import EngineClient, NotAllowed, Scope
+from updater.engine import EngineClient, NotAllowed, Scope, guard_create
 
 PROJECT = "spend-tracker"
 OTHER = "someone-else"
@@ -672,3 +672,76 @@ def test_the_updater_never_removes_or_stops_itself_unless_handing_over(world):
 
     client.stop(own["Id"], grace=1, itself=True)
     assert [c.bare for c in fake.calls if c.method != "GET"] == [f"/containers/{own['Id']}/stop"]
+
+
+# --------------------------------------------------------------------------- #
+# The app's image gets the app's reach, the updater's image the updater's
+# --------------------------------------------------------------------------- #
+
+SIDECAR_ID = "5" * 64
+
+
+def service_body(**host) -> dict:
+    """A service's container, as an update copies one: no one-off."""
+    return {
+        **good_body(**host),
+        "Labels": {"com.docker.compose.project": PROJECT, "com.docker.compose.service": "app"},
+    }
+
+
+@pytest.mark.parametrize("source", [SOCKET_HOST_PATH, PROJECT_DIR])
+@pytest.mark.parametrize("spelling", ["Binds", "Mounts"])
+def test_the_updaters_host_paths_are_for_its_own_image_only(source, spelling):
+    asked = {
+        "Binds": {"Binds": [f"{source}:/x:rw"]},
+        "Mounts": {"Mounts": [{"Type": "bind", "Source": source, "Target": "/x"}]},
+    }[spelling]
+    with pytest.raises(NotAllowed, match="host path|bind"):
+        guard_create(service_body(**asked), scope())
+    guard_create({**service_body(**asked), "Image": UPDATER_IMAGE}, scope())
+
+
+@pytest.mark.parametrize("option", ["seccomp={}", "seccomp:{}", "SECCOMP = {}", "seccomp=/profile.json"])
+def test_the_app_brings_no_seccomp_profile_of_its_own(option):
+    with pytest.raises(NotAllowed, match="seccomp"):
+        guard_create(service_body(SecurityOpt=["no-new-privileges:true", option]), scope())
+    guard_create(service_body(SecurityOpt=["no-new-privileges:true", "label=disable", "seccomp=builtin"]), scope())
+
+
+def on_networks(mode: str, *endpoints: str) -> dict:
+    return {**service_body(NetworkMode=mode), "NetworkingConfig": {"EndpointsConfig": {n: {} for n in endpoints}}}
+
+
+def test_the_app_joins_this_projects_networks_and_the_ones_it_is_on():
+    for body in (
+        on_networks(f"{PROJECT}_default", f"{PROJECT}_default"),
+        on_networks("none"),
+        on_networks("bridge"),
+    ):
+        guard_create(body, scope())
+    for body in (
+        on_networks("elsewhere_default"),
+        on_networks(f"{PROJECT}_default", f"{PROJECT}_default", "elsewhere_default"),
+        # A project whose name starts with this one's.
+        on_networks(f"{PROJECT}_two_default"),
+    ):
+        with pytest.raises(NotAllowed, match="network"):
+            guard_create(body, scope())
+    both = on_networks(f"{PROJECT}_default", f"{PROJECT}_default", "proxy")
+    guard_create(both, scope(networks=("proxy",)))
+
+
+def test_the_app_joins_its_own_sidecar_and_no_other_container():
+    guard_create(on_networks(f"container:{SIDECAR_ID}"), scope(sidecar_id=SIDECAR_ID))
+    for mode, s in (
+        (f"container:{SIDECAR_ID}", scope()),
+        ("container:" + "6" * 64, scope(sidecar_id=SIDECAR_ID)),
+    ):
+        with pytest.raises(NotAllowed, match="sidecar"):
+            guard_create(on_networks(mode), s)
+
+
+@pytest.mark.parametrize("key", ["PidMode", "IpcMode"])
+def test_another_containers_namespaces_are_refused(key):
+    with pytest.raises(NotAllowed, match="another container"):
+        guard_create(service_body(**{key: f"container:{SIDECAR_ID}"}), scope(sidecar_id=SIDECAR_ID))

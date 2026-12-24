@@ -411,3 +411,63 @@ def test_a_pdf_with_dr_and_cr_after_the_figure_imports_their_direction():
     )
     _, rows = parsing.read(raw)
     assert [r.amount for r in rows] == [Decimal("-12.50"), Decimal("2100.00"), Decimal("-3.20")]
+
+
+# --------------------------------------------------------------------------- #
+# A currency's abbreviation, and its full stop
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    ("text", "separator", "expected"),
+    [
+        ("Rs.500", ".", "500"),
+        ("Rs.1250", ".", "1250"),
+        ("Rs.1,250.00", ".", "1250.00"),
+        ("Rs. 500", ".", "500"),
+        ("-Rs.500", ".", "-500"),
+        ("Rs.-500", ".", "-500"),
+        ("Rs.500-", ".", "-500"),
+        ("(Rs.500)", ".", "-500"),
+        ("Rs.500 DR", ".", "-500"),
+        ("B/.50", ".", "50"),
+        ("S/.1,250.50", ".", "1250.50"),
+        ("kr.1.250,75", ",", "1250.75"),
+        ("500 kr.", ".", "500"),
+        ("1,250.00 kr.", ".", "1250.00"),
+        ("-45,20 kr.", ",", "-45.20"),
+        # A point that is the figure's own.
+        ("$.50", ".", "0.50"),
+        ("USD .50", ".", "0.50"),
+        ("-.50", ".", "-0.50"),
+    ],
+)
+def test_the_full_stop_of_a_currency_is_not_a_decimal_point(text, separator, expected):
+    assert sniffing.parse_amount(text, decimal_separator=separator) == Decimal(expected)
+
+
+@pytest.mark.parametrize(
+    ("samples", "separator"),
+    [
+        (["45,20 kr.", "7,00 kr."], ","),
+        (["Rs.1,250.50", "Rs.500"], "."),
+        (["kr.45,20", "kr.500"], ","),
+        # Nothing here says, and the abbreviation must not.
+        (["Rs.1,250", "Rs.2,500"], None),
+        (["500 kr.", "kr."], None),
+    ],
+)
+def test_the_full_stop_of_a_currency_proves_no_decimal_separator(samples, separator):
+    assert sniffing.settle_decimal_separator(samples) == separator
+
+
+def test_abbreviated_currencies_stage_whole(session, owner, household, accounts):
+    """Two files, two abbreviations, two decimal marks."""
+    rupees = b"Date,Description,Amount\n2026-01-05,Tea,-Rs.500\n2026-01-16,Rice,(Rs.1250)\n2026-01-17,Refund,Rs.75\n"
+    kroner = b"Datum;Text;Belopp\n2026-01-05;Te;-45,20 kr.\n2026-01-16;Ris;1.250,00 kr.\n"
+    for account, raw, expected in (
+        (accounts["checking"], rupees, [-125000, -50000, 7500]),
+        (accounts["pounds"], kroner, [-4520, 125000]),
+    ):
+        _, lines = _stage(session, owner, household, account, raw)
+        assert sorted(line.parsed["amount"] for line in lines.values()) == expected

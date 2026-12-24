@@ -70,6 +70,7 @@ from .api.routers import (
     receipts,
     reporting,
     setup,
+    statement_formats,
     stats,
     transactions,
     transfers,
@@ -442,6 +443,11 @@ async def record_agent_requests(request: Request, call_next):
         # on the token hash, and only for a request that carried a token and
         # never reached the handler. A token that resolves to nothing still
         # writes nothing -- there is genuinely no key to attribute it to.
+        #
+        # And no thread for the rest: every page, asset and signed-in request
+        # comes through here without a token.
+        if deps._presented(request) is None:
+            return response
         key_id = await asyncio.to_thread(_key_behind, request)
         if key_id is None:
             return response
@@ -809,7 +815,8 @@ def handle_operational_error(request: Request, exc: OperationalError) -> JSONRes
 
     Logged at WARNING with the method and the path (#273): an owner's update
     was refused this way once and left no trace anywhere. Never the query
-    string or the body -- a step-up token or a password rides in those. SQLite
+    string or the body -- a step-up token or a password rides in those -- nor
+    the token in an invitation's or a reset's path (`loggable_path`). SQLite
     cannot say which connection held the lock; the path, and how long this
     one waited, are what there is.
     """
@@ -818,7 +825,7 @@ def handle_operational_error(request: Request, exc: OperationalError) -> JSONRes
             "ledger busy: %s %s was refused with 409 after waiting %d ms for the "
             "database's write lock, which another connection held",
             request.method,
-            request.url.path,
+            logging_setup.loggable_path(request.url.path),
             db_module.BUSY_TIMEOUT_MS,
         )
         return _coded_refusal(request, 409, LEDGER_BUSY, code="ledger.busy")
@@ -980,6 +987,7 @@ _ROUTERS = (
     (stats.router, None),
     (transfers.router, None),
     (translations.router, None),
+    (statement_formats.router, None),
     (fx.router, None),
     (one_time_import.router, None),
 )

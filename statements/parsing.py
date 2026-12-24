@@ -11,14 +11,17 @@ the account's currency, and this library does not know about accounts.
 
 from __future__ import annotations
 
+import base64
 import dataclasses
 import hashlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from . import ofx, sniffing
 from .errors import UnreadableStatement
+from .taught import Taught, recognise
 
 #: Rows whose date matched nothing, past which the file is refused rather than
 #: read on. A real statement has a handful at most -- a title line, a total
@@ -41,8 +44,9 @@ class ParsedRow:
     #: Whatever else the format said about this row. Kept so the transaction can
     #: still be explained years later, when the file it came from is gone.
     details: dict = dataclasses.field(default_factory=dict)
-    #: Which account this row belongs to, in a file that holds several (the
-    #: value of the product column). None when the file holds one account.
+    #: Which account this row belongs to, in a file that holds several: the
+    #: value of the product column, or the account number an OFX statement
+    #: gives. None when the file holds one account.
     product: str | None = None
     #: Charged on top of `amount`, as a positive figure. None when the file
     #: has no fee column; the running balance moves by `amount - fee`.
@@ -56,10 +60,11 @@ class ParsedRow:
     #: which is all any row was before issue #260.
     currency: str | None = None
     #: Where `currency` came from: ``"column"`` for a table's currency column,
-    #: ``"ofx"`` for an OFX file, ``"agent"`` for a row an agent posted. It matters to the caller: a table may hold
-    #: several accounts' rows in several currencies, while an OFX file is one
-    #: account (one `ACCTID`), so a row in another currency there is still that
-    #: account's money.
+    #: ``"ofx"`` for an OFX file, ``"agent"`` for a row an agent posted. It
+    #: matters to the caller: a table may hold several accounts' rows in
+    #: several currencies, while an OFX file names the account of every row it
+    #: holds (`product`, when there are several), so a row of this account in
+    #: another currency there is still that account's money.
     currency_from: str | None = None
     #: The bank's rate for a transaction in another currency, as written (OFX
     #: `CURRATE`). For the person to read; nothing converts with it.
@@ -96,6 +101,7 @@ def _parse_ofx(raw: bytes) -> list[ParsedRow]:
         row.payee = transaction.name or transaction.memo
         row.memo = transaction.memo if transaction.name else None
         row.fitid = transaction.fitid
+        row.product = transaction.account
         row.currency = transaction.currency
         row.currency_from = "ofx" if transaction.currency else None
         row.currency_rate = transaction.currency_rate
@@ -105,7 +111,11 @@ def _parse_ofx(raw: bytes) -> list[ParsedRow]:
 
 
 def read(
-    raw: bytes, *, decimal_preference: sniffing.DecimalPreference | None = None
+    raw: bytes,
+    *,
+    decimal_preference: sniffing.DecimalPreference | None = None,
+    taught: Sequence[Taught] = (),
+    expected: int | None = None,
 ) -> tuple[sniffing.Sniffed, list[ParsedRow]]:
     """Sniff and parse a file, unpacking a spreadsheet or PDF once.
 
@@ -118,9 +128,17 @@ def read(
 
     ``decimal_preference`` is handed to `sniff`; `parse` reads with whatever
     separator the sniff settled on.
+
+    ``taught`` are formats a person taught, in the order to try them. The
+    first whose header row is in this file reads it, and the sniffer's guess
+    is kept only to say where the two disagree. ``expected`` names the one the
+    caller thought this file would be -- an account's own -- so that when it
+    does not fit, `Sniffed.unmatched` can say which columns went.
     """
     table = sniffing.as_table_bytes(raw)
     sniffed = sniffing.sniff(table, converted=True, decimal_preference=decimal_preference)
+    if taught:
+        sniffed = recognise(table, sniffed, taught, expected=expected)
     return sniffed, parse(table, sniffed.format, converted=True)
 
 
@@ -138,11 +156,8 @@ def parse(raw: bytes, fmt: sniffing.Format, *, converted: bool = False) -> list[
         raw = sniffing.as_table_bytes(raw)
 
     text, _ = sniffing.decode(raw)
-    lines = [line for line in text.splitlines() if line.strip()]
-    if not lines:
-        return []
-
-    rows = sniffing.read_rows(lines, fmt.delimiter)
+    # The same rows `sniff` counted `skip_rows` in.
+    rows = sniffing.table_rows(text, fmt.delimiter)
     # The header is wherever the sniffer found it, not row 0. These two used to
     # disagree -- headers from row 0, data from `1 + skip_rows` -- so on any
     # file with a title block above the table every column name was wrong.
@@ -178,6 +193,15 @@ def parse(raw: bytes, fmt: sniffing.Format, *, converted: bool = False) -> list[
             row.problem = (
                 f"the bank marked this {state}: it has not settled, and will import from "
                 "the next statement once it has"
+            )
+            parsed.append(row)
+            continue
+
+        state = sniffing.state_unknown(record, fmt)
+        if state:
+            row.problem = (
+                f"the bank marked this {state}, and this format has not been told what that "
+                "means -- teach the format again to say"
             )
             parsed.append(row)
             continue
@@ -239,10 +263,29 @@ def parse(raw: bytes, fmt: sniffing.Format, *, converted: bool = False) -> list[
             balance = money(record, fmt.balance_column) if column(record, fmt.balance_column) else None
         except ValueError:
             balance = None
+        if fmt.direction_column:
+            # The amount is written without a sign and this column says which
+            # way it went. A word the format was never told is a problem, not
+            # a guess: guessing wrong reads spending as income.
+            said = column(record, fmt.direction_column)
+            if said.casefold() in fmt.direction_out:
+                value = -abs(value)
+            elif said.casefold() in fmt.direction_in:
+                value = abs(value)
+            else:
+                row.problem = (
+                    f"the {fmt.direction_column} column says {said!r}, and this format has not "
+                    "been told which way that is -- teach the format again to say"
+                )
+                parsed.append(row)
+                continue
         if fmt.invert_amounts:
             value = -value
 
         row.amount = value
+        reference = column(record, fmt.reference_column)
+        if reference:
+            row.fitid = reference_id(reference)
         row.product = column(record, fmt.product_column) or None
         row.currency = sniffing.currency_of(column(record, fmt.currency_column))
         row.currency_from = "column" if row.currency else None
@@ -262,6 +305,23 @@ def parse(raw: bytes, fmt: sniffing.Format, *, converted: bool = False) -> list[
 
     return parsed
 
+
+
+#: What marks an import id made from a taught format's reference column.
+REFERENCE_PREFIX = "SR:"
+
+
+def reference_id(reference: str) -> str:
+    """The import id for a line whose bank reference a person pointed at.
+
+    The whole SHA-256, not its first few characters: a shortened hash is a
+    collision waiting for a busy account, and a collision here is a real
+    transaction skipped as "already imported". URL-safe base64 rather than hex
+    so that all 256 bits fit the 64 characters an import id may be. Hashed at
+    all because a reference is whatever the bank wrote, at any length.
+    """
+    digest = hashlib.sha256(reference.strip().encode("utf-8")).digest()
+    return REFERENCE_PREFIX + base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
 def build_import_id(amount: int, when: date, occurrence: int) -> str:

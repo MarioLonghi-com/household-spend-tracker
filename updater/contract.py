@@ -309,7 +309,7 @@ def check_shape(raw: object, ctx_protocols: tuple[int, int] = PROTOCOLS) -> dict
             f"The request is written in protocol {protocol!r}; this updater reads protocols {lo} to {hi}.",
         )
     kind = raw.get("kind")
-    if kind not in FIELDS:
+    if not isinstance(kind, str) or kind not in FIELDS:
         raise Refusal("kind", f"The request asks for {kind!r}, which this updater does not know.")
     if kind in FROZEN_KINDS and protocol != FROZEN_PROTOCOL:
         raise Refusal("frozen", f"A {kind} request is always written in protocol {FROZEN_PROTOCOL}.")
@@ -543,7 +543,7 @@ def validate_recovery(raw: object, now: float) -> RecoveryRequest:
     if type(raw.get("protocol")) is not int or raw["protocol"] != FROZEN_PROTOCOL:
         raise Refusal("protocol", f"A recovery request is always written in protocol {FROZEN_PROTOCOL}.")
     kind = raw.get("kind")
-    if kind not in RECOVERY_FIELDS:
+    if not isinstance(kind, str) or kind not in RECOVERY_FIELDS:
         raise Refusal("kind", f"The recovery page asked for {kind!r}, which this updater does not know.")
     allowed = RECOVERY_FIELDS[kind]
     unknown = sorted(k for k in raw if k not in allowed)

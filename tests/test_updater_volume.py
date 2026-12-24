@@ -8,9 +8,14 @@ the mode always.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
+import socket
 import stat
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -137,6 +142,41 @@ def test_reading_the_updaters_own_file_never_follows_a_link(tmp_path):
         volume.read_own_json(vol.journal("planted"))
     assert volume.read_own_json(vol.journal("real")) == {"step": "3"}
     assert volume.read_own_json(vol.journal("absent")) is None
+
+
+def test_a_file_that_is_not_a_regular_one_reads_as_absent_without_waiting(tmp_path):
+    """In a process of its own: an open that waits would hang the suite."""
+    os.mkfifo(tmp_path / "pipe.json")
+    with socket.socket(socket.AF_UNIX) as s:
+        here = os.getcwd()
+        os.chdir(tmp_path)  # a socket's path is at most 108 bytes
+        try:
+            s.bind("sock.json")
+        finally:
+            os.chdir(here)
+        code = (
+            "import pathlib, sys; from updater import volume; "
+            "print([volume.read_own_json(pathlib.Path(p)) for p in sys.argv[1:]])"
+        )
+        done = subprocess.run(
+            [sys.executable, "-c", code, str(tmp_path / "pipe.json"), str(tmp_path / "sock.json")],
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+    assert done.stdout.strip() == "[None, None]", done.stderr
+
+
+@pytest.mark.parametrize("answer", [errno.ENXIO, errno.EOPNOTSUPP])
+def test_a_socket_reads_as_absent_whatever_the_system_calls_it(tmp_path, monkeypatch, answer):
+    """Linux says ENXIO; a Mac says EOPNOTSUPP, and the reader stopped on it."""
+
+    def refuse(*_args, **_kwargs):
+        raise OSError(answer, os.strerror(answer))
+
+    monkeypatch.setattr(volume.os, "open", refuse)
+    assert volume.read_own_json(tmp_path / "sock.json") is None
 
 
 def test_a_file_larger_than_the_updater_writes_is_refused_not_read(tmp_path):

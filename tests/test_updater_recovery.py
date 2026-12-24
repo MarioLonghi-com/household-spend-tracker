@@ -435,6 +435,25 @@ def test_needs_recovery_names_the_update_for_the_page(world):
     assert mode["mode"] == "recovery" and mode["id"] == req["id"]
 
 
+@pytest.mark.parametrize("kind", ["retry_rollback", "restore_backup", "start_matching"])
+def test_a_journal_that_names_another_container_as_the_app_starts_nothing(world, kind):
+    """What a journal names is asked of the engine before anything is stopped, removed or made."""
+    service, req = needing_recovery(world)
+    world.restore_fails = 0
+    backup = os.path.basename(world.journal(req["id"]).context["backup"])
+    extra = {"restore_backup": {"backup": backup}, "start_matching": {"revision": HEAD[A]}}.get(kind, {})
+    path = world.volume.journal(req["id"])
+    doc = volume.read_own_json(path)
+    doc["context"]["previous_id"] = world.updater_id
+    volume.write_json(path, doc)
+    before = len(world.fake.calls)
+    got = recover(world, service, req["id"], kind, **extra)
+    assert got["state"] == "failed" and "not the app's" in got["sentence"], got
+    assert [c.bare for c in world.fake.calls[before:] if c.method != "GET"] == []
+    assert world.fake.containers[world.updater_id]["State"] == "running"
+    assert world.history(req["id"])["state"] == "needs_recovery"
+
+
 # --------------------------------------------------------------------------- #
 # 11.1: an hour unfinished
 # --------------------------------------------------------------------------- #

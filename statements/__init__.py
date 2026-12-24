@@ -31,7 +31,7 @@ There is a command line too, for looking at a file without a running app:
 
 from __future__ import annotations
 
-from . import ofx, pdf_layouts, pdf_limits, pdf_statement, sniffing, spreadsheet
+from . import ofx, pdf_layouts, pdf_limits, pdf_statement, sniffing, spreadsheet, taught
 from .errors import (
     LayoutMismatch,
     UnreadablePdf,
@@ -47,13 +47,16 @@ from .parsing import (
     read,
 )
 from .sniffing import DecimalPreference, Format, Sniffed, sniff
+from .taught import InvalidFormat, Taught
 
 __all__ = [
     "DecimalPreference",
     "Format",
+    "InvalidFormat",
     "LayoutMismatch",
     "ParsedRow",
     "Sniffed",
+    "Taught",
     "UnreadablePdf",
     "UnreadableSpreadsheet",
     "UnreadableStatement",
@@ -69,4 +72,5 @@ __all__ = [
     "sniff",
     "sniffing",
     "spreadsheet",
+    "taught",
 ]

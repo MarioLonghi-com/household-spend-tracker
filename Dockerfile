@@ -43,20 +43,24 @@ ARG PY_RUN=chainguard-run
 # from the registry's manifest endpoint and checked against the SHA-256 of the
 # index itself. The tag stays beside the digest so Dependabot knows what to
 # look up; the digest is what is pulled.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:630df1be3733f7b38d1b535872904248adfe23fbea4befcb08da47cb7436ddb2 AS chainguard-dev
-FROM cgr.dev/chainguard/python:latest@sha256:8c6e0d0a587455e8a8d145e20234d5ef5a531a1c052a7b9d76b155ccc7fcded2 AS chainguard-run
+FROM cgr.dev/chainguard/python:latest-dev@sha256:d810424026be55b9c07a3fa366a0910c3c2d27a90e8c81b4cd1f64c80b8d037d AS chainguard-dev
+FROM cgr.dev/chainguard/python:latest@sha256:e4f5806c31dcca9ad007ed4a938c2631db164e0e8947a20e086607ca772c668f AS chainguard-run
 
 # --------------------------------------------------------------------------- #
 # **Pinned by digest.** This stage builds the JavaScript that ships, so a tag
 # that moved underneath it would change the product without a commit saying
-# so. The digest is the multi-arch index for `node:22-alpine` as of 2026-09-24,
-# read with `docker buildx imagetools inspect node:22-alpine` and matched
-# against the Docker Hub API. Dependabot's `docker` entry moves it.
+# so. The digest is the multi-arch index for `node:22-alpine` (Node 22.24.0) as
+# of 2026-12-22, read from the registry's manifest endpoint, checked against
+# the SHA-256 of the index itself and matched against the Docker Hub API.
+#
+# The major is `.nvmrc`'s, the one CI tests and builds with, and an LTS line
+# `client/package.json` supports. Dependabot's `docker` entry moves the digest
+# within it; a new major is moved by hand, in all three places at once.
 #
 # A literal `FROM` rather than an `ARG` default, because Dependabot rewrites
 # `FROM` lines and does not follow a build argument into one -- which is also
 # why the two Chainguard bases above are stages of their own.
-FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS client
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS client
 # The layout matters: `client/vite.config.ts` has `outDir: "../app/static/dist"`,
 # so the build writes *outside* the client directory and the stage has to give
 # it somewhere to land. /src/client and /src/app mirror the repository.
