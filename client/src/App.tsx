@@ -125,8 +125,26 @@ export function tabTitle(page?: string | null, household?: string | null): strin
   return parts.filter(Boolean).join(" - ");
 }
 
-/** The menu's label for a screen: an item, an item under a heading, or a section's own page. */
+/**
+ * The screens another one opens, by the menu entry that leads to them. They
+ * have no entry of their own: Statement formats (#79) is looked at now and
+ * then, and from the menu it read as the place to teach one, which is an
+ * import's preview (#519).
+ */
+const OPENED_FROM: Partial<Record<Screen, Screen>> = { "statement-formats": "import" };
+
+/** The menu entry to mark as the current one while `screen` is on show. */
+export function menuEntryFor(screen: Screen): Screen {
+  return OPENED_FROM[screen] ?? screen;
+}
+
+/**
+ * A screen's name: the menu's label for it -- an item, an item under a
+ * heading, or a section's own page -- or its own, for one the menu leaves out.
+ */
 export function pageLabel(sections: NavSection[], screen: Screen): string | null {
+  if (screen === "statement-formats")
+    return t({ message: "Statement formats", comment: "Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements" });
   for (const section of sections) {
     if (section.screen === screen) return section.label;
     for (const child of section.children) {
@@ -163,9 +181,6 @@ export function menu(householdName: string, offered: Capabilities = EVERYTHING):
       children: [
         { key: "register", label: t({ message: "Transactions", comment: "Menu item and the name of its screen. See GLOSSARY.md" }) },
         { key: "import", label: t({ message: "Import", comment: "Menu item and the name of its screen: noun, one import of a statement. See GLOSSARY.md" }) },
-        // The banks this household taught the app to read (#79). Beside
-        // Import, which is where one is taught and where it is used.
-        { key: "statement-formats", label: t({ message: "Statement formats", comment: "Menu item and the name of its screen: the saved ways of reading each bank's statements" }) },
         { key: "receipts", label: t({ message: "Receipts", comment: "Menu item and the name of its screen: noun, photos or PDFs of receipts. See GLOSSARY.md" }) },
         // Reachable since receipts landed, and for a while linked from
         // nowhere: the only way to open it was to know the URL. Not in the
@@ -778,7 +793,7 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
       <button
         className={className}
         key={child.key}
-        aria-current={screen === child.key ? "page" : undefined}
+        aria-current={menuEntryFor(screen) === child.key ? "page" : undefined}
         onClick={() => go(child.key)}
       >
         {child.label}
