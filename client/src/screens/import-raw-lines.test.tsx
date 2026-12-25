@@ -15,7 +15,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import { RAW_TEXT_LIMIT, RawFile, numberRawLines } from "./Import";
+import { RAW_TEXT_LIMIT, RawFile, looksLikeWebPage, numberRawLines } from "./Import";
 
 afterEach(cleanup);
 
@@ -89,5 +89,22 @@ describe("numbering the file like the preview", () => {
     const { pre, numbered } = show("OFXHEADER:100\nDATA:OFXSGML\n\n<OFX>\n</OFX>", "ofx");
     expect(numbered).toHaveLength(0);
     expect(pre.classList.contains("numbered")).toBe(false);
+  });
+});
+
+describe("a statement that is a web page (#518)", () => {
+  const PAGE = '\n\t<!DOCTYPE html>\n<html><body><table><tr><td>2026-01-05</td></tr></table></body></html>';
+
+  it("says so instead of numbering its markup as if it were rows", () => {
+    render(<RawFile raw={{ name: "movements.xls", text: PAGE, total: PAGE.length }} kind="table" delimiter="," />);
+    expect(document.querySelector("pre")).toBeNull();
+    expect(document.body.textContent).toContain("This file is a web page");
+    expect(document.body.textContent).not.toContain("binary format");
+  });
+
+  it("is told by the content, and a CSV or an OFX file is not one", () => {
+    expect(looksLikeWebPage("<!-- a bank --><table border=0>")).toBe(true);
+    expect(looksLikeWebPage(FILE)).toBe(false);
+    expect(looksLikeWebPage('<?xml version="1.0"?><?OFX VERSION="211"?><OFX></OFX>')).toBe(false);
   });
 });

@@ -553,6 +553,16 @@ NOTICES: dict[str, Notice] = {
         "The first sheet of this workbook holds more than {max, number} cells, which is far larger than a statement. If the statement is in there, export it from your bank as CSV instead.",
         {"max": "count"},
     ),
+    "statement.unreadable.html_no_table": Notice(
+        "this file is a web page, and there is no statement table in it. It may be a sign-in or e"
+        "rror page saved by mistake; download the statement from your bank again, or export it as CSV.",
+        "This file is a web page, and there is no statement table in it. It may be a sign-in or error page saved by mistake; download the statement from your bank again, or export it as CSV.",
+    ),
+    "statement.unreadable.html_too_large": Notice(
+        "this file is a web page whose tables hold far more than a statement does. If the stateme"
+        "nt is in there, export it from your bank as CSV instead.",
+        "This file is a web page whose tables hold far more than a statement does. If the statement is in there, export it from your bank as CSV instead.",
+    ),
     "statement.unreadable.pdf_too_long": Notice(
         "this PDF has more than {max} pages, which is longer than any statement this app reads. "
         "Ask your bank for CSV or OFX, or a statement covering fewer months.",

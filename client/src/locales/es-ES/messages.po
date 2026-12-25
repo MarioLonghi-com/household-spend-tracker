@@ -2090,6 +2090,10 @@ msgstr "Salida"
 msgid "older than the limit set for rates"
 msgstr "más antiguo que el límite fijado para los tipos"
 
+#: src/screens/Import.tsx
+msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+msgstr "Este archivo es una página web con tu extracto en una tabla, se llame como se llame. Lo que se leyó está en la tabla de arriba."
+
 #. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
@@ -10557,6 +10561,16 @@ msgstr "El banco ha marcado esto como {state}, y a este formato no se le ha indi
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.unreadable.cell_too_long"
 msgstr "Una celda de este archivo tiene más de {max, number} caracteres, algo que ningún extracto tiene -- puede que no sea un extracto, o que esté dañado. Vuelve a descargarlo desde tu banco."
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_no_table"
+msgstr "Este archivo es una página web y no contiene ninguna tabla de extracto. Puede ser una página de inicio de sesión o de error guardada por equivocación; vuelve a descargar el extracto desde tu banco, o expórtalo como CSV."
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_too_large"
+msgstr "Este archivo es una página web cuyas tablas contienen mucho más que un extracto. Si el extracto está ahí, expórtalo desde tu banco como CSV."
 
 #. {found} and {stated} are amounts as the bill wrote them; {label} is the bill's own words for its total
 #. js-lingui-explicit-id
