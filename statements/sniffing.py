@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from . import encodings, ofx, pdf_statement, signs, spreadsheet
+from . import encodings, html_table, ofx, pdf_statement, signs, spreadsheet
 from .errors import UnreadableStatement
 
 #: The library's refusals are sentences a person can act on, so what the
@@ -813,7 +813,7 @@ def parse_date(text: str, preferred: str | None = None) -> date:
 
 
 def as_table_bytes(raw: bytes) -> bytes:
-    """A spreadsheet becomes CSV; everything else is already what it is.
+    """A spreadsheet, PDF or web page becomes CSV; the rest is already what it is.
 
     Called by both `sniff` and `parse` so the two cannot disagree about what
     they are reading -- which is the bug that made `skip_rows` meaningless the
@@ -826,6 +826,9 @@ def as_table_bytes(raw: bytes) -> bytes:
         # scorer used to find a header row in a CSV, so what a column *means*
         # is decided here and nowhere else.
         return pdf_statement.to_csv_bytes(raw, score_header=_header_score)
+    if html_table.looks_like_html(raw):
+        # What many a bank's "Excel" download is, under an .xls name (#518).
+        return html_table.to_csv_bytes(raw, score_header=_header_score)
     return raw
 
 

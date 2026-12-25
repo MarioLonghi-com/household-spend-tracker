@@ -31,9 +31,19 @@ There is a command line too, for looking at a file without a running app:
 
 from __future__ import annotations
 
-from . import ofx, pdf_layouts, pdf_limits, pdf_statement, sniffing, spreadsheet, taught
+from . import (
+    html_table,
+    ofx,
+    pdf_layouts,
+    pdf_limits,
+    pdf_statement,
+    sniffing,
+    spreadsheet,
+    taught,
+)
 from .errors import (
     LayoutMismatch,
+    UnreadableHtml,
     UnreadablePdf,
     UnreadableSpreadsheet,
     UnreadableStatement,
@@ -57,12 +67,14 @@ __all__ = [
     "ParsedRow",
     "Sniffed",
     "Taught",
+    "UnreadableHtml",
     "UnreadablePdf",
     "UnreadableSpreadsheet",
     "UnreadableStatement",
     "build_balance_import_id",
     "build_import_id",
     "file_digest",
+    "html_table",
     "ofx",
     "parse",
     "pdf_layouts",

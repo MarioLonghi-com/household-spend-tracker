@@ -2090,6 +2090,10 @@ msgstr ""
 msgid "older than the limit set for rates"
 msgstr ""
 
+#: src/screens/Import.tsx
+msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+msgstr ""
+
 #. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
@@ -10550,6 +10554,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
 msgid "notice.statement.unreadable.cell_too_long"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_no_table"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_too_large"
 msgstr ""
 
 #. {found} and {stated} are amounts as the bill wrote them; {label} is the bill's own words for its total

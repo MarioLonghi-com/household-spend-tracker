@@ -56,6 +56,7 @@ verdict, the warnings, and the rows, without an app around it.
 | Separate debit/credit columns | and single signed-amount columns, either way round |
 | OFX | 1.x SGML with unclosed tags and 2.x XML, `FITID` carried through, `CORRECTFITID` corrections applied, `HOLD` marked as not-yet-happened |
 | `.xls` | the first sheet only, unpacked to rows via xlrd; refused past a million cells |
+| HTML | a web page, whatever its extension -- many a bank's "Excel" `.xls` is one. The table that looks most like a statement, unpacked to rows. Nothing in the page runs or is fetched; refused past the same limits as `.xls` |
 | PDF | word positions measured against the header row; a named layout may claim a document it recognises. Refused past 50 pages, and past the unpacking and interpreting limits in `pdf_limits.py` -- pdfminer has none of its own |
 
 `camt.053` and MT940 are understood and deliberately not implemented: no real
