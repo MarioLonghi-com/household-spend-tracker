@@ -6,7 +6,13 @@ This picks that table and writes it out as CSV, as `spreadsheet` does for a real
 workbook. What a column means is still decided in `sniffing`.
 
 The page is only ever read. Nothing in it runs, and nothing it links to is
-fetched: `html.parser` turns markup into events and does no more than that.
+fetched.
+
+The markup is walked here rather than by the standard library's `html.parser`,
+which takes minutes on a tag that never closes, or raises, in every Python
+3.12 before 3.12.12 -- the one the desktop apps are built with among them. A
+statement needs seven tags and one pass, and each step below either moves
+forward or stops.
 """
 
 from __future__ import annotations
@@ -17,7 +23,7 @@ import io
 import logging
 import re
 from collections.abc import Callable
-from html.parser import HTMLParser
+from html import unescape
 
 from . import encodings
 from .errors import UnreadableHtml
@@ -111,12 +117,33 @@ def _decode(raw: bytes) -> str:
     return encodings.decode_cp1252(raw)
 
 
-def _span(attrs: list[tuple[str, str | None]], name: str, most: int) -> int:
-    for key, value in attrs:
-        if key == name:
-            digits = re.match(r"\s*\+?(\d{1,9})", value or "")
-            return min(max(int(digits[1]), 1), most) if digits else 1
-    return 1
+#: What can end a tag, or hide a ">" from it: a quoted value. A quote that is
+#: never closed hides nothing.
+_IN_TAG = re.compile(r"""=\s*(?:"[^"]*"|'[^']*')|>""")
+_NAME = re.compile(r"/?[a-zA-Z][^\s/>]*")
+_ATTRIBUTE = re.compile(r"""([^\s/=]+)\s*(?:=\s*("[^"]*"|'[^']*'|\S*))?""")
+_COUNT = re.compile(r"""["']?\s*\+?(\d{1,9})""")
+_RAW_ENDS = {
+    name: re.compile(rf"</{name}(?=[\s/>])", re.I) for name in ("script", "style")
+}
+
+
+def _words(text: str) -> str:
+    try:
+        return unescape(text)
+    except ValueError:
+        # "&#" and thousands of digits: more than Python turns into a number.
+        return text
+
+
+def _spans(attributes: str) -> tuple[int, int]:
+    """(columns, rows) a cell covers. The first of each wins, as in a browser."""
+    found: dict[str, int] = {}
+    for name, value in _ATTRIBUTE.findall(attributes):
+        if name.lower() in ("colspan", "rowspan"):
+            digits = _COUNT.match(value)
+            found.setdefault(name.lower(), max(int(digits[1]), 1) if digits else 1)
+    return min(found.get("colspan", 1), MAX_COLUMNS), min(found.get("rowspan", 1), MAX_ROWS)
 
 
 class _Table:
@@ -183,64 +210,81 @@ class _Table:
         self.rows.append([cells.get(at, "") for at in range(max(cells) + 1)] if cells else [])
 
 
-class _Tables(HTMLParser):
+class _Tables:
     """Every table in the page, nested ones kept apart from what holds them."""
 
     def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
         self.tables: list[_Table] = []
         self.open: list[_Table] = []
-        self.skipping = False
         self.rows = self.cells = self.characters = 0
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in ("script", "style"):
-            self.skipping = True
-        elif tag == "table":
+    def read(self, page: str) -> list[list[list[str]]]:
+        """Each table's rows that hold something. One pass, left to right."""
+        at = 0
+        while (tag := page.find("<", at)) >= 0:
+            self._say(page[at:tag])
+            at = self._markup(page, tag)
+            if at < 0:  # it never ends, so everything after it is inside it
+                break
+        else:
+            self._say(page[at:])
+        while self.open:
+            self._close_row()
+            self.open.pop()
+        return [[row for row in table.rows if row] for table in self.tables]
+
+    def _markup(self, page: str, at: int) -> int:
+        """Act on what the "<" at `at` starts. Where reading goes on, or -1."""
+        if page.startswith("<!--", at):
+            end = page.find("-->", at + 4)
+            return end + 3 if end >= 0 else -1
+        if page.startswith(("<!", "<?"), at):
+            return page.find(">", at) + 1 or -1
+        named = _NAME.match(page, at + 1)
+        if named is None:
+            self._say("<")
+            return at + 1
+        end = named.end()
+        while True:
+            found = _IN_TAG.search(page, end)
+            if found is None:
+                return -1
+            end = found.end()
+            if found[0] == ">":
+                break
+        name = named[0].lower()
+        if name in _RAW_ENDS:
+            closed = _RAW_ENDS[name].search(page, end)
+            return closed.start() if closed else -1
+        self._tag(name, page[named.end() : end - 1])
+        return end
+
+    def _tag(self, name: str, attributes: str) -> None:
+        if name == "table":
             table = _Table()
             self.tables.append(table)
             self.open.append(table)
         elif not self.open:
             return
-        elif tag == "tr":
+        elif name in ("tr", "/tr", "/table"):
             self._close_row()
-            self.open[-1].open_row()
-        elif tag in ("td", "th"):
-            self.open[-1].open_cell(
-                _span(attrs, "colspan", MAX_COLUMNS), _span(attrs, "rowspan", MAX_ROWS)
-            )
-        elif tag in _BREAKS:
-            self._say(" ")
-
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        # `<td/>` is an empty cell. Opening it is enough, since the next cell
-        # closes it -- and a page that writes `<td/>text` keeps its text.
-        if tag not in ("script", "style", "table"):
-            self.handle_starttag(tag, attrs)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in ("script", "style"):
-            self.skipping = False
-        elif not self.open:
-            return
-        elif tag in ("td", "th"):
+            if name == "tr":
+                self.open[-1].open_row()
+            elif name == "/table":
+                self.open.pop()
+        elif name in ("td", "th"):
+            # `<td/>` is an empty cell, and opening it is enough: the next cell
+            # closes it, and a page that writes `<td/>text` keeps its text.
+            self.open[-1].open_cell(*_spans(attributes))
+        elif name in ("/td", "/th"):
             self.open[-1].close_cell()
-        elif tag == "tr":
-            self._close_row()
-        elif tag == "table":
-            self._close_row()
-            self.open.pop()
-        elif tag in _BREAKS:
+        elif name.removeprefix("/") in _BREAKS:
             self._say(" ")
-
-    def handle_data(self, data: str) -> None:
-        if self.open and not self.skipping:
-            self._say(data)
 
     def _say(self, words: str) -> None:
-        text = self.open[-1].text
-        if text is not None:
-            text.append(words)
+        text = self.open[-1].text if self.open else None
+        if text is not None and words:
+            text.append(_words(words))
 
     def _close_row(self) -> None:
         table = self.open[-1]
@@ -253,14 +297,6 @@ class _Tables(HTMLParser):
         # Checked while reading, not after: the point is not to hold it.
         if self.rows > MAX_ROWS or self.cells > MAX_CELLS or self.characters > MAX_TEXT:
             raise UnreadableHtml(_TOO_LARGE)
-
-    def finish(self) -> list[list[list[str]]]:
-        """Each table's rows that hold something."""
-        self.close()
-        while self.open:
-            self._close_row()
-            self.open.pop()
-        return [[row for row in table.rows if row] for table in self.tables]
 
 
 def _has_transactions(rows: list[list[str]]) -> bool:
@@ -277,11 +313,9 @@ def to_csv_bytes(raw: bytes, *, score_header: Callable[[list[str]], int]) -> byt
     two that tie. A bank whose words score nothing still gets its longest
     table, because that is the one a person will want to teach.
     """
-    reader = _Tables()
-    reader.feed(_decode(raw))
     best: tuple[int, int] | None = None
     chosen: list[list[str]] = []
-    for rows in reader.finish():
+    for rows in _Tables().read(_decode(raw)):
         score = max((score_header(row) for row in rows[:_HEADER_ROWS]), default=0)
         # Two matches is a date column and a money column, as for a PDF.
         if score < 2 and not _has_transactions(rows):
