@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { menu, pageLabel, tabTitle } from "./App";
+import { menu, menuEntryFor, pageLabel, tabTitle } from "./App";
 
 /** #189: every tab says which page it holds, in the menu's own words. */
 describe("the tab title", () => {
@@ -28,6 +28,15 @@ describe("the tab title", () => {
   it("names the household page after the household", () => {
     expect(pageLabel(sections, "household")).toBe("Casa Doe");
     expect(pageLabel(menu("Flat 2"), "household")).toBe("Flat 2");
+  });
+
+  it("names Statement formats, which Import opens and the menu leaves out (#519)", () => {
+    const entries = sections.flatMap((one) => one.children.map((child) => ("key" in child ? child.key : null)));
+    expect(entries).not.toContain("statement-formats");
+    expect(pageLabel(sections, "statement-formats")).toBe("Statement formats");
+    // The menu still says where you are; any other screen marks itself.
+    expect(menuEntryFor("statement-formats")).toBe("import");
+    expect(menuEntryFor("receipts")).toBe("receipts");
   });
 
   it("names each report", () => {

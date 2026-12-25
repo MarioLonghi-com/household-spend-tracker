@@ -1199,6 +1199,17 @@ test("a purchase flagged as a work expense and linked to its repayment turns its
     .toBeGreaterThan(before);
 });
 
+test("Statement formats opens from the Import page, not from the menu (#519)", async ({ page }) => {
+  await go(page, "Import");
+  const nav = page.locator("nav.side");
+  await expect(nav.getByRole("button", { name: "Statement formats", includeHidden: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Statement formats", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Statement formats", exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(/Statement formats/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("Import");
+});
+
 /**
  * Accounts from a file (#146): the template, a preview, and the import.
  *

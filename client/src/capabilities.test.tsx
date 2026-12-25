@@ -103,12 +103,12 @@ describe("the menu", () => {
       .children.map((child) => ("href" in child ? child.href : "key" in child ? child.key : child.heading));
 
   it("links to /snap on a server, as it always has", () => {
-    expect(register()).toEqual(["register", "import", "statement-formats", "receipts", "/snap"]);
-    expect(register(EVERYTHING)).toEqual(["register", "import", "statement-formats", "receipts", "/snap"]);
+    expect(register()).toEqual(["register", "import", "receipts", "/snap"]);
+    expect(register(EVERYTHING)).toEqual(["register", "import", "receipts", "/snap"]);
   });
 
   it("leaves /snap out where it is not offered, and nothing else", () => {
-    expect(register(DESKTOP)).toEqual(["register", "import", "statement-formats", "receipts"]);
+    expect(register(DESKTOP)).toEqual(["register", "import", "receipts"]);
     const others = (offered: Capabilities) =>
       menu("Casa Doe", offered).filter((section) => section.id !== "register");
     expect(others(DESKTOP)).toEqual(others(EVERYTHING));

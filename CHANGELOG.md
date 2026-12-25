@@ -43,6 +43,11 @@ history this repository does not have.
   fetched. A page with no statement in it, such as a saved sign-in page, is
   refused with a sentence that says so.
 
+### Changed
+
+- **Statement formats** is no longer in the menu. A link on the Import page
+  opens it, and the screen itself is unchanged (#519).
+
 ## 1.0.0 — 2026-12-24
 
 **Reversible: lossy** -- migration `d5a8c3f19e62` adds the tables

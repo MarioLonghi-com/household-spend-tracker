@@ -435,7 +435,7 @@ export function Import({
   onGo,
 }: {
   household: Household;
-  /** Switch the app to another screen: the One-time Import, and How import works. */
+  /** Switch the app to another screen: the One-time Import, How import works, Statement formats. */
   onGo?: (screen: string) => void;
 }) {
   const client = useQueryClient();
@@ -824,6 +824,19 @@ export function Import({
             </button>
             .
           </Trans>
+          {/* Not beside a preview: leaving would lose the reader's place in it. */}
+          {!preview ? (
+            <>
+              {" "}
+              <Trans>
+                The ways of reading a bank&rsquo;s files that you have taught the app are under{" "}
+                <button type="button" className="link" onClick={() => onGo("statement-formats")}>
+                  Statement formats
+                </button>
+                .
+              </Trans>
+            </>
+          ) : null}
         </p>
       ) : null}
       {!preview ? <OneTimeImportNote household={household} onGo={onGo} /> : null}

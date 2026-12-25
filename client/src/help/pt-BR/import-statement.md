@@ -30,6 +30,10 @@ Se o arquivo não indicar nenhuma conta, mas o nome dele trouxer um código que 
 
 Um arquivo que você leu mas não importou fica em **Aguardando revisão**. Pressione **Abrir** para continuar de onde parou, ou **Descartar** para jogá-lo fora; nada dele chegou ao registro. Ler o mesmo arquivo de novo é recusado enquanto um estiver aguardando, com **Abrir essa importação** para ir até ele, **Importar mesmo assim** e **Descartar a que está preparada**.
 
+## Se o app ler errado o arquivo do seu banco
+
+Pressione **Isto foi lido errado** na prévia para dizer o que é cada coluna. O que você ensina fica em [Formatos de extrato](screen:statement-formats), com um link na página de importação.
+
 ## Desfazer uma importação
 
 Uma importação é uma entrada no [Histórico](screen:history). Desfazê-la ali remove cada linha que ela adicionou, cada vínculo de transferência que fez e cada categoria que criou.

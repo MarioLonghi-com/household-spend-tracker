@@ -10856,6 +10856,10 @@ msgctxt "setup wizard"
 msgid "Continue"
 msgstr "Fortsätt"
 
+#: src/screens/Import.tsx
+msgid "The ways of reading a bank’s files that you have taught the app are under <0>Statement formats</0>."
+msgstr "De sätt att läsa en banks filer som du har lärt appen finns under <0>Kontoutdragsformat</0>."
+
 #: src/screens/Admin.tsx
 msgid "Yes, disable them"
 msgstr "Ja, inaktivera hen"
@@ -13650,7 +13654,7 @@ msgstr "okategoriserad"
 msgid "Written off — work will not pay it"
 msgstr "Avskriven – jobbet betalar inte"
 
-#. Menu item and the name of its screen: the saved ways of reading each bank's statements
+#. Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements
 #: src/App.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Statement formats"
