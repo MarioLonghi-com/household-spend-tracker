@@ -32,6 +32,14 @@ history this repository does not have.
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-25
+
+**Reversible: none** -- no migration in this release. Check out the old tag
+and restart.
+
+Bank downloads that call themselves Excel and are really web pages now import,
+and Statement formats moves out of the menu to where it is used.
+
 ### Added
 
 - **Bank files named `.xls` that are really web pages now import** (#518).
