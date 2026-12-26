@@ -129,6 +129,14 @@ def test_cell_text_is_what_a_person_would_read():
     ) == ["1,Café Sol Calle 2,,", ",,3,4"]
 
 
+def test_markup_a_browser_forgives_is_read_the_same():
+    assert table(
+        "<TABLE class=\"a>b\" title='x > y'><TR><TD title='colspan=9' data-colspan=7 COLSPAN='2'>1 < 2"
+        "<TD title=it's>3<!-- <td>no --><![CDATA[ no ]]></TD></TR>"
+        "<tr><td>&euro;4 &#8364;5 &#x20AC;6 AT&T<td>&#" + "9" * 5000 + ";</table>"
+    ) == ["1 < 2,,3", "€4 €5 €6 AT&T,&#" + "9" * 5000 + ";,"]
+
+
 def test_a_grouped_date_is_every_rows_date():
     assert table(
         "<table><tr><th rowspan=2>Date<th rowspan=2>Payee<th colspan=2>Amount<tr><th>Debit<th>Credit"
@@ -196,8 +204,16 @@ def test_far_more_than_a_statement_is_refused_and_quickly(page):
     assert time.monotonic() - started < 10
 
 
-@pytest.mark.parametrize("piece", ["<!--", "<a ", "<![", "</", "<table>", "&", "<style>", '<td a="'])
+@pytest.mark.parametrize(
+    "piece",
+    [
+        "<!--", "<a ", "<a/", "<![", "<!", "<?", "</", "</a ", "<table>", "<td>", "&", "&#", "<",
+        "<style>", "<style></", "<td a=", '<td a="', "<td a='", "<td a=\"'", "<td colspan", "<td colspan =  ",
+    ],
+)
 def test_broken_markup_does_not_go_quadratic(piece):
+    """Python's own HTML parser took minutes on some of these, or raised, until
+    3.12.12: the Linux suite passed and the Mac and Windows ones never ended."""
     started = time.monotonic()
     with contextlib.suppress(UnreadableStatement):
         parsing.read(b"<html>" + piece.encode() * 100_000)
