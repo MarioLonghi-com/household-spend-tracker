@@ -38,7 +38,8 @@ test("the Dashboard draws its tiles, and a figure opens its rows and then Transa
   await fits(page);
 
   // The number on the tile is the number of rows behind it, there and in Transactions.
-  const figure = tile(page, "Uncategorised").locator("button.figure-open");
+  // One per currency that has any; the first is as good as the next.
+  const figure = tile(page, "Uncategorised").locator("button.figure-open").first();
   const count = Number((await figure.innerText()).match(/\d+/)![0]);
   expect(count).toBeGreaterThan(0);
   await figure.click();

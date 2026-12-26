@@ -572,6 +572,8 @@ test("a column is as wide as you drag it, and a row stays one line", async ({ pa
   expect(Math.abs((await widthOf("Account")) - accountBefore)).toBeLessThanOrEqual(2);
 
   // Squeeze the memo to almost nothing: its text is cut, not wrapped.
+  // The column just widened may have pushed this edge out of the card.
+  await edge("Memo").scrollIntoViewIfNeeded();
   const memo = (await edge("Memo").boundingBox())!;
   await page.mouse.move(memo.x + memo.width / 2, memo.y + memo.height / 2);
   await page.mouse.down();
