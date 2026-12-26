@@ -376,6 +376,12 @@ export const NOTICE_MESSAGES: Record<string, ErrorMessage> = {
   "statement.unreadable.too_many_cells": {
     message: msg({ id: "notice.statement.unreadable.too_many_cells", message: "The first sheet of this workbook holds more than {max, number} cells, which is far larger than a statement. If the statement is in there, export it from your bank as CSV instead." }),
   },
+  "statement.unreadable.html_no_table": {
+    message: msg({ id: "notice.statement.unreadable.html_no_table", message: "This file is a web page, and there is no statement table in it. It may be a sign-in or error page saved by mistake; download the statement from your bank again, or export it as CSV." }),
+  },
+  "statement.unreadable.html_too_large": {
+    message: msg({ id: "notice.statement.unreadable.html_too_large", message: "This file is a web page whose tables hold far more than a statement does. If the statement is in there, export it from your bank as CSV instead." }),
+  },
   "statement.unreadable.pdf_too_long": {
     message: msg({ id: "notice.statement.unreadable.pdf_too_long", message: "This PDF has more than {max, number} pages, which is longer than any statement this app reads. Ask your bank for CSV or OFX, or a statement covering fewer months." }),
   },

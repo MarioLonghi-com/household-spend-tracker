@@ -24,6 +24,10 @@ class UnreadablePdf(UnreadableStatement):
     """A PDF with no statement table in it — a scan, or a summary page."""
 
 
+class UnreadableHtml(UnreadableStatement):
+    """A web page with no statement table in it, or with far too much in it."""
+
+
 class LayoutMismatch(UnreadableStatement):
     """A named layout recognised the document and then failed its own check.
 

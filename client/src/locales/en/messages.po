@@ -2090,6 +2090,10 @@ msgstr "Out"
 msgid "older than the limit set for rates"
 msgstr "older than the limit set for rates"
 
+#: src/screens/Import.tsx
+msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+msgstr "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+
 #. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
@@ -10558,6 +10562,16 @@ msgstr "The bank marked this {state}, and this format has not been told what tha
 msgid "notice.statement.unreadable.cell_too_long"
 msgstr "One cell in this file is longer than {max, number} characters, which no statement has -- it may not be a statement, or it may be damaged. Download it from your bank again."
 
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_no_table"
+msgstr "This file is a web page, and there is no statement table in it. It may be a sign-in or error page saved by mistake; download the statement from your bank again, or export it as CSV."
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_too_large"
+msgstr "This file is a web page whose tables hold far more than a statement does. If the statement is in there, export it from your bank as CSV instead."
+
 #. {found} and {stated} are amounts as the bill wrote them; {label} is the bill's own words for its total
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
@@ -10841,6 +10855,10 @@ msgstr "C — Cleared"
 msgctxt "setup wizard"
 msgid "Continue"
 msgstr "Continue"
+
+#: src/screens/Import.tsx
+msgid "The ways of reading a bank’s files that you have taught the app are under <0>Statement formats</0>."
+msgstr "The ways of reading a bank’s files that you have taught the app are under <0>Statement formats</0>."
 
 #: src/screens/Admin.tsx
 msgid "Yes, disable them"
@@ -13636,7 +13654,7 @@ msgstr "uncategorised"
 msgid "Written off — work will not pay it"
 msgstr "Written off — work will not pay it"
 
-#. Menu item and the name of its screen: the saved ways of reading each bank's statements
+#. Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements
 #: src/App.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Statement formats"

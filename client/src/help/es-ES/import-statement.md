@@ -30,6 +30,10 @@ Si el archivo no nombra ninguna cuenta pero su nombre lleva un código que podr�
 
 Un archivo que leíste pero no importaste espera en **Pendientes de revisar**. Pulsa **Abrir** para seguir donde lo dejaste, o **Descartar** para tirarlo; nada de él ha llegado al registro. Leer el mismo archivo otra vez se rechaza mientras haya uno esperando, con **Abrir esa importación** para ir a él, **Importarlo de todos modos** y **Descartar la preparada**.
 
+## Si la app lee mal el archivo de tu banco
+
+Pulsa **Esto se ha leído mal** en la vista previa para indicar qué es cada columna. Lo que le enseñas se guarda en [Formatos de extracto](screen:statement-formats), con un enlace en la página de importación.
+
 ## Deshacer una importación
 
 Una importación es una entrada en el [Historial](screen:history). Deshacerla allí quita cada movimiento que añadió, cada vínculo de transferencia que hizo y cada categoría que creó.

@@ -95,6 +95,17 @@ export function looksBinary(text: string): boolean {
   return odd / head.length > 0.02;
 }
 
+/**
+ * Is it a web page, whatever it is called? Many a bank's "Excel" download is
+ * (#518). It is text, but its lines are markup: none is a row of the preview.
+ * `statements/html_table.py` decides what is read; this only decides whether
+ * the file is worth showing, so it asks a little less closely.
+ */
+export function looksLikeWebPage(text: string): boolean {
+  const start = text.slice(0, 64_000).replace(/^(?:\s|<!--[^]*?-->|<\?xml[^]*?\?>)+/i, "");
+  return /^<(?:!doctype\s+html|(?:html|head|body|meta|title|style|div|table)(?=[\s/>]))/i.test(start);
+}
+
 /** One line of "The file itself", and the number the preview gives it. */
 export interface RawLine {
   text: string;
@@ -424,7 +435,7 @@ export function Import({
   onGo,
 }: {
   household: Household;
-  /** Switch the app to another screen: the One-time Import, and How import works. */
+  /** Switch the app to another screen: the One-time Import, How import works, Statement formats. */
   onGo?: (screen: string) => void;
 }) {
   const client = useQueryClient();
@@ -813,6 +824,19 @@ export function Import({
             </button>
             .
           </Trans>
+          {/* Not beside a preview: leaving would lose the reader's place in it. */}
+          {!preview ? (
+            <>
+              {" "}
+              <Trans>
+                The ways of reading a bank&rsquo;s files that you have taught the app are under{" "}
+                <button type="button" className="link" onClick={() => onGo("statement-formats")}>
+                  Statement formats
+                </button>
+                .
+              </Trans>
+            </>
+          ) : null}
         </p>
       ) : null}
       {!preview ? <OneTimeImportNote household={household} onGo={onGo} /> : null}
@@ -999,7 +1023,7 @@ export function Import({
             <Field label={t({ message: "File", comment: "Label of a form field on the Import screen" })}>
               <input
                 type="file"
-                accept=".csv,.txt,.ofx,.qfx,.xls,.pdf,text/csv,application/x-ofx,application/pdf"
+                accept=".csv,.txt,.ofx,.qfx,.xls,.html,.htm,.pdf,text/csv,text/html,application/x-ofx,application/pdf"
                 onChange={(e) => void chooseFile(e.target.files?.[0] ?? null)}
               />
             </Field>
@@ -1423,7 +1447,8 @@ export function RawFile({
   kind: string;
   delimiter: string;
 }) {
-  const binary = looksBinary(raw.text);
+  const page = looksLikeWebPage(raw.text);
+  const binary = page || looksBinary(raw.text);
   const truncated = raw.total > RAW_TEXT_LIMIT;
   const numbered = kind !== "ofx";
   const lines = useMemo(
@@ -1442,7 +1467,14 @@ export function RawFile({
         {truncated ? ` · ${t`showing the first ${formatCount(RAW_TEXT_LIMIT)}`}` : ""}
         {` · ${t`from the copy in this browser, not from the server — the file itself is not kept`}`}
       </p>
-      {binary ? (
+      {page ? (
+        <p className="small muted">
+          <Trans>
+            This file is a web page with your statement in a table, whatever its name says. What it was
+            read as is in the table above.
+          </Trans>
+        </p>
+      ) : binary ? (
         <p className="small muted">
           <Trans>
             This file is not text — a spreadsheet export keeps its rows in a binary format. What it

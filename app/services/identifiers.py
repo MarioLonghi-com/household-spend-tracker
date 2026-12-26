@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from statements import ofx, sniffing
+from statements import html_table, ofx, sniffing
 
 from ..errors import Conflict, NotFound, ValidationError
 from ..models import Account, AccountIdentifier, IdentifierKind, Payee, Transaction
@@ -401,9 +401,9 @@ def read_evidence(raw: bytes | None) -> FileEvidence:
     if not raw:
         return FileEvidence()
     stated = ofx.read(raw).account if ofx.looks_like_ofx(raw) else None
-    # A spreadsheet or a PDF has to be unpacked whole to be read at all;
+    # A spreadsheet, a PDF or a web page has to be unpacked whole to be read at all;
     # text is read from its head, where the preamble names the account.
-    sample = raw if _is_binary(raw) else raw[:_CONTENT_WINDOW]
+    sample = raw if _read_whole(raw) else raw[:_CONTENT_WINDOW]
     try:
         text, _ = sniffing.decode(sniffing.as_table_bytes(sample))
     except Exception:  # an unreadable file is the importer's to refuse, not this
@@ -480,9 +480,14 @@ def recognise_file(
     return None
 
 
-def _is_binary(raw: bytes) -> bool:
-    """A spreadsheet or PDF has to be read whole to be read at all."""
-    return raw[:4] in (b"%PDF", b"\xd0\xcf\x11\xe0") or raw[:2] == b"PK"
+def _read_whole(raw: bytes) -> bool:
+    """A spreadsheet or PDF has to be read whole to be read at all, and a web
+    page may put any amount of styling before its table (#518)."""
+    return (
+        raw[:4] in (b"%PDF", b"\xd0\xcf\x11\xe0")
+        or raw[:2] == b"PK"
+        or html_table.looks_like_html(raw)
+    )
 
 
 def pockets_named(text: str) -> list[str]:

@@ -93,11 +93,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount() {
+function mount(onGo?: (screen: string) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <Import household={HOUSEHOLD} />
+      <Import household={HOUSEHOLD} onGo={onGo} />
     </QueryClientProvider>,
   );
 }
@@ -189,5 +189,18 @@ describe("stale import errors", () => {
     await screen.findByLabelText("Include line 2");
     await waitFor(() => expect(vi.mocked(api.upload)).toHaveBeenCalledTimes(2));
     expect(screen.queryByText("the import was refused")).toBeNull();
+  });
+});
+
+describe("the link to Statement formats (#519)", () => {
+  it("opens that screen, and is not offered beside a preview", async () => {
+    const onGo = vi.fn();
+    mount(onGo);
+    fireEvent.click(screen.getByRole("button", { name: "Statement formats" }));
+    expect(onGo).toHaveBeenCalledWith("statement-formats");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    await screen.findByLabelText("Include line 2");
+    expect(screen.queryByRole("button", { name: "Statement formats" })).toBeNull();
   });
 });

@@ -30,6 +30,10 @@ If the file names no account but its file name carries a code that could be the 
 
 A file you read but never imported waits under **Waiting to be reviewed**. Press **Open** to carry on where you left it, or **Discard** to throw it away; nothing in it has reached the register. Reading the same file again is refused while one is waiting, with **Open that import** to go to it, **Import it anyway** and **Discard the staged one**.
 
+## If the app reads your bank's file wrongly
+
+Press **This was read wrongly** on the preview to say which column is which. What you teach it is kept under [Statement formats](screen:statement-formats), which the Import page links to.
+
 ## Undo an import
 
 One import is one entry in [History](screen:history). Undoing it there removes every row it added, every transfer link it made and every category it created.

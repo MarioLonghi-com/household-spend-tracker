@@ -32,6 +32,30 @@ history this repository does not have.
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-25
+
+**Reversible: none** -- no migration in this release. Check out the old tag
+and restart.
+
+Bank downloads that call themselves Excel and are really web pages now import,
+and Statement formats moves out of the menu to where it is used.
+
+### Added
+
+- **Bank files named `.xls` that are really web pages now import** (#518).
+  Some banks' "Excel" download is an HTML page with the transactions in a
+  table. The app recognises one by its content, whatever it is called, picks
+  the table that looks like a statement and reads it as it reads any other;
+  *This was read wrongly* works on it too. `.html` and `.htm` files can be
+  chosen as well. Nothing in the page is run and nothing it links to is
+  fetched. A page with no statement in it, such as a saved sign-in page, is
+  refused with a sentence that says so.
+
+### Changed
+
+- **Statement formats** is no longer in the menu. A link on the Import page
+  opens it, and the screen itself is unchanged (#519).
+
 ## 1.0.0 — 2026-12-24
 
 **Reversible: lossy** -- migration `d5a8c3f19e62` adds the tables

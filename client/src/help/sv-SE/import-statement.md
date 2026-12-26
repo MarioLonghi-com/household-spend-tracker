@@ -30,6 +30,10 @@ Om filen inte nämner något konto men filnamnet innehåller en kod som kan vara
 
 En fil som du läst men aldrig importerat väntar under **Väntar på granskning**. Tryck på **Öppna** för att fortsätta där du slutade, eller **Kasta** för att slänga den; inget i den har nått registret. Att läsa samma fil igen nekas så länge en väntar, med **Öppna den importen** för att gå dit, **Importera ändå** och **Kasta den förberedda**.
 
+## Om appen läser bankens fil fel
+
+Tryck på **Det här lästes fel** i förhandsgranskningen för att tala om vad varje kolumn är. Det du lär appen sparas under [Kontoutdragsformat](screen:statement-formats), som importsidan länkar till.
+
 ## Ångra en import
 
 En import är en post i [Historik](screen:history). Ångrar du den där tas varje rad den lade till, varje överföringskoppling den gjorde och varje kategori den skapade bort.

@@ -2090,6 +2090,10 @@ msgstr "Saída"
 msgid "older than the limit set for rates"
 msgstr "mais antiga que o limite definido para as taxas"
 
+#: src/screens/Import.tsx
+msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+msgstr "Este arquivo é uma página da web com o seu extrato em uma tabela, seja qual for o nome dele. O que foi lido está na tabela acima."
+
 #. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
@@ -10558,6 +10562,16 @@ msgstr "O banco marcou isto como {state}, e este formato não foi informado do q
 msgid "notice.statement.unreadable.cell_too_long"
 msgstr "Uma célula deste arquivo tem mais de {max, number} caracteres, o que nenhum extrato tem -- pode não ser um extrato, ou pode estar danificado. Baixe-o de novo no seu banco."
 
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_no_table"
+msgstr "Este arquivo é uma página da web e não há nenhuma tabela de extrato nela. Pode ser uma página de login ou de erro salva por engano; baixe o extrato de novo no seu banco, ou exporte-o como CSV."
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_too_large"
+msgstr "Este arquivo é uma página da web cujas tabelas têm muito mais do que um extrato teria. Se o extrato estiver ali, exporte-o do seu banco como CSV."
+
 #. {found} and {stated} are amounts as the bill wrote them; {label} is the bill's own words for its total
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
@@ -10841,6 +10855,10 @@ msgstr "C — Compensada"
 msgctxt "setup wizard"
 msgid "Continue"
 msgstr "Continuar"
+
+#: src/screens/Import.tsx
+msgid "The ways of reading a bank’s files that you have taught the app are under <0>Statement formats</0>."
+msgstr "As formas de ler os arquivos de um banco que você ensinou ao app estão em <0>Formatos de extrato</0>."
 
 #: src/screens/Admin.tsx
 msgid "Yes, disable them"
@@ -13636,7 +13654,7 @@ msgstr "sem categoria"
 msgid "Written off — work will not pay it"
 msgstr "Dada como perdida — o trabalho não vai pagar"
 
-#. Menu item and the name of its screen: the saved ways of reading each bank's statements
+#. Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements
 #: src/App.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Statement formats"

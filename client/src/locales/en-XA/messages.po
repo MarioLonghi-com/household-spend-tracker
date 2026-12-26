@@ -2090,6 +2090,10 @@ msgstr ""
 msgid "older than the limit set for rates"
 msgstr ""
 
+#: src/screens/Import.tsx
+msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
+msgstr ""
+
 #. Column heading, teaching a statement format: radio buttons picking the row that holds the column names
 #: src/components/TeachFormat.tsx
 msgid "Names"
@@ -10552,6 +10556,16 @@ msgstr ""
 msgid "notice.statement.unreadable.cell_too_long"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_no_table"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/noticeMessages.ts
+msgid "notice.statement.unreadable.html_too_large"
+msgstr ""
+
 #. {found} and {stated} are amounts as the bill wrote them; {label} is the bill's own words for its total
 #. js-lingui-explicit-id
 #: src/lib/noticeMessages.ts
@@ -10834,6 +10848,10 @@ msgstr ""
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
 msgid "Continue"
+msgstr ""
+
+#: src/screens/Import.tsx
+msgid "The ways of reading a bank’s files that you have taught the app are under <0>Statement formats</0>."
 msgstr ""
 
 #: src/screens/Admin.tsx
@@ -13630,7 +13648,7 @@ msgstr ""
 msgid "Written off — work will not pay it"
 msgstr ""
 
-#. Menu item and the name of its screen: the saved ways of reading each bank's statements
+#. Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements
 #: src/App.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Statement formats"
