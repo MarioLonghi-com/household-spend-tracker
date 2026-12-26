@@ -1,0 +1,173 @@
+/*
+ * Every chart in the app (`src/charts/`, #69).
+ *
+ * The seven series colours are a categorical palette checked for colour-blind
+ * separation and against both surfaces; three of the light ones sit under 3:1
+ * against white, which is why a chart always carries a legend, a tooltip and
+ * its figures as a table. An eighth series and beyond share a neutral "other"
+ * colour rather than a generated one.
+ */
+
+:root {
+  --plot-1: #2a78d6;
+  --plot-2: #eb6834;
+  --plot-3: #1baf7a;
+  --plot-4: #eda100;
+  --plot-5: #e87ba4;
+  --plot-6: #008300;
+  --plot-7: #6250d6;
+  --plot-8: #8a948f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plot-1: #3987e5;
+    --plot-2: #d95926;
+    --plot-3: #199e70;
+    --plot-4: #c98500;
+    --plot-5: #d55181;
+    --plot-6: #008300;
+    --plot-7: #9085e9;
+    --plot-8: #6f7a76;
+  }
+}
+:root[data-theme="dark"] {
+  --plot-1: #3987e5;
+  --plot-2: #d95926;
+  --plot-3: #199e70;
+  --plot-4: #c98500;
+  --plot-5: #d55181;
+  --plot-6: #008300;
+  --plot-7: #9085e9;
+  --plot-8: #6f7a76;
+}
+
+.plot-s1 { fill: var(--plot-1); background: var(--plot-1); }
+.plot-s2 { fill: var(--plot-2); background: var(--plot-2); }
+.plot-s3 { fill: var(--plot-3); background: var(--plot-3); }
+.plot-s4 { fill: var(--plot-4); background: var(--plot-4); }
+.plot-s5 { fill: var(--plot-5); background: var(--plot-5); }
+.plot-s6 { fill: var(--plot-6); background: var(--plot-6); }
+.plot-s7 { fill: var(--plot-7); background: var(--plot-7); }
+.plot-s8 { fill: var(--plot-8); background: var(--plot-8); }
+
+/* The chart. Text in the ink tokens, never in a part's colour. */
+.plot-chart { margin: 0 0 18px; }
+.plot-chart-area { position: relative; width: 100%; overflow: hidden; }
+.plot-chart svg { display: block; }
+.plot-grid { stroke: var(--line); stroke-width: 1; }
+.plot-axis { stroke: var(--muted); stroke-width: 1; }
+.plot-tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.plot-gap-mark { fill: var(--warn); font-size: 13px; font-weight: 700; }
+.plot-net { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.plot-hit { fill: transparent; cursor: default; }
+.plot-hit:focus { outline: none; }
+.plot-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.plot-bar.on rect:not(.plot-hit) { opacity: 0.85; }
+
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 13px;
+}
+.plot-legend li, .plot-tip li { display: inline-flex; align-items: center; gap: 6px; }
+.plot-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+
+.plot-tip {
+  position: absolute;
+  top: 4px;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+  box-shadow: 0 2px 8px #0000001f;
+}
+.plot-tip ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.plot-chart-table { margin-top: 6px; }
+.plot-chart-table summary { cursor: pointer; color: var(--muted); }
+
+
+/* Lines, on the same slots as the bars. */
+.plot-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot-l0 { stroke: var(--ink); }
+.plot-l1 { stroke: var(--plot-1); }
+.plot-l2 { stroke: var(--plot-2); }
+.plot-l3 { stroke: var(--plot-3); }
+.plot-l4 { stroke: var(--plot-4); }
+.plot-l5 { stroke: var(--plot-5); }
+.plot-l6 { stroke: var(--plot-6); }
+.plot-l7 { stroke: var(--plot-7); }
+.plot-l8 { stroke: var(--plot-8); }
+.plot-s0 { fill: var(--ink); background: var(--ink); }
+.plot-dot { stroke: var(--surface); stroke-width: 1.5; }
+/* A month nobody imported: an outline, because it is not a zero. */
+.plot-missing { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+.plot-hit.opens { cursor: pointer; }
+
+/* Categories and payees, largest first. */
+.rank { list-style: none; margin: 0; padding: 0; }
+.rank-row {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(24px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 3px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.rank-row:hover { background: var(--surface-2); }
+.rank-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rank-label { overflow-wrap: anywhere; }
+.rank-track { display: block; }
+.rank-bar { display: block; height: 14px; min-width: 1px; border-radius: 2px; background: var(--plot-1); }
+.rank-figure { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* One small line per group. */
+.sparks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 18px;
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.spark-open { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; cursor: pointer; }
+.spark-open:hover { background: var(--surface-2); }
+.spark-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.spark-open strong { font-size: 13px; overflow-wrap: anywhere; }
+.spark { display: block; width: 100%; height: 44px; }
+
+/* A square per day. Four shades of one colour over an empty square. */
+.calendar-scroll { overflow-x: auto; }
+.calendar {
+  display: grid;
+  grid-template-columns: max-content repeat(31, minmax(15px, 1fr));
+  gap: 3px;
+  align-items: center;
+  min-width: 600px;
+  max-width: 980px;
+}
+.calendar-day { color: var(--muted); font-size: 11px; text-align: center; }
+.calendar-month { padding-right: 6px; font-size: 12px; white-space: nowrap; }
+.calendar-cell { display: block; box-sizing: border-box; height: 18px; padding: 0; border: 0; border-radius: 3px; background: var(--surface-2); }
+button.calendar-cell { min-height: 0; cursor: pointer; }
+button.calendar-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.calendar-cell.shade-0 { border: 1px solid var(--plot-3); }
+button.calendar-cell.shade-1 { background: color-mix(in srgb, var(--plot-1) 28%, var(--surface-2)); }
+button.calendar-cell.shade-2 { background: color-mix(in srgb, var(--plot-1) 52%, var(--surface-2)); }
+button.calendar-cell.shade-3 { background: color-mix(in srgb, var(--plot-1) 76%, var(--surface-2)); }
+button.calendar-cell.shade-4 { background: var(--plot-1); }

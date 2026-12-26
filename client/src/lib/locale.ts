@@ -294,13 +294,13 @@ export function monthName(index: number): string {
 }
 
 /**
- * Names joined into one phrase: "Casa and Flat 2". In English, joined with
- * " and " as the screens always did -- `Intl.ListFormat` would put a comma
- * before the last of three, which is a visible change. In another language,
- * `Intl.ListFormat`, which knows its own conjunction.
+ * Names joined into one phrase: "Casa and Flat 2", "Jan, Feb and Mar". English
+ * keeps no comma before the last, as `orText` does; `Intl.ListFormat` would add
+ * one. In another language, `Intl.ListFormat`, which knows its own conjunction.
  */
 export function listText(items: readonly string[]): string {
-  if (speaksEnglish()) return items.join(" and ");
+  if (items.length <= 1) return items[0] ?? "";
+  if (speaksEnglish()) return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
   try {
     return new Intl.ListFormat(uiLanguage(), { type: "conjunction" }).format(items);
   } catch {

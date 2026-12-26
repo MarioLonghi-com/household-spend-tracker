@@ -174,6 +174,9 @@ REDACTIONS: dict[str, dict[str, str]] = {
         "value": "'…' || substr(replace(value, ' ', ''), -4)",
         "normalised": "'…' || substr(normalised, -4) || '#' || rowid",
     },
+    # Saved reports (#511): which exist, what they ask and who made them. The
+    # name is a person's own words, which can say more than the ledger does.
+    "report_definitions": {"name": "'-- redacted --'"},
     # Identifiers a person was offered and said no to (#130). An ignored
     # `A/C` or card number is still somebody's number -- often one of the
     # household's own, which is why it was suggested -- so it is cut to its

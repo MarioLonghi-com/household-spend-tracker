@@ -187,6 +187,9 @@ export const HISTORY_TABLES: Record<string, string> = {
   get receipts() {
     return t({ message: "receipt", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id" });
   },
+  get report_definitions() {
+    return t({ message: "report", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id" });
+  },
   get agent_keys() {
     return t({ message: "agent key", context: "history table", comment: "What kind of row changed, lower case, singular, in History beside its id" });
   },
@@ -475,6 +478,7 @@ export const HISTORY_COUNTS: Record<string, MessageDescriptor> = {
   users: msg({ id: "history.count.users", message: "{count, plural, one {# user} other {# users}}", comment: "History: a count of changed rows of one kind: people who sign in" }),
   invitations: msg({ id: "history.count.invitations", message: "{count, plural, one {# invitation} other {# invitations}}", comment: "History: a count of changed rows of one kind" }),
   receipts: msg({ id: "history.count.receipts", message: "{count, plural, one {# receipt} other {# receipts}}", comment: "History: a count of changed rows of one kind. See GLOSSARY.md" }),
+  report_definitions: msg({ id: "history.count.report_definitions", message: "{count, plural, one {# report} other {# reports}}", comment: "History: a count of changed rows of one kind: reports the household saved" }),
   agent_keys: msg({ id: "history.count.agent_keys", message: "{count, plural, one {# agent key} other {# agent keys}}", comment: "History: a count of changed rows of one kind: keys for programs" }),
   transfer_rejections: msg({ id: "history.count.transfer_rejections", message: "{count, plural, one {# pair marked not a transfer} other {# pairs marked not a transfer}}", comment: "History: two rows a person said are not one transfer" }),
   ignored_identifier_suggestions: msg({ id: "history.count.ignored_identifier_suggestions", message: "{count, plural, one {# ignored identifier suggestion} other {# ignored identifier suggestions}}", comment: "History: suggested account numbers a person dismissed" }),

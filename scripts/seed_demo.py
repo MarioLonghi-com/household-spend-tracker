@@ -88,6 +88,16 @@ MERCHANTS = [
     ("REPSOL E.S. 447", "REPSOL", "Repsol", (4_000, 8_500), "Transport"),
 ]
 
+#: What recurs, so Recurring payments has something in it: ``(payee, category,
+#: day, amounts)``, one amount a month from the oldest, the last one repeated.
+#: One steady, one whose price went up, one that varies. Drawn from no random
+#: number, so adding a bill leaves every other row of the demo where it was.
+BILLS = [
+    ("Landlord", "Rent / Mortgage", 2, (85_000,)),
+    ("Film streaming", "Subscriptions", 11, (1_199, 1_199, 1_399)),
+    ("Electricity company", "Electricity", 17, (6_140, 7_480, 5_220, 6_890, 5_760)),
+]
+
 
 def _seed_owner(session) -> User:
     """Walk the real setup wizard, headlessly.
@@ -199,7 +209,12 @@ def _schema() -> None:
 
 def seed(months: int) -> None:
     rng = random.Random(20260917)
-    start = date.today().replace(day=1) - timedelta(days=31 * months)
+    # The first of the month, so the demo always runs up to last month: 31 days
+    # a month fell short of it, and a demo that ends early shows its bills as
+    # stopped and its last month as one nobody imported.
+    this_month = date.today().replace(day=1)
+    back = this_month.year * 12 + this_month.month - 1 - months
+    start = date(back // 12, back % 12 + 1, 1)
 
     with session_scope() as session:
         owner = _seed_owner(session)
@@ -294,6 +309,16 @@ def seed(months: int) -> None:
                         payee=payee_service.get_or_create(session, household.id, clean),
                         category=by_name.get(category_name),
                         import_payee_original=raw,
+                        cleared=ClearedState.cleared,
+                    )
+                for name, category_name, day, amounts in BILLS:
+                    txn_service.create(
+                        session,
+                        account=card if name == "Film streaming" else checking,
+                        date=when.replace(day=day),
+                        amount=-amounts[min(month, len(amounts) - 1)],
+                        payee=payee_service.get_or_create(session, household.id, name),
+                        category=by_name.get(category_name),
                         cleared=ClearedState.cleared,
                     )
                 if month % 2 == 0:

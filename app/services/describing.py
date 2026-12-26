@@ -72,6 +72,7 @@ NOUNS: dict[str, tuple[str, str]] = {
     "statement_formats": ("statement format", "statement formats"),
     "statement_format_versions": ("statement format version", "statement format versions"),
     "fx_manual_rates": ("exchange rate", "exchange rates"),
+    "report_definitions": ("report", "reports"),
 }
 
 #: Fields worth naming when they change, and how to say them.

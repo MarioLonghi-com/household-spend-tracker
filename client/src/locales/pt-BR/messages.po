@@ -33,6 +33,11 @@ msgstr "coluna de saldo"
 msgid "Always use my choice"
 msgstr "Sempre usar minha escolha"
 
+#. placeholder {0}: listText(without)
+#: src/reports/RowsBehind.tsx
+msgid "No exchange rate for {0}, so it is not in the total."
+msgstr "Não há taxa de câmbio para {0}, então não entra no total."
+
 #. Column heading on the Accounts screen
 #. Column name shown beside a value on phones on the Accounts screen
 #: src/screens/Accounts.tsx
@@ -58,6 +63,15 @@ msgstr "Próxima página"
 #: src/screens/Profile.tsx
 msgid "Creating…"
 msgstr "Criando…"
+
+#. Menu item and the name of its screen: the list of every report
+#. Menu item and the name of its screen: the list of every report
+#. Menu item and the name of its screen: the list of every report
+#: src/App.tsx
+#: src/screens/reports/AllReports.tsx
+#: src/screens/reports/Dashboard.tsx
+msgid "All reports"
+msgstr "Todos os relatórios"
 
 #. Text on the receipts
 #: src/components/Receipts.tsx
@@ -149,6 +163,10 @@ msgstr "Escolher…"
 msgid "New password"
 msgstr "Nova senha"
 
+#: src/screens/reports/LedgerHealth.tsx
+msgid "A dashed square is a month with no transactions: probably not imported, rather than nothing spent. The pale square is this month, still running."
+msgstr "Um quadrado tracejado é um mês sem transações: provavelmente não importado, e não sem gastos. O quadrado claro é este mês, ainda em andamento."
+
 #. Tile on the Net Worth report: change since the previous month end
 #: src/screens/reports/NetWorth.tsx
 msgid "Since the month before"
@@ -207,6 +225,11 @@ msgstr "coluna de referência"
 msgid "From <0>{where}</0>."
 msgstr "De <0>{where}</0>."
 
+#. Option on a Dashboard tile: noun, first, second or third in the order
+#: src/screens/reports/Dashboard.tsx
+msgid "Place {place}"
+msgstr "Posição {place}"
+
 #. What kind of row changed, lower case, singular, in History beside its id
 #: src/lib/historyWords.ts
 msgctxt "history table"
@@ -243,6 +266,7 @@ msgid "This format has changed since the last import into this account (it was v
 msgstr "Este formato mudou desde a última importação nesta conta (era a versão {0}). Linhas de um período já importado podem não ser reconhecidas como já existentes, então confira as datas antes de importar."
 
 #: src/screens/Reports.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Where you are"
 msgstr "Onde você está"
 
@@ -294,6 +318,11 @@ msgctxt "rule list"
 msgid "contains"
 msgstr "contém"
 
+#. Report builder, how a report is drawn: a single large figure
+#: src/reports/words.ts
+msgid "One number"
+msgstr "Um número"
+
 #. Net Worth report: opens the chart's figures as a table
 #: src/screens/reports/NetWorth.tsx
 msgid "The chart as a table"
@@ -302,6 +331,11 @@ msgstr "O gráfico como tabela"
 #: src/screens/Backups.tsx
 msgid "Opens your device's share sheet. Pick Drive or Dropbox there, and choose the folder in that app."
 msgstr "Abre a folha de compartilhamento do seu dispositivo. Escolha o Drive ou o Dropbox ali e escolha a pasta nesse aplicativo."
+
+#. Ledger health, a month's square: the account did not exist yet
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{month}: before the first transaction"
+msgstr "{month}: antes da primeira transação"
 
 #: src/screens/Rules.tsx
 msgid "Grouped by what the bank sent, with the per-transaction reference taken off. Each one is a single rule away from being one payee."
@@ -326,6 +360,10 @@ msgstr "Primeiro dia da semana"
 #: src/screens/Updates.tsx
 msgid "while stopping the maintenance page"
 msgstr "ao parar a página de manutenção"
+
+#: src/reports/RowsBehind.tsx
+msgid "No transactions moved it in that month."
+msgstr "Nenhuma transação o alterou nesse mês."
 
 #. Column heading on the Admin screen: noun, which thing
 #. Column heading on the Application management screen: noun, which thing
@@ -425,6 +463,11 @@ msgstr "Uma nova versão de {0}"
 msgid "Last proved to <0>{0}</0> at {1}. Everything up to there is locked and is not counted again."
 msgstr "Comprovado pela última vez até <0>{0}</0> em {1}. Tudo até ali está bloqueado e não é contado de novo."
 
+#. Label of a filter on the report builder. See GLOSSARY.md
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Only these categories"
+msgstr "Só estas categorias"
+
 #. placeholder {0}: formatInstant(row.started_at)
 #: src/screens/ExchangeRates.tsx
 msgid "Started at {0}. Each year is stored as it arrives."
@@ -461,6 +504,11 @@ msgstr "Afinal, não reembolsada"
 msgid "Fixed: this is YNAB's own bucket rather than a category of yours (Uncategorized, or Inflow: Ready to Assign), so its rows always arrive uncategorised."
 msgstr "Fixo: este é o grupo próprio do YNAB, e não uma categoria sua (Uncategorized ou Inflow: Ready to Assign), então as linhas dele sempre chegam sem categoria."
 
+#. Ledger health, a month's square: this month. {rows} is like: 12 transactions
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{month}: still running, {rows}"
+msgstr "{month}: ainda em andamento, {rows}"
+
 #. In the list of accounts in a currency on the Exchange rates page: the account names no bank
 #. Net Worth report: the accounts that do not say which bank holds them
 #. Net Worth report: the accounts that do not say which bank holds them
@@ -484,6 +532,16 @@ msgstr "tipos de conta"
 msgid "{0} of {1} will be imported."
 msgstr "{0} de {1} serão importadas."
 
+#. Ledger health, a month's square. {rows} is like: 12 transactions
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{month}: imported, {rows}"
+msgstr "{month}: importado, {rows}"
+
+#. Screen-reader name of a dropdown on a Dashboard tile: which place
+#: src/screens/reports/Dashboard.tsx
+msgid "Move {name} to"
+msgstr "Mover {name} para"
+
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Net — whole period"
 msgstr "Saldo líquido — período inteiro"
@@ -492,10 +550,14 @@ msgstr "Saldo líquido — período inteiro"
 msgid "Locked — checked against the bank, refuse every change"
 msgstr "Bloqueada — conferida com o banco, recusar qualquer alteração"
 
+#. Screen-reader name of a button on the All reports screen
+#. Screen-reader name of a button on the All reports screen
 #. Screen-reader name of a button on the passkeys panel
+#. placeholder {0}: one.name
 #. placeholder {0}: passkey.label
 #. placeholder {0}: renaming.name
 #: src/screens/Passkeys.tsx
+#: src/screens/reports/AllReports.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Rename {0}"
 msgstr "Renomear {0}"
@@ -544,6 +606,12 @@ msgstr "O efeito da taxa de câmbio é quanto os saldos do início valeriam às 
 #: src/screens/Rules.tsx
 msgid "A rule of this kind points at <0>one</0> payee, so <1>SQ *</1> cannot mean “whatever comes after it” — choose <2>take this bit off</2> for that."
 msgstr "Uma regra deste tipo aponta para <0>um</0> favorecido, então <1>SQ *</1> não pode significar “o que vier depois” — escolha <2>remover este trecho</2> para isso."
+
+#. Column heading on the Income vs Expense report: a row's amount converted into the base currency
+#. placeholder {0}: rows.currency
+#: src/reports/RowsBehind.tsx
+msgid "In {0}"
+msgstr "Em {0}"
 
 #. Screen-reader name of a help button on Application management
 #: src/screens/ApplicationManagement.tsx
@@ -596,12 +664,6 @@ msgstr "{0, plural, one {Marcar a {1} linha que o filtro mostra} other {Marcar a
 msgid "Passkey saved on this device."
 msgstr "Chave de acesso salva neste aparelho."
 
-#. placeholder {0}: rows.data.entries.length
-#. placeholder {1}: rows.data.count
-#: src/screens/reports/IncomeExpense.tsx
-msgid "Showing the {0} most recent of {1}. The total above is over all of them — narrow the report, or open one month rather than the whole period."
-msgstr "Mostrando as {0} mais recentes de {1}. O total acima considera todas — restrinja o relatório ou abra um mês em vez do período inteiro."
-
 #. placeholder {0}: account.currency
 #: src/screens/Accounts.tsx
 msgid "That isn't an amount in {0}."
@@ -625,6 +687,11 @@ msgstr "Prioridade"
 #: src/screens/reports/Reimbursements.tsx
 msgid "Owed"
 msgstr "Devido"
+
+#. Screen-reader name of a button on a Dashboard tile
+#: src/screens/reports/Dashboard.tsx
+msgid "Move {name} up"
+msgstr "Mover {name} para cima"
 
 #: src/screens/Accounts.tsx
 msgid "Name the bank uses"
@@ -708,8 +775,10 @@ msgstr "Tamanho real"
 msgid "Every reset link, every new owner, and anything the server did to an account's way in, in the last 14 days, by anyone. Read from the audit log."
 msgstr "Todo link de redefinição, todo novo proprietário e tudo o que o servidor fez com o acesso de uma conta nos últimos 14 dias, por qualquer pessoa. Lido do registro de auditoria."
 
+#. Button on a Dashboard tile: verb, opens the report in the builder
 #. Button on the Import screen: verb
 #: src/screens/Import.tsx
+#: src/screens/reports/Dashboard.tsx
 msgid "Open"
 msgstr "Abrir"
 
@@ -897,6 +966,12 @@ msgstr "Este servidor não consegue verificar um código do autenticador que voc
 msgid "Length does more than symbols do. Four unrelated words you can actually remember beats a short one with punctuation in it."
 msgstr "O tamanho conta mais que os símbolos. Quatro palavras sem relação que você consiga lembrar valem mais que uma senha curta cheia de pontuação."
 
+#. Report series: money that went out
+#: src/reports/words.ts
+msgctxt "money"
+msgid "Out"
+msgstr "Saídas"
+
 #. Link on the desktop app's sign-in page
 #: src/screens/SignIn.tsx
 msgid "Forgot your password? Use your recovery code"
@@ -926,8 +1001,10 @@ msgstr "Lendo esta instância…"
 msgid "Nothing is converted: there are no exchange rates, so each currency keeps its own figures and they are never added together."
 msgstr "Nada é convertido: não há taxas de câmbio, então cada moeda mantém seus próprios valores e eles nunca são somados."
 
+#. Button on a saved report: verb
 #. Button on the passkeys panel
 #: src/screens/Passkeys.tsx
+#: src/screens/reports/AllReports.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Rename"
 msgstr "Renomear"
@@ -965,6 +1042,10 @@ msgstr "este caminho não existe"
 #: src/screens/reports/NetWorth.tsx
 msgid "Group accounts by"
 msgstr "Agrupar contas por"
+
+#: src/screens/reports/Dashboard.tsx
+msgid "This report was deleted. Remove the tile, or undo the deletion in History."
+msgstr "Este relatório foi excluído. Remova o bloco ou desfaça a exclusão no Histórico."
 
 #. Label on the Income vs Expense report
 #. placeholder {0}: monthLabel(period)
@@ -1140,6 +1221,12 @@ msgstr "Média"
 msgid "Flagged"
 msgstr "Marcadas"
 
+#. What kind of row changed, lower case, singular, in History beside its id
+#: src/lib/historyWords.ts
+msgctxt "history table"
+msgid "report"
+msgstr "relatório"
+
 #. Setup wizard, Second step (web): label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -1159,6 +1246,7 @@ msgstr "Diga qual coluna é o valor, ou quais colunas são a saída e a entrada 
 msgid "Uploaded"
 msgstr "Enviado"
 
+#: src/reports/RowsBehind.tsx
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Nothing went into this one."
 msgstr "Nada entrou nesta."
@@ -1207,10 +1295,17 @@ msgid "Passkeys need this app opened at its HTTPS address, {address}."
 msgstr "As chaves de acesso exigem que este app seja aberto no endereço HTTPS dele, {address}."
 
 #. Import outcome: the line becomes a new transaction. See GLOSSARY.md
+#. Import outcome: the line becomes a new transaction. See GLOSSARY.md
 #: src/lib/labels.ts
+#: src/screens/reports/LedgerHealth.tsx
 msgctxt "import outcome"
 msgid "New"
 msgstr "Nova"
+
+#. Name of a built-in report: what all accounts come to, less what is owed
+#: src/reports/words.ts
+msgid "Net position"
+msgstr "Posição líquida"
 
 #. Desktop app folder picker's confirm button
 #: ../desktop/src/words.ts
@@ -1241,6 +1336,11 @@ msgstr "Ocultar outros"
 msgid "Target for {0}"
 msgstr "Destino de {0}"
 
+#. Column heading on Recurring payments
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Typical amount"
+msgstr "Valor típico"
+
 #: src/screens/Rules.tsx
 msgid "Write this rule"
 msgstr "Criar esta regra"
@@ -1260,6 +1360,15 @@ msgstr "Categoria definida em {done} linha e 1 lado de transferência ignorado �
 msgid "What was it for?"
 msgstr "Para que foi?"
 
+#. Report builder, how a report is drawn, and the button that shows a chart's figures: noun
+#. Report builder, how a report is drawn, and the button that shows a chart's figures: noun
+#. Report builder, how a report is drawn, and the button that shows a chart's figures: noun
+#: src/reports/words.ts
+#: src/screens/reports/Dashboard.tsx
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Table"
+msgstr "Tabela"
+
 #. Setup wizard, Review & finish: a next step on the finish screen: its description. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -1271,7 +1380,9 @@ msgid "Every row was imported."
 msgstr "Todas as linhas foram importadas."
 
 #. Label before the split choice on the Net Worth report: what the bars are divided by
+#. Label of a dropdown on the report builder: verb, divide each month's figure into these
 #: src/screens/reports/NetWorth.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Split by"
 msgstr "Dividir por"
 
@@ -1317,6 +1428,11 @@ msgstr "Selecionar {0} {1}"
 msgid "delimiter"
 msgstr "delimitador"
 
+#. Option on the report builder: choose the first and last day
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Between two dates"
+msgstr "Entre duas datas"
+
 #: ../desktop/src/words.ts
 msgid "This update changes your ledger in a way that cannot be undone"
 msgstr "Esta atualização altera seu livro-caixa de um jeito que não pode ser desfeito"
@@ -1345,6 +1461,11 @@ msgstr "(você)"
 #: src/screens/Register.tsx
 msgid "{0, plural, one {({1} line)} other {({2} lines)}}"
 msgstr "{0, plural, one {({1} linha)} other {({2} linhas)}}"
+
+#. placeholder {0}: one.count
+#: src/screens/reports/RecurringPayments.tsx
+msgid "{0, plural, one {# payment} other {# payments}}"
+msgstr "{0, plural, one {# pagamento} other {# pagamentos}}"
 
 #. Column heading on the accounts import
 #. Column name shown beside a value on phones on the accounts import
@@ -1376,6 +1497,7 @@ msgstr "O que ela pode fazer"
 msgid "Skip to transactions"
 msgstr "Pular para as transações"
 
+#. Column heading on a report's table: how many. See GLOSSARY.md
 #. Column heading on the Application management screen. See GLOSSARY.md
 #. Column heading on the Categories screen. See GLOSSARY.md
 #. Column heading on the Payee Categorisation screen. See GLOSSARY.md
@@ -1391,6 +1513,7 @@ msgstr "Pular para as transações"
 #. Name of a fact on the one-time import. See GLOSSARY.md
 #. Screen title on the Register screen. See GLOSSARY.md
 #: src/App.tsx
+#: src/reports/ReportView.tsx
 #: src/screens/ApplicationManagement.tsx
 #: src/screens/Categories.tsx
 #: src/screens/Household.tsx
@@ -1426,6 +1549,11 @@ msgstr "{open} em aberto, {0} aplicadas."
 #: src/screens/Accounts.tsx
 msgid "The type and currency are fixed once an account exists, because every transaction on it is recorded in that currency."
 msgstr "O tipo e a moeda ficam fixos depois que a conta existe, porque cada transação nela é registrada nessa moeda."
+
+#. Column heading on Ledger health: how many transactions. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Not reconciled"
+msgstr "Não conciliadas"
 
 #. Text on the Your account panel: adjective, no longer works
 #. placeholder {0}: formatInstant(key.expires_at)
@@ -1628,6 +1756,7 @@ msgid "This server's secret key was replaced, so your authenticator no longer wo
 msgstr "A chave secreta deste servidor foi substituída, então seu autenticador não funciona mais aqui e, até você configurar um novo, cada entrada vai pedir outro código de recuperação."
 
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "(rows with no category yet)"
 msgstr "(linhas ainda sem categoria)"
 
@@ -1698,6 +1827,11 @@ msgstr "Você e a senha"
 msgid "Include <0>secret.key</0> in downloads"
 msgstr "Incluir <0>secret.key</0> nos downloads"
 
+#. A filter left out of a report added from a file, lower case. See GLOSSARY.md
+#: src/screens/reports/AllReports.tsx
+msgid "accounts"
+msgstr "contas"
+
 #. Button on the Transfers screen: verb, undo a link between two rows
 #: src/screens/TransferSections.tsx
 msgid "Unlink"
@@ -1712,6 +1846,7 @@ msgstr "Remover esta parte"
 #. State of an exchange rate: older than the household's limit
 #. State of an exchange rate: older than the household's limit
 #: src/components/RatesAsOf.tsx
+#: src/reports/Entries.tsx
 #: src/screens/exchangeRates/Browse.tsx
 #: src/screens/reports/IncomeExpense.tsx
 msgid "stale"
@@ -1852,6 +1987,7 @@ msgstr "Permitir que adicione categorias e exclua uma que nada usa"
 #. Label of a form field on the Payees screen: noun
 #. Label of a form field on the app's menu and frame: noun
 #. Label of a form field on the household page: noun
+#. Label of a form field on the report builder: what the report is called
 #. Label of the text box for a statement format's name
 #: src/App.tsx
 #: src/screens/Accounts.tsx
@@ -1860,6 +1996,7 @@ msgstr "Permitir que adicione categorias e exclua uma que nada usa"
 #: src/screens/Household.tsx
 #: src/screens/Passkeys.tsx
 #: src/screens/Payees.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Name"
 msgstr "Nome"
@@ -1904,6 +2041,9 @@ msgid "Get a new code"
 msgstr "Obter um novo código"
 
 #. Column heading on the Income vs Expense report: noun, the sum
+#. Row heading on a report's table: noun, the sum of the rows above
+#. Row heading on a report's table: noun, the sum of the rows above
+#: src/reports/ReportView.tsx
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Total"
 msgstr "Total"
@@ -2056,6 +2196,15 @@ msgstr "Compartilhar {0}…"
 msgid "Password changed."
 msgstr "Senha alterada."
 
+#. Menu item and the name of its screen: the household's reports as tiles
+#. Menu item and the name of its screen: the household's reports as tiles
+#. Screen title: the household's reports as tiles
+#: src/App.tsx
+#: src/screens/reports/AllReports.tsx
+#: src/screens/reports/Dashboard.tsx
+msgid "Dashboard"
+msgstr "Painel"
+
 #. Column heading on the passkeys panel: where the passkey is kept (synced, or this device only)
 #: src/screens/Passkeys.tsx
 msgid "Kept"
@@ -2089,6 +2238,10 @@ msgstr "Saída"
 #: src/screens/reports/NetWorth.tsx
 msgid "older than the limit set for rates"
 msgstr "mais antiga que o limite definido para as taxas"
+
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Save the report first: a tile shows what is saved."
+msgstr "Salve o relatório primeiro: um bloco mostra o que está salvo."
 
 #: src/screens/Import.tsx
 msgid "This file is a web page with your statement in a table, whatever its name says. What it was read as is in the table above."
@@ -2211,6 +2364,10 @@ msgstr "Não lida, porque"
 msgid "Day-to-day money at a bank. Salary in, card and direct debits out."
 msgstr "Dinheiro do dia a dia no banco. Entra o salário, saem o cartão e os débitos automáticos."
 
+#: src/reports/ReportView.tsx
+msgid "What went into {label}"
+msgstr "O que compõe {label}"
+
 #. Heading on the Reconcile screen
 #: src/screens/Reconcile.tsx
 msgid "Already proved"
@@ -2234,6 +2391,11 @@ msgstr "Desfazer — adicionar como nova"
 #: src/screens/Reconcile.tsx
 msgid "Reconcile {0}"
 msgstr "Conciliar {0}"
+
+#. Name of a built-in report: money in, out and net, by month
+#: src/reports/words.ts
+msgid "Cash flow"
+msgstr "Fluxo de caixa"
 
 #. placeholder {0}: recognised.account_name
 #. placeholder {1}: recognised.how
@@ -2277,7 +2439,9 @@ msgid "The six digits"
 msgstr "Os seis dígitos"
 
 #. Label of a choice on Browse rates: a line per day, or a line per month
+#. Label of a dropdown on the report builder: verb, what the report shows
 #: src/screens/exchangeRates/Browse.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Show"
 msgstr "Mostrar"
 
@@ -2304,6 +2468,11 @@ msgstr "Também mostrando {0}"
 msgid "The recovery code you signed in with in this tab covers it — no other code is needed."
 msgstr "O código de recuperação com que você entrou nesta aba cobre isso — nenhum outro código é necessário."
 
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every two months"
+msgstr "A cada dois meses"
+
 #. Heading on the Your account panel: noun. See GLOSSARY.md
 #. Label of a choice on the Admin screen: noun. See GLOSSARY.md
 #. Label of a form field on the account reset page: noun. See GLOSSARY.md
@@ -2325,6 +2494,11 @@ msgstr "{name} vai substituir tudo o que há no livro-caixa agora. O livro-caixa
 #: src/screens/Passkeys.tsx
 msgid "Waiting for the passkey…"
 msgstr "Aguardando a chave de acesso…"
+
+#. Text on a dropdown that picks several on the report builder. See GLOSSARY.md
+#: src/screens/reports/ReportBuilder.tsx
+msgid "All payees"
+msgstr "Todos os favorecidos"
 
 #: src/screens/Accounts.tsx
 msgid "Name as the bank writes it"
@@ -2394,6 +2568,11 @@ msgstr "Convites só podem ser usados uma vez e expiram. Peça um novo a quem en
 msgid "payee column"
 msgstr "coluna de favorecido"
 
+#. Recurring payments: found on two payments alone, so less certain
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Seen only twice."
+msgstr "Visto só duas vezes."
+
 #. Label on the date range picker
 #: src/components/DateRange.tsx
 msgid "Latest 3 months"
@@ -2444,6 +2623,11 @@ msgstr "Ignorada"
 msgctxt "setup wizard"
 msgid "On this computer only you sign in. To share a household with someone who has their own login, use the web edition."
 msgstr "Neste computador só você entra. Para dividir uma casa com alguém que tenha o próprio login, use a edição web."
+
+#. Heading on Ledger health: the statements imported most recently
+#: src/screens/reports/LedgerHealth.tsx
+msgid "The latest imports"
+msgstr "As importações mais recentes"
 
 #: src/screens/Admin.tsx
 msgid "That is more than you chose: what was already reset for them stays reset, so the link has to set it too."
@@ -2523,6 +2707,11 @@ msgstr "Buscar"
 msgid "Show the menu"
 msgstr "Mostrar o menu"
 
+#. placeholder {0}: one.count
+#: src/reports/ReportView.tsx
+msgid "{0, plural, one {# {currency} transaction had no exchange rate and is not in these figures.} other {# {currency} transactions had no exchange rate and are not in these figures.}}"
+msgstr "{0, plural, one {# transação em {currency} não tinha taxa de câmbio e não está nestes valores.} other {# transações em {currency} não tinham taxa de câmbio e não estão nestes valores.}}"
+
 #. Button: save the recovery code as a text file
 #. Button: save the recovery code as a text file
 #: src/screens/Updates.tsx
@@ -2532,6 +2721,11 @@ msgstr "Baixar como arquivo"
 #: src/screens/Admin.tsx
 msgid "their password stops working"
 msgstr "a senha deixa de funcionar"
+
+#. placeholder {0}: rows.balances.length
+#: src/reports/RowsBehind.tsx
+msgid "{0, plural, one {# account} other {# accounts}}"
+msgstr "{0, plural, one {# conta} other {# contas}}"
 
 #: src/screens/Updates.tsx
 msgid "In Docker Desktop or Podman Desktop, open Containers, find the <0>updater</0> service of the <1>spend-tracker</1> project and press Start."
@@ -2603,6 +2797,9 @@ msgstr "Moeda do plano"
 msgid "By when the expense happened."
 msgstr "Pela data em que a despesa aconteceu."
 
+#. Column heading on Ledger health: noun. See GLOSSARY.md
+#. Column heading on Ledger health: noun. See GLOSSARY.md
+#. Column heading on a report's list of balances: noun, a bank or cash account. See GLOSSARY.md
 #. Column heading on the Accounts screen: noun, a bank or cash account. See GLOSSARY.md
 #. Column heading on the Income vs Expense report: noun, a bank or cash account. See GLOSSARY.md
 #. Column heading on the Net Worth report: noun, a bank or cash account. See GLOSSARY.md
@@ -2619,10 +2816,14 @@ msgstr "Pela data em que a despesa aconteceu."
 #. Label of a form field on the Register screen: noun, a bank or cash account. See GLOSSARY.md
 #. Label on the Register screen: noun, a bank or cash account. See GLOSSARY.md
 #. Name of a fact on the Reimbursements report: noun, a bank or cash account. See GLOSSARY.md
+#. Report builder: one bar or row for each account. See GLOSSARY.md
+#: src/reports/Entries.tsx
+#: src/reports/RowsBehind.tsx
+#: src/reports/words.ts
 #: src/screens/AccountImport.tsx
 #: src/screens/Accounts.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/LedgerHealth.tsx
 #: src/screens/reports/NetWorth.tsx
 #: src/screens/reports/Reimbursements.tsx
 #: src/screens/TransferSections.tsx
@@ -2696,6 +2897,11 @@ msgstr "Em aberto"
 msgid "Money set aside at a bank. Same as a current account, kept apart so the register reads clearly."
 msgstr "Dinheiro guardado no banco. Igual a uma conta corrente, mantido à parte para o registro ficar claro."
 
+#. Report builder, how a report is drawn: a square for each day, darker for more
+#: src/reports/words.ts
+msgid "Calendar"
+msgstr "Calendário"
+
 #. Under the Coverage tile: currency codes with no rate
 #. placeholder {0}: tiles.missing.join(", ")
 #: src/screens/ExchangeRates.tsx
@@ -2711,6 +2917,10 @@ msgstr "Usado"
 #: src/components/Receipts.tsx
 msgid "facing {bearing}° {point}"
 msgstr "voltado para {bearing}° {point}"
+
+#: src/screens/Reports.tsx
+msgid "How far the other reports can be trusted: missing months, old reconciliations, and what is left to do."
+msgstr "Até que ponto os outros relatórios são confiáveis: meses faltando, conciliações antigas e o que ainda há para fazer."
 
 #: src/components/StepUp.tsx
 msgid "Your browser asks for your passkey when you continue."
@@ -2745,6 +2955,12 @@ msgstr "Pedindo um código de recuperação…"
 msgid "Counting…"
 msgstr "Contando…"
 
+#. Ledger health: the months with no transactions
+#. placeholder {0}: listText(one.missing.map(monthLabel))
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Missing: {0}"
+msgstr "Faltam: {0}"
+
 #: src/screens/Reports.tsx
 msgid "Income vs Expense"
 msgstr "Receitas e despesas"
@@ -2759,6 +2975,11 @@ msgstr "Considerar uma taxa desatualizada após (dias)"
 msgctxt "setup wizard"
 msgid "Your name"
 msgstr "Seu nome"
+
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every six months"
+msgstr "A cada seis meses"
 
 #: src/screens/Import.tsx
 msgid "Into which account"
@@ -2788,6 +3009,11 @@ msgstr "Reembolso"
 msgid "Gaps."
 msgstr "Lacunas."
 
+#. Under a small line chart: the highest month's figure and which month
+#: src/reports/ReportView.tsx
+msgid "highest {highest}, {peak}"
+msgstr "máximo {highest}, {peak}"
+
 #. Name of a fact on the Reimbursements report: paid back by work
 #: src/screens/reports/Reimbursements.tsx
 msgid "Repaid"
@@ -2805,10 +3031,19 @@ msgstr "A Microsoft Store atualiza o app. A primeira abertura de uma nova versã
 msgid "Expenses"
 msgstr "Despesas"
 
+#: src/screens/reports/LedgerHealth.tsx
+msgid "There are no accounts yet, so there is nothing to check."
+msgstr "Ainda não há contas, então não há nada a verificar."
+
 #. Link on the Net Worth report to Settings, Exchange rates, when no rate is stored yet
 #: src/screens/reports/NetWorth.tsx
 msgid "Fetch or enter rates on the Exchange rates page"
 msgstr "Busque ou insira as taxas na página Taxas de câmbio"
+
+#. Screen-reader name of a button on a Dashboard tile
+#: src/screens/reports/Dashboard.tsx
+msgid "Move {name} down"
+msgstr "Mover {name} para baixo"
 
 #. Button on the Payees screen: verb, combine two into one
 #: src/screens/Payees.tsx
@@ -2841,6 +3076,10 @@ msgstr "Transferência"
 #: src/App.tsx
 msgid "Hide the menu"
 msgstr "Ocultar o menu"
+
+#: src/screens/reports/AllReports.tsx
+msgid "None yet. Open a report below, change it, and save it under a name."
+msgstr "Nenhum ainda. Abra um relatório abaixo, altere-o e salve-o com um nome."
 
 #: src/screens/reports/NetWorth.tsx
 msgid "On {asOf} the household held {total} across {held}."
@@ -2880,7 +3119,9 @@ msgid "The update was left to be finished from a terminal."
 msgstr "A atualização ficou para ser concluída por um terminal."
 
 #. Label on the date range picker
+#. Label on the date range picker
 #: src/components/DateRange.tsx
+#: src/reports/words.ts
 msgid "Last year"
 msgstr "Ano passado"
 
@@ -2907,6 +3148,10 @@ msgstr "um pagamento fora do que o registro consegue mostrar"
 #: src/screens/ynab/mapping.tsx
 msgid "(none)"
 msgstr "(nenhum)"
+
+#: src/reports/ReportView.tsx
+msgid "No transactions: nothing to do here."
+msgstr "Nenhuma transação: nada a fazer aqui."
 
 #: src/screens/Profile.tsx
 msgid "Changing it signs out every other browser and forgets every trusted one, so if you are changing it because somebody else knows it, they are out too. Agent keys are separate credentials and keep working until you revoke them."
@@ -3137,7 +3382,7 @@ msgid "the first {0} loaded"
 msgstr "os primeiros {0} carregados"
 
 #. Column heading on the Income vs Expense report: the exchange rate a row was converted at
-#: src/screens/reports/IncomeExpense.tsx
+#: src/reports/Entries.tsx
 msgid "Rate, per 1 {currency}"
 msgstr "Taxa, por 1 {currency}"
 
@@ -3149,6 +3394,8 @@ msgstr "O servidor adicionou {user} como proprietário"
 msgid "Two households open in one browser look identical, and that is how a statement gets posted into the wrong one. The colour is on every screen, needs no reading, and you notice it changed before you notice anything else."
 msgstr "Duas casas abertas no mesmo navegador parecem idênticas, e é assim que um extrato acaba lançado na casa errada. A cor está em todas as telas, não exige leitura, e você percebe que ela mudou antes de perceber qualquer outra coisa."
 
+#. Button on a report's list of transactions: goes to the Transactions screen with the same filters on. See GLOSSARY.md
+#: src/reports/OpenInTransactions.tsx
 #: src/screens/reports/Reimbursements.tsx
 msgid "Open in Transactions"
 msgstr "Abrir em Transações"
@@ -3190,6 +3437,11 @@ msgstr "Precisa de categoria"
 msgid "Folded into {kept}"
 msgstr "Incorporado a {kept}"
 
+#. placeholder {0}: one.cleared
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{0, plural, one {# cleared} other {# cleared}}"
+msgstr "{0, plural, one {# compensada} other {# compensadas}}"
+
 #. placeholder {0}: formatInstant(receipt.captured_at)
 #: src/screens/Receipts.tsx
 msgid "Taken {0}, so this opens on the ten days either side."
@@ -3209,6 +3461,11 @@ msgstr "Suas transferências"
 #: src/screens/Updates.tsx
 msgid "while starting the update"
 msgstr "ao iniciar a atualização"
+
+#. Ledger health, a month's square: nothing was imported. {rows} is like: 12 transactions
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{month}: typed in, {rows}"
+msgstr "{month}: digitado à mão, {rows}"
 
 #. Tooltip on the paperclip in the Register: this transaction has receipts attached
 #: src/components/Receipts.tsx
@@ -3251,6 +3508,11 @@ msgstr "Um código de seis dígitos de um app no celular."
 msgid "Repaid by {payment}"
 msgstr "Reembolsado por {payment}"
 
+#. Ledger health: how much of the money spent has a receipt, in percent
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{ofAmount} of the amount"
+msgstr "{ofAmount} do valor"
+
 #. Label of a picker on the Exchange rates page
 #: src/screens/ExchangeRates.tsx
 msgid "Rate used for monthly figures"
@@ -3279,6 +3541,11 @@ msgstr "ou"
 msgid "Discard"
 msgstr "Descartar"
 
+#. Column heading on Recurring payments: what twelve months of it cost
+#: src/screens/reports/RecurringPayments.tsx
+msgid "A year"
+msgstr "Por ano"
+
 #. Button on the one-time import's results
 #: src/screens/ynab/results.tsx
 msgid "Download .txt"
@@ -3302,6 +3569,15 @@ msgstr "Build do cliente"
 #: src/screens/Reconcile.tsx
 msgid "Locking is one act, so History undoes the whole reconciliation in one click if you got the statement wrong."
 msgstr "Bloquear é um único ato, então o Histórico desfaz a conciliação inteira com um clique se você errou o extrato."
+
+#. placeholder {0}: formatDate(rows.register_filter.since ?? "")
+#: src/reports/RowsBehind.tsx
+msgid "What moved it, from {0}"
+msgstr "O que o alterou, desde {0}"
+
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Save this report"
+msgstr "Salvar este relatório"
 
 #. Setup wizard, Household: suggested household name; {name} is the person's name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -3406,6 +3682,11 @@ msgstr "Você não tem códigos de recuperação não usados. Se perder suas cha
 msgid "Attach receipts"
 msgstr "Anexar comprovantes"
 
+#. Report builder, how a report is drawn: noun, a line chart
+#: src/reports/words.ts
+msgid "Lines"
+msgstr "Linhas"
+
 #. Option in a dropdown on the one-time import's mapping step
 #: src/screens/ynab/mapping.tsx
 msgid "(archived)"
@@ -3425,6 +3706,11 @@ msgstr "3 grupos, 11 categorias"
 #: src/screens/OneTimeImport.tsx
 msgid "Which plan to import"
 msgstr "Qual plano importar"
+
+#. Column heading on Ledger health: lines of a statement the ledger had already
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Already there"
+msgstr "Já existiam"
 
 #: src/screens/ApplicationManagement.tsx
 msgid "This writes the ledger's own values into a file in plain text. Turn it off when you are done."
@@ -3501,6 +3787,10 @@ msgstr "Tamanho"
 msgid "There are no accounts yet, so there is nothing to report on. Add one on the Accounts screen and the figures will follow."
 msgstr "Ainda não há contas, então não há sobre o que gerar relatórios. Adicione uma na tela Contas e os números virão em seguida."
 
+#: src/reports/ReportView.tsx
+msgid "{more, plural, one {and # more in the table} other {and # more in the table}}"
+msgstr "{more, plural, one {e mais # na tabela} other {e mais # na tabela}}"
+
 #. State of the desktop app's recovery code: not yet used
 #: src/screens/Profile.tsx
 msgid "Ready"
@@ -3514,6 +3804,11 @@ msgstr "{0, plural, one {Esta conta não bate com o saldo do YNAB.} other {Estas
 #: src/screens/reports/NetWorth.tsx
 msgid "Closed months only is on, so the page stops at {asOf}, the end of the last month that has finished. The running month is left out because its imports are usually incomplete and its card bills unpaid."
 msgstr "Somente meses encerrados está ativado, então a página termina em {asOf}, o fim do último mês que já acabou. O mês em andamento fica de fora porque as importações costumam estar incompletas e as faturas do cartão em aberto."
+
+#. placeholder {0}: entries.length
+#: src/reports/Entries.tsx
+msgid "Showing the {0} most recent of {count}. The total above is over all of them — narrow the report, or open one month rather than the whole period."
+msgstr "Mostrando as {0} mais recentes de {count}. O total acima considera todas — restrinja o relatório ou abra um mês em vez do período inteiro."
 
 #: src/screens/TransferSections.tsx
 msgid "Select every waiting row"
@@ -3540,6 +3835,11 @@ msgstr "O banco diz que há mais do que você marcou — uma entrada que você n
 msgid "That isn't an amount"
 msgstr "Isso não é um valor"
 
+#. Label of a date field on the report builder
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Last day"
+msgstr "Último dia"
+
 #: src/screens/Admin.tsx
 msgid "Yes, revoke it"
 msgstr "Sim, revogar"
@@ -3551,6 +3851,7 @@ msgstr "ao verificar se tudo estava pronto"
 
 #. Button in a confirmation: yes, delete the rate
 #. Button on Application management: delete this suggestion
+#. Button on a saved report: verb
 #. Button on the Backups screen: verb
 #. Button on the Categories screen: verb
 #. Button on the Exchange rates page: delete this rate
@@ -3563,6 +3864,7 @@ msgstr "ao verificar se tudo estava pronto"
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Receipts.tsx
 #: src/screens/Register.tsx
+#: src/screens/reports/AllReports.tsx
 #: src/screens/Rules.tsx
 #: src/screens/StatementFormats.tsx
 #: src/screens/TranslationReview.tsx
@@ -3581,6 +3883,15 @@ msgstr "Desativar"
 #: src/screens/Updates.tsx
 msgid "If that fails, download the newest Spend Tracker zip and run its launcher; your data and version are kept."
 msgstr "Se isso falhar, baixe o zip mais recente do Spend Tracker e execute o inicializador dele; seus dados e sua versão são mantidos."
+
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Download it as a file"
+msgstr "Baixar como arquivo"
+
+#. Button on the All reports screen: adds a report somebody saved as a file
+#: src/screens/reports/AllReports.tsx
+msgid "Add from a file…"
+msgstr "Adicionar de um arquivo…"
 
 #. Button on the Application management screen: verb, show the file's contents
 #: src/screens/ApplicationManagement.tsx
@@ -3641,6 +3952,10 @@ msgstr "Uma chave continua funcionando em outro lugar muito depois de este naveg
 #: src/screens/ResetAccount.tsx
 msgid "That link doesn't work"
 msgstr "Esse link não funciona"
+
+#: src/reports/Entries.tsx
+msgid "{count, plural, one {{count} transaction} other {{count} transactions}}"
+msgstr "{count, plural, one {{count} transação} other {{count} transações}}"
 
 #. placeholder {0}: current.also_on
 #. placeholder {1}: current.also_on
@@ -3769,8 +4084,10 @@ msgstr "As linhas que falharam, listadas abaixo, são onde procurar."
 msgid "Set up"
 msgstr "Configuração"
 
+#. Report row: transactions that name nobody. See GLOSSARY.md
 #. Sentence on the Register screen
 #. Text in a dialog on the Reimbursements report
+#: src/reports/words.ts
 #: src/screens/Register.tsx
 #: src/screens/reports/Reimbursements.tsx
 msgid "No payee"
@@ -3812,6 +4129,7 @@ msgstr "{0, plural, one {{1} categoria recolhida} other {{2} categorias recolhid
 #. Button in a confirmation: do nothing
 #. Button on the Admin screen
 #. Button on the Admin screen
+#. Button on the Dashboard while arranging tiles: verb
 #. Button on the Import screen
 #. Button on the Register screen
 #. Button on the Your account panel
@@ -3819,6 +4137,8 @@ msgstr "{0, plural, one {{1} categoria recolhida} other {{2} categorias recolhid
 #. Button on the Your account panel
 #. Button on the passkeys panel
 #. Button on the passkeys panel
+#. Button that closes a question without saving: verb
+#. Button that closes a question without saving: verb
 #. Button: close the go-back confirmation without doing anything
 #. Desktop app dialog button: do nothing and close the dialog
 #: ../desktop/src/words.ts
@@ -3829,6 +4149,9 @@ msgstr "{0, plural, one {{1} categoria recolhida} other {{2} categorias recolhid
 #: src/screens/Passkeys.tsx
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
+#: src/screens/reports/AllReports.tsx
+#: src/screens/reports/Dashboard.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/StatementFormats.tsx
 #: src/screens/Updates.tsx
 msgid "Cancel"
@@ -3977,6 +4300,10 @@ msgstr "Taxas inseridas manualmente"
 msgid "order"
 msgstr "ordem"
 
+#: src/screens/reports/Dashboard.tsx
+msgid "There are no tiles here. Press Arrange tiles to add some."
+msgstr "Não há blocos aqui. Use Organizar blocos para adicionar alguns."
+
 #: src/screens/Updates.tsx
 msgid "Going back stops the app and replaces the ledger with the update's backup."
 msgstr "Voltar de versão para o aplicativo e substitui o livro-caixa pelo backup da atualização."
@@ -4004,7 +4331,7 @@ msgid "Everything else in the app holds them, brings them in, or adds them up."
 msgstr "Todo o resto do app guarda as transações, traz as transações ou soma as transações."
 
 #. Column heading on the Income vs Expense report: a row's amount converted into the base currency
-#: src/screens/reports/IncomeExpense.tsx
+#: src/reports/Entries.tsx
 msgid "In {currency}"
 msgstr "Em {currency}"
 
@@ -4131,6 +4458,8 @@ msgstr "Vale a pena ver"
 
 #. Column heading on the Income vs Expense report: income minus spending
 #. Headline figure on the Income vs Expense report: income minus spending
+#. Report series: what came in minus what went out
+#: src/reports/words.ts
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Net"
 msgstr "Saldo líquido"
@@ -4174,6 +4503,10 @@ msgstr "Versão"
 msgid "T — Transfers"
 msgstr "T — Transferências"
 
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Receipts are counted for these dates:"
+msgstr "Os comprovantes são contados nestas datas:"
+
 #. Heading shown when a screen fails to draw; the menu still works
 #: src/components/ScreenBoundary.tsx
 msgid "This screen could not be shown"
@@ -4184,9 +4517,20 @@ msgstr "Não foi possível mostrar esta tela"
 msgid "Save these rates"
 msgstr "Salvar estas taxas"
 
+#. Label of a dropdown on the report builder: one bar or row for each of these
+#: src/screens/reports/ReportBuilder.tsx
+msgid "For each"
+msgstr "Para cada"
+
 #: src/screens/OneTimeImport.tsx
 msgid "Running the import without keeping it…"
 msgstr "Executando a importação sem guardá-la…"
+
+#. Choice on the Income vs Expense report: every currency, converted into the household's base currency
+#. placeholder {0}: panel.currency
+#: src/reports/ReportView.tsx
+msgid "All, in {0}"
+msgstr "Todas, em {0}"
 
 #: src/screens/Import.tsx
 msgid "Every path a statement can take, and every way a line can go, is explained in <0>How import works</0>."
@@ -4291,6 +4635,11 @@ msgstr "Se algo falhar, nada fica gravado e você pode refazer a configuração.
 #: src/screens/OneTimeImport.tsx
 msgid "Close the import? Everything chosen so far will be lost."
 msgstr "Fechar a importação? Tudo o que foi escolhido até agora será perdido."
+
+#. Column heading on a report's list of balances: the balance at the start of the month
+#: src/reports/RowsBehind.tsx
+msgid "Before"
+msgstr "Antes"
 
 #. Setup wizard, Overview: box in the overview diagram: its name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -5219,8 +5568,50 @@ msgstr "Isto foi dado como perdido. Volte para “O trabalho deve reembolsar” 
 
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
+msgid "error.report.changed_elsewhere"
+msgstr "Outra pessoa salvou isto depois que você abriu"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
 msgid "error.report.currency_or_base"
 msgstr "Peça uma moeda, ou todas as moedas na moeda base: uma das duas"
+
+#. A report's saved settings, as a file, were refused. {path} is a key in it and {problem} a code: keep both
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.definition_invalid"
+msgstr "Esta definição de relatório não pode ser usada ({path}: {problem})"
+
+#. Said to a program, not a person
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.name_or_definition"
+msgstr "Indique um relatório ou envie uma definição: um dos dois"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.name_taken"
+msgstr "Já existe um relatório chamado {name}"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.needs_name"
+msgstr "Um relatório precisa de um nome"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.no_such_currency"
+msgstr "Nenhuma conta está em {currency}"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.no_such_stream"
+msgstr "Esse pagamento recorrente não existe"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.not_found"
+msgstr "Esse relatório não existe"
 
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -5231,6 +5622,11 @@ msgstr "O período termina em {until}, antes de começar em {since}"
 #: src/lib/errorMessages.ts
 msgid "error.report.range_too_long"
 msgstr "Esse período tem {months} fins de mês; um relatório mostra no máximo {limit}"
+
+#. js-lingui-explicit-id
+#: src/lib/errorMessages.ts
+msgid "error.report.too_many"
+msgstr "Uma casa guarda no máximo {limit} relatórios"
 
 #. js-lingui-explicit-id
 #: src/lib/errorMessages.ts
@@ -5999,6 +6395,11 @@ msgstr "Nenhuma casa ainda."
 msgid "Changed {done} row and left {skipped} alone — only money out that is not a transfer can be a work expense."
 msgstr "{done} linha alterada e {skipped} deixadas como estavam — só uma saída de dinheiro que não seja transferência pode ser despesa de trabalho."
 
+#. Screen-reader name of a dropdown on a Dashboard tile
+#: src/screens/reports/Dashboard.tsx
+msgid "Width of {name}"
+msgstr "Largura de {name}"
+
 #: src/components/TeachFormat.tsx
 msgid "Spending is written as a positive amount, as on a card bill"
 msgstr "Os gastos são escritos como valor positivo, como numa fatura de cartão"
@@ -6157,6 +6558,10 @@ msgstr "Configurado"
 msgid "{0} · {1} on {2}. The parts replace it, so they have to come to the same amount. No minus signs — every part goes the same way the original did."
 msgstr "{0} · {1} em {2}. As partes a substituem, então precisam somar o mesmo valor. Sem sinal de menos — cada parte vai no mesmo sentido da original."
 
+#: src/screens/reports/AllReports.tsx
+msgid "It leaves the dashboard too. You can undo this in History."
+msgstr "Ele também sai do painel. Você pode desfazer isto no Histórico."
+
 #. Updates section, a rolled-back update. {where} is a phrase such as 'while migrating the ledger'
 #: src/screens/Updates.tsx
 msgid "The update failed {where}, so it was undone. You are on {running}, with the ledger exactly as it was at {stopped}, when the app stopped. What failed:"
@@ -6262,6 +6667,11 @@ msgstr "Transferências"
 msgid "the container engine"
 msgstr "o motor de contêineres"
 
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every four weeks"
+msgstr "A cada quatro semanas"
+
 #: src/screens/Updates.tsx
 msgid "A few minutes. The app is stopped while the backup is taken and the migrations run."
 msgstr "Alguns minutos. O aplicativo fica parado enquanto o backup é feito e as migrações são executadas."
@@ -6314,6 +6724,11 @@ msgstr "Página {0} de {1}"
 msgid "Confirm and add"
 msgstr "Confirmar e adicionar"
 
+#. A filter left out of a report added from a file, lower case. See GLOSSARY.md
+#: src/screens/reports/AllReports.tsx
+msgid "categories"
+msgstr "categorias"
+
 #. Column heading on the Exchange rates page: an exchange rate as entered
 #. Column heading on the Net Worth report: an exchange rate
 #. Column heading on the rates import: an exchange rate
@@ -6340,14 +6755,18 @@ msgstr "Substituir"
 msgid "The next file from this bank is read by guessing again. Deleting can be undone from History."
 msgstr "O próximo arquivo deste banco volta a ser lido por suposição. A exclusão pode ser desfeita no Histórico."
 
+#. Column heading on a report's list of balances: at the end of the month. See GLOSSARY.md
 #. Column heading on the Accounts screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column heading on the Net Worth report: in the account's own currency
 #. Column heading on the Register screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column heading on the one-time import's mapping step: noun, the amount an account holds. See GLOSSARY.md
 #. Column name for resizing the column on the Register screen: noun, the amount an account holds. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Register screen: noun, the amount an account holds. See GLOSSARY.md
+#. Report builder, what a report shows: how much is in the accounts
 #. Teaching a statement format: what a column of the bank's file is. The running balance after each transaction
 #: src/components/TeachFormat.tsx
+#: src/reports/RowsBehind.tsx
+#: src/reports/words.ts
 #: src/screens/Accounts.tsx
 #: src/screens/Register.tsx
 #: src/screens/reports/NetWorth.tsx
@@ -6399,6 +6818,8 @@ msgstr "{0, plural, one {# taxa de câmbio usada} other {# taxas de câmbio usad
 #. Column name shown beside a value on phones on the Register screen: state, the bank has the row. See GLOSSARY.md
 #. Label of a choice on the Register screen: state, the bank has the row. See GLOSSARY.md
 #. Label of a form field on the Register screen: state, the bank has the row. See GLOSSARY.md
+#. Report builder, only transactions in this state: seen on a statement. See GLOSSARY.md
+#: src/reports/words.ts
 #: src/screens/Accounts.tsx
 #: src/screens/Register.tsx
 msgid "Cleared"
@@ -6429,6 +6850,11 @@ msgstr "Sua segunda etapa para {email} foi redefinida pelo servidor em {when}. T
 #: src/screens/reports/NetWorth.tsx
 msgid "Show closed accounts"
 msgstr "Mostrar contas encerradas"
+
+#. A filter left out of a report added from a file, lower case. See GLOSSARY.md
+#: src/screens/reports/AllReports.tsx
+msgid "payees"
+msgstr "favorecidos"
 
 #. placeholder {0}: done.payee_name
 #. placeholder {1}: done.category_name
@@ -6485,6 +6911,11 @@ msgstr "Cada novo comprovante vai ocupar cerca de <0>70× mais espaço</0> no ba
 #: src/screens/Register.tsx
 msgid "{0} — all hidden"
 msgstr "{0} — todas ocultas"
+
+#. Report builder, only transactions in this state: reconciled against a statement. See GLOSSARY.md
+#: src/reports/words.ts
+msgid "Locked"
+msgstr "Bloqueadas"
 
 #: src/screens/exchangeRates/Browse.tsx
 msgid "{total, plural, one {# rate} other {# rates}}"
@@ -6656,8 +7087,10 @@ msgstr "Dividindo…"
 msgid "Issued by"
 msgstr "Emitido por"
 
+#. Name shown for a report that has none yet: noun
 #. Step name in the one-time import: what the import did
 #: src/lib/labels.ts
+#: src/reports/words.ts
 msgid "Report"
 msgstr "Relatório"
 
@@ -6737,6 +7170,11 @@ msgstr "Normalmente um programa prepara uma importação e você a revisa antes 
 msgid "<0>At once, not when the link is followed:</0> {name} is signed out everywhere — {0}. They cannot sign in again until they follow the link."
 msgstr "<0>Imediatamente, não quando o link for aberto:</0> {name} é desconectado em todos os lugares — {0}. Não poderá entrar de novo até abrir o link."
 
+#. Option on the report builder: nothing is converted
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Each currency on its own"
+msgstr "Cada moeda separada"
+
 #: src/screens/Profile.tsx
 msgid "The password alone cannot replace your second factor — otherwise it would not be a second factor."
 msgstr "A senha sozinha não pode substituir seu segundo fator — senão ele não seria um segundo fator."
@@ -6765,10 +7203,18 @@ msgctxt "setup wizard"
 msgid "Save as file"
 msgstr "Salvar em arquivo"
 
+#: src/reports/ReportView.tsx
+msgid "{gone, plural, one {# thing this report filters on no longer exists. Choose the filter again to clear it.} other {# things this report filters on no longer exist. Choose the filters again to clear them.}}"
+msgstr "{gone, plural, one {# item usado nos filtros deste relatório não existe mais. Escolha o filtro de novo para limpá-lo.} other {# itens usados nos filtros deste relatório não existem mais. Escolha os filtros de novo para limpá-los.}}"
+
 #. Button: move this rate source one place later in the list
 #: src/screens/ExchangeRates.tsx
 msgid "Down"
 msgstr "Descer"
+
+#: src/reports/ReportView.tsx
+msgid "Some {currency} balances had no exchange rate and are not in these figures."
+msgstr "Alguns saldos em {currency} não tinham taxa de câmbio e não estão nestes valores."
 
 #: src/screens/Transfer.tsx
 msgid "Pick two different accounts — money cannot move to itself."
@@ -6839,6 +7285,13 @@ msgstr "Não perguntar neste navegador por 30 dias"
 #: src/screens/Register.tsx
 msgid "Width of the {label} column"
 msgstr "Largura da coluna {label}"
+
+#. placeholder {0}: one.rows
+#. placeholder {0}: panel.count
+#: src/reports/ReportView.tsx
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{0, plural, one {# transaction} other {# transactions}}"
+msgstr "{0, plural, one {# transação} other {# transações}}"
 
 #: src/screens/Payees.tsx
 msgid "part of a name"
@@ -6920,6 +7373,11 @@ msgstr "Pulado — adicione depois em Contas"
 msgid "New account type for {0}"
 msgstr "Tipo da nova conta para {0}"
 
+#. Report builder: one square or row for each day
+#: src/reports/words.ts
+msgid "Day"
+msgstr "Dia"
+
 #: src/screens/ResetAccount.tsx
 msgid "Reset your sign-in"
 msgstr "Redefinir sua forma de entrar"
@@ -6941,6 +7399,8 @@ msgstr "Por moeda"
 #. Column heading on Browse rates: the month a line is for
 #. Column heading on the Reimbursements report: noun, a calendar month
 #. Label of a field: the month a rate is for
+#. Report builder: one bar or row for each month
+#: src/reports/words.ts
 #: src/screens/ExchangeRates.tsx
 #: src/screens/exchangeRates/Browse.tsx
 #: src/screens/reports/Reimbursements.tsx
@@ -6991,6 +7451,8 @@ msgstr "Copiar"
 msgid "{others, plural, one {with {others} other expense} other {with {others} other expenses}}"
 msgstr "{others, plural, one {com mais {others} despesa} other {com mais {others} despesas}}"
 
+#. Column heading on a report's table: noun, a sum of money. See GLOSSARY.md
+#. Column heading on a report's table: noun, a sum of money. See GLOSSARY.md
 #. Column heading on the Import screen: noun, a sum of money. See GLOSSARY.md
 #. Column heading on the Income vs Expense report: noun, a sum of money. See GLOSSARY.md
 #. Column heading on the Reconcile screen: noun, a sum of money. See GLOSSARY.md
@@ -7006,10 +7468,12 @@ msgstr "{others, plural, one {com mais {others} despesa} other {com mais {others
 #. Teaching a statement format: a column of the bank's file holding every amount, in and out
 #. Text on the Transfers screen: noun, a sum of money. See GLOSSARY.md
 #: src/components/TeachFormat.tsx
+#: src/reports/Entries.tsx
+#: src/reports/ReportView.tsx
 #: src/screens/Import.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/RecurringPayments.tsx
 #: src/screens/Transfer.tsx
 #: src/screens/Transfers.tsx
 #: src/screens/TransferSections.tsx
@@ -7165,6 +7629,12 @@ msgstr "{count, plural, one {# comprovante} other {# comprovantes}}"
 #: src/lib/historyWords.ts
 msgid "history.count.reconciliations"
 msgstr "{count, plural, one {# conciliação} other {# conciliações}}"
+
+#. History: a count of changed rows of one kind: reports the household saved
+#. js-lingui-explicit-id
+#: src/lib/historyWords.ts
+msgid "history.count.report_definitions"
+msgstr "{count, plural, one {# relatório} other {# relatórios}}"
 
 #. History: each time a saved way of reading a bank's statements was taught
 #. js-lingui-explicit-id
@@ -7601,6 +8071,10 @@ msgstr "Cada moeda tem seu próprio relatório. Todas, em {base} converte cada l
 msgid "date format"
 msgstr "formato de data"
 
+#: src/screens/reports/ReportBuilder.tsx
+msgid "The saved definition"
+msgstr "A definição salva"
+
 #. Column heading on the Accounts screen: noun, lines of a file or table
 #. Column heading on the History screen: noun, lines of a file or table
 #. Column heading on the Import screen: noun, lines of a file or table
@@ -7618,6 +8092,11 @@ msgstr "formato de data"
 msgid "Rows"
 msgstr "Linhas"
 
+#. Screen-reader name of a button on a Dashboard tile: takes the tile off, keeps the report
+#: src/screens/reports/Dashboard.tsx
+msgid "Remove {name}"
+msgstr "Remover {name}"
+
 #. Button on the Transfers screen: verb, link the ticked pairs as transfers
 #. placeholder {0}: chosen.length
 #. placeholder {1}: chosen.length
@@ -7625,6 +8104,11 @@ msgstr "Linhas"
 #: src/screens/Transfers.tsx
 msgid "{0, plural, one {Link {1} selected} other {Link {2} selected}}"
 msgstr "{0, plural, one {Vincular {1} selecionado} other {Vincular {2} selecionados}}"
+
+#. The dates a report covers, like Dec 2025 to Nov 2026
+#: src/reports/words.ts
+msgid "{from} to {to}"
+msgstr "{from} a {to}"
 
 #. A changed field in History's detail, lower case: after how many days an exchange rate counts as old
 #: src/lib/historyWords.ts
@@ -7661,10 +8145,20 @@ msgstr "Não é transferência"
 msgid "One-time Import · YNAB (API)"
 msgstr "Importação única · YNAB (API)"
 
+#. Report builder: one bar or row for each group of categories. See GLOSSARY.md
+#: src/reports/words.ts
+msgid "Category group"
+msgstr "Grupo de categorias"
+
 #. Button on Application management: put this suggestion back in the next download
 #: src/screens/TranslationReview.tsx
 msgid "Mark open"
 msgstr "Marcar como em aberto"
+
+#. Ledger health: every month has transactions
+#: src/screens/reports/LedgerHealth.tsx
+msgid "No gaps"
+msgstr "Sem lacunas"
 
 #. Shown when a list is empty on the Transfers screen
 #: src/screens/Transfers.tsx
@@ -7739,6 +8233,11 @@ msgstr "Confirmar e substituir"
 #: src/screens/ynab/results.tsx
 msgid "Imported"
 msgstr "Importado"
+
+#. Report builder, which dates: the months before this one, which is still running
+#: src/reports/words.ts
+msgid "{count, plural, one {Latest # whole month} other {Latest # whole months}}"
+msgstr "{count, plural, one {Último # mês completo} other {Últimos # meses completos}}"
 
 #: src/screens/Household.tsx
 msgid "Your hue, worn at the weight each mode needs — one colour cannot sit on both a white page and a dark one, so the brightness is worked out for you and the result is always readable."
@@ -7815,6 +8314,11 @@ msgstr "{inviter} convidou você para o {PRODUCT} como proprietário, em {househ
 msgid "Use the recovery code you kept when you set up {productName}. It works once; you will be given a new one."
 msgstr "Use o código de recuperação que você guardou quando configurou o {productName}. Ele funciona uma única vez; você receberá um novo."
 
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every two weeks"
+msgstr "A cada duas semanas"
+
 #: src/screens/Passkeys.tsx
 msgid "Passkeys are not set up on this server."
 msgstr "As chaves de acesso não estão configuradas neste servidor."
@@ -7830,6 +8334,11 @@ msgstr "qualquer pessoa com o link"
 #: src/screens/Receipts.tsx
 msgid "Matched"
 msgstr "Correspondida"
+
+#. Button on the report builder: puts this report on the Dashboard as a tile
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Add to dashboard"
+msgstr "Adicionar ao painel"
 
 #. Table cell on the Categories screen
 #: src/screens/Categories.tsx
@@ -7954,6 +8463,11 @@ msgstr "Duração"
 #: src/screens/Profile.tsx
 msgid "Your browser asks for your passkey when you make the new codes."
 msgstr "Seu navegador pede sua chave de acesso quando você gerar os novos códigos."
+
+#. Label of a dropdown on the report builder, followed by a state: Uncleared, Cleared or Locked. See GLOSSARY.md
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Only transactions that are"
+msgstr "Só transações que estão"
 
 #. Label on the household page. See GLOSSARY.md
 #: src/screens/Household.tsx
@@ -8154,6 +8668,7 @@ msgstr "sem histórico do git nem carimbo de build para consultar"
 msgid "Money out"
 msgstr "Saída de dinheiro"
 
+#. Column heading on Ledger health: noun, the statement's file name
 #. Column heading on the Application management screen
 #. Desktop app menu bar: the File menu
 #. Label of a form field on the Import screen
@@ -8163,6 +8678,7 @@ msgstr "Saída de dinheiro"
 #: src/components/Receipts.tsx
 #: src/screens/ApplicationManagement.tsx
 #: src/screens/Import.tsx
+#: src/screens/reports/LedgerHealth.tsx
 msgid "File"
 msgstr "Arquivo"
 
@@ -8175,12 +8691,26 @@ msgstr "Avisos de terceiros"
 msgid "Set up a new authenticator — a new phone, or one you no longer have. The current one keeps working until the new one is proved."
 msgstr "Configure um novo autenticador — um celular novo, ou um que você não tem mais. O atual continua funcionando até o novo ser comprovado."
 
+#: src/screens/reports/ReportBuilder.tsx
+msgid "This is all that is stored: the question, never the figures. A program with a key to this household can write one too."
+msgstr "É só isto que fica guardado: a pergunta, nunca os valores. Um programa com uma chave desta casa também pode escrever uma."
+
+#. Report series: money that came in
+#: src/reports/words.ts
+msgctxt "money"
+msgid "In"
+msgstr "Entradas"
+
 #. placeholder {0}: counted.length
 #. placeholder {1}: counted.length
 #. placeholder {2}: counted.length
 #: src/screens/Reconcile.tsx
 msgid "{0, plural, one {Finish and lock {1} row} other {Finish and lock {2} rows}}"
 msgstr "{0, plural, one {Concluir e bloquear {1} linha} other {Concluir e bloquear {2} linhas}}"
+
+#: src/screens/reports/Dashboard.tsx
+msgid "The dashboard is saved."
+msgstr "O painel foi salvo."
 
 #. placeholder {0}: chosen.currency
 #: src/screens/ExchangeRates.tsx
@@ -8251,6 +8781,11 @@ msgstr "Toda transação e toda regra que cita <0>{0}</0> passará a citar <1>{1
 msgid "last change {0}{1}"
 msgstr "última alteração {0}{1}"
 
+#. Column heading on Ledger health: a small square for each month
+#: src/screens/reports/LedgerHealth.tsx
+msgid "The last 18 months"
+msgstr "Os últimos 18 meses"
+
 #. Setup wizard, Overview: box in the overview diagram: its description. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -8261,11 +8796,6 @@ msgstr "Acompanhe seus gastos, mês a mês."
 #: src/screens/Admin.tsx
 msgid "Withdraw the reset link for {0}"
 msgstr "Revogar o link de redefinição de {0}"
-
-#. placeholder {0}: household.name
-#: src/screens/Reports.tsx
-msgid "Questions about {0}'s ledger. Nothing here changes anything: a report reads the register and is gone, which is why none of them appear in History."
-msgstr "Perguntas sobre o livro-caixa de {0}. Nada aqui muda coisa alguma: um relatório lê o registro e some, por isso nenhum deles aparece no Histórico."
 
 #. Button while the update request is sent
 #. Button while the update request is sent
@@ -8346,6 +8876,11 @@ msgstr "os quatro últimos, ou a parte que o banco imprime"
 msgid "Show the new version"
 msgstr "Ver a versão nova"
 
+#. Button on the report builder: verb, throws the unsaved changes away
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Revert"
+msgstr "Reverter"
+
 #: src/screens/Admin.tsx
 msgid "A suggestion, not a restriction: it fills in the address on the acceptance screen and the person can change it. <0>The link is the credential</0> — whoever opens it gets this role, so treat it like a password."
 msgstr "Uma sugestão, não uma restrição: preenche o endereço na tela de aceite e a pessoa pode alterá-lo. <0>O link é a credencial</0> — quem abri-lo recebe esta função, então trate-o como uma senha."
@@ -8359,6 +8894,11 @@ msgstr "O código-fonte, no GitHub"
 #: src/screens/Updates.tsx
 msgid "Updating"
 msgstr "Atualizando"
+
+#. Recurring payments: the price changed. An amount and a date
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Was {was} before {since}."
+msgstr "Era {was} antes de {since}."
 
 #: src/screens/Register.tsx
 msgid "Untick every row shown"
@@ -8502,6 +9042,10 @@ msgstr "Salvar no Drive/Dropbox…"
 msgid "How much the household has, all accounts together, at each month end — and what moved it."
 msgstr "Quanto a família tem, todas as contas juntas, no fim de cada mês, e o que fez isso mudar."
 
+#: src/screens/reports/Dashboard.tsx
+msgid "Choose a report…"
+msgstr "Escolha um relatório…"
+
 #: src/screens/Register.tsx
 msgid "Gather the accounts by country"
 msgstr "Reunir as contas por país"
@@ -8551,6 +9095,11 @@ msgstr "{code}: {figure} por 1 {base}, publicada em {published} ({from})"
 #: src/screens/Rules.tsx
 msgid "Put this back instead (leave empty to remove it)"
 msgstr "Colocar isto no lugar (deixe vazio para removê-lo)"
+
+#. placeholder {0}: one.uncleared
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{0, plural, one {# uncleared} other {# uncleared}}"
+msgstr "{0, plural, one {# não compensada} other {# não compensadas}}"
 
 #: src/screens/Register.tsx
 msgid "Drag to resize · double-click to reset every column"
@@ -8637,13 +9186,15 @@ msgstr "Desanexar este comprovante?"
 #. Label of a form field on the Register screen: noun, what a transaction was for. See GLOSSARY.md
 #. Label on the Register screen: noun, what a transaction was for. See GLOSSARY.md
 #. Name of a fact on the Reimbursements report: noun, what a transaction was for. See GLOSSARY.md
+#. Report builder: one bar or row for each category. See GLOSSARY.md
 #. Screen-reader name on the Import screen: noun, what a transaction was for. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, what a transaction was for. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, what a transaction was for. See GLOSSARY.md
+#: src/reports/Entries.tsx
+#: src/reports/words.ts
 #: src/screens/Categories.tsx
 #: src/screens/Import.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
 #: src/screens/reports/Reimbursements.tsx
 msgid "Category"
 msgstr "Categoria"
@@ -8692,10 +9243,10 @@ msgstr "Isto prova que foi você quem instalou este servidor."
 #. Table cell on the Register screen: noun, the free-text line of a transaction. See GLOSSARY.md
 #. Teaching a statement format: what a column of the bank's file is. A second line of text kept as the transaction's note
 #: src/components/TeachFormat.tsx
+#: src/reports/Entries.tsx
 #: src/screens/Import.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
 #: src/screens/reports/Reimbursements.tsx
 #: src/screens/Transfer.tsx
 msgid "Memo"
@@ -8733,6 +9284,11 @@ msgstr "O servidor redefiniu a senha de {user}"
 #: src/screens/Updates.tsx
 msgid "Try again"
 msgstr "Tentar de novo"
+
+#. Name of a report: bills and subscriptions that come back at a steady interval
+#: src/screens/Reports.tsx
+msgid "Recurring payments"
+msgstr "Pagamentos recorrentes"
 
 #: src/screens/Admin.tsx
 msgid "You cannot disable yourself"
@@ -8788,6 +9344,11 @@ msgstr "transações sem taxa"
 #: src/App.tsx
 msgid "Invitation"
 msgstr "Convite"
+
+#. Button that saves a report under the name just typed
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Save report"
+msgstr "Salvar relatório"
 
 #. Column heading on the Payee Categorisation screen
 #. Column name shown beside a value on phones on the Payee Categorisation screen
@@ -8875,6 +9436,11 @@ msgstr "Um backup foi feito antes. Isso pode levar um minuto."
 #: src/screens/ExchangeRates.tsx
 msgid "Added {0} rates, {1} unchanged, {2}."
 msgstr "{0} taxas adicionadas, {1} sem alteração, {2}."
+
+#. Label of a dropdown on the Dashboard while arranging tiles
+#: src/screens/reports/Dashboard.tsx
+msgid "Add a tile"
+msgstr "Adicionar um bloco"
 
 #. Setup wizard, Second step (web): explanation in the "About this step" panel. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -9099,6 +9665,11 @@ msgstr "O servidor tornou {user} proprietário"
 msgid "your own transfers"
 msgstr "suas próprias transferências"
 
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every month"
+msgstr "Todo mês"
+
 #. A changed field in History's detail, lower case: whether an account is closed
 #. Beside an account flagged closed on the Net Worth report
 #. Tag beside a name on the one-time import's mapping step: adjective, an account no longer in use. See GLOSSARY.md
@@ -9125,6 +9696,11 @@ msgstr "Aplicadas enquanto o extrato é lido, então <0>CARREFOUR MADRID 4432</0
 msgctxt "setup wizard"
 msgid "Review & finish"
 msgstr "Revisar e concluir"
+
+#. Button on the Dashboard while arranging tiles: puts back the tiles the app comes with
+#: src/screens/reports/Dashboard.tsx
+msgid "Reset to default"
+msgstr "Voltar ao padrão"
 
 #. Text on the receipts
 #: src/components/Receipts.tsx
@@ -9184,6 +9760,10 @@ msgctxt "setup wizard"
 msgid "You see every row before anything is saved."
 msgstr "Você vê cada linha antes de qualquer coisa ser salva."
 
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Click any bar or figure for the transactions behind it."
+msgstr "Clique em qualquer barra ou valor para ver as transações por trás."
+
 #. Label on the Payees screen
 #. placeholder {0}: kept.name
 #: src/screens/Payees.tsx
@@ -9217,6 +9797,8 @@ msgid "Jump to date"
 msgstr "Ir para a data"
 
 #. Row on the Income vs Expense report: what work paid back beyond what was spent, counted as income
+#. Row on the Income vs Expense report: what work paid back beyond what was spent, counted as income
+#: src/reports/words.ts
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Reimbursement surplus"
 msgstr "Excedente de reembolsos"
@@ -9308,6 +9890,11 @@ msgstr "Taxas manuais"
 #: src/screens/Register.tsx
 msgid "Not reimbursed yet"
 msgstr "Ainda não reembolsada"
+
+#. Label of a date field on the report builder
+#: src/screens/reports/ReportBuilder.tsx
+msgid "First day"
+msgstr "Primeiro dia"
 
 #: src/screens/Profile.tsx
 msgid "You sign in with a passkey, or with your password and authenticator code."
@@ -9403,8 +9990,12 @@ msgctxt "setup wizard"
 msgid "Change it any time, add more later"
 msgstr "Mude quando quiser, adicione mais depois"
 
+#. placeholder {0}: `${one.account_name}, ${words[check]}`
 #. placeholder {0}: cell.title
+#. placeholder {0}: one.payee_name
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/LedgerHealth.tsx
+#: src/screens/reports/RecurringPayments.tsx
 msgid "What went into {0}"
 msgstr "O que compõe {0}"
 
@@ -9500,6 +10091,16 @@ msgstr "leitura"
 msgid "Not for this account"
 msgstr "Não é desta conta"
 
+#. Heading on Recurring payments: money that comes in at a steady interval
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Regular income"
+msgstr "Receitas regulares"
+
+#. Under a balance: it is today's, because the month is still running
+#: src/reports/ReportView.tsx
+msgid "As of today"
+msgstr "Na data de hoje"
+
 #. Column heading on Application management's suggestions: the message's English source
 #. Column name shown beside a value on phones on Application management's suggestions
 #. Review mode: label of the message's English source
@@ -9513,6 +10114,11 @@ msgstr "Inglês"
 msgctxt "setup wizard"
 msgid "Currency"
 msgstr "Moeda"
+
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every three months"
+msgstr "A cada três meses"
 
 #. Table cell on the receipts
 #: src/screens/Receipts.tsx
@@ -9531,6 +10137,11 @@ msgstr "Em vez disso, cada moeda é totalizada separadamente. Nada nesta tela so
 #: src/screens/ynab/results.tsx
 msgid "Rows in the source"
 msgstr "Linhas na origem"
+
+#. Button that confirms deleting a saved report: verb
+#: src/screens/reports/AllReports.tsx
+msgid "Delete the report"
+msgstr "Excluir o relatório"
 
 #. Button on the Accounts screen: verb
 #. Button on the Accounts screen: verb
@@ -9687,7 +10298,7 @@ msgctxt "setup wizard"
 msgid "Change language"
 msgstr "Trocar idioma"
 
-#: src/screens/reports/IncomeExpense.tsx
+#: src/reports/Entries.tsx
 msgid "Click a transaction to open it in Transactions, in a new tab."
 msgstr "Clique numa transação para abri-la em Transações, numa nova aba."
 
@@ -9707,6 +10318,7 @@ msgstr "favorecido"
 
 #. Said after the settings were kept
 #: src/screens/ExchangeRates.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Saved."
 msgstr "Salvo."
 
@@ -9766,6 +10378,11 @@ msgstr "Escolha uma pasta que você consiga ver, em Documentos ou uma que sincro
 msgid "Last rate"
 msgstr "Última taxa"
 
+#. Heading on the All reports screen: the reports the app comes with
+#: src/screens/reports/AllReports.tsx
+msgid "Built in"
+msgstr "Do aplicativo"
+
 #: src/components/CurrencyAccounts.tsx
 #: src/screens/Accounts.tsx
 msgid "no country set"
@@ -9780,15 +10397,18 @@ msgid "{0, plural, one {Move {1} row} other {Move {2} rows}}"
 msgstr "{0, plural, one {Mover {1} linha} other {Mover {2} linhas}}"
 
 #: src/screens/Reports.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "That report does not exist."
 msgstr "Esse relatório não existe."
 
+#. Text on a dropdown that picks several on the Income vs Expense report
 #. Text on a dropdown that picks several on the Income vs Expense report
 #. Text on a dropdown that picks several on the Net Worth report
 #. Text on a dropdown that picks several on the Register screen
 #: src/screens/Register.tsx
 #: src/screens/reports/IncomeExpense.tsx
 #: src/screens/reports/NetWorth.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "All accounts"
 msgstr "Todas as contas"
 
@@ -9799,6 +10419,7 @@ msgid "This file looks like it is for <0>{0}</0> ({1}), not the account chosen a
 msgstr "Este arquivo parece ser de <0>{0}</0> ({1}), não da conta escolhida acima."
 
 #. Column heading on Browse rates: the rate's date
+#. Column heading on Ledger health: when a statement was imported. See GLOSSARY.md
 #. Column heading on the Exchange rates page: the day or month a rate is for
 #. Column heading on the Income vs Expense report: noun. See GLOSSARY.md
 #. Column heading on the Net Worth report. See GLOSSARY.md
@@ -9822,12 +10443,13 @@ msgstr "Este arquivo parece ser de <0>{0}</0> ({1}), não da conta escolhida aci
 #. Name of a fact on the Reimbursements report: noun. See GLOSSARY.md
 #. Teaching a statement format: what a column of the bank's file is. The date of each transaction
 #: src/components/TeachFormat.tsx
+#: src/reports/Entries.tsx
 #: src/screens/ExchangeRates.tsx
 #: src/screens/exchangeRates/Browse.tsx
 #: src/screens/Import.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/LedgerHealth.tsx
 #: src/screens/reports/NetWorth.tsx
 #: src/screens/reports/Reimbursements.tsx
 #: src/screens/Transfer.tsx
@@ -9950,6 +10572,11 @@ msgctxt "starting balance rows"
 msgid "Import"
 msgstr "Importar"
 
+#. After an account's name, lower case: its transactions not yet seen on a statement. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "uncleared"
+msgstr "não compensadas"
+
 #. Screen-reader name of the Register's button for more currencies
 #. placeholder {0}: rest.length
 #. placeholder {1}: rest.length
@@ -9989,6 +10616,11 @@ msgstr "Sobre o projeto"
 #: src/lib/historyWords.ts
 msgid "Demo data"
 msgstr "Dados de demonstração"
+
+#. Name of a built-in report
+#: src/reports/words.ts
+msgid "Spending by category"
+msgstr "Gastos por categoria"
 
 #: src/screens/Admin.tsx
 msgid "Yes, withdraw it"
@@ -10084,6 +10716,14 @@ msgstr "Importe extratos a partir dessa data, até onde o seu banco deixar baixa
 msgid "Close without saving your changes?"
 msgstr "Fechar sem salvar suas alterações?"
 
+#: src/screens/reports/RecurringPayments.tsx
+msgid "The amount varies."
+msgstr "O valor varia."
+
+#: src/screens/reports/ReportBuilder.tsx
+msgid "The last day is before the first one."
+msgstr "O último dia é anterior ao primeiro."
+
 #: src/screens/Categories.tsx
 msgid "New transactions arrive blank and you choose each time. Right for a payee that is genuinely different every time."
 msgstr "As novas transações chegam em branco e você escolhe a cada vez. Certo para um favorecido que é realmente diferente a cada vez."
@@ -10110,6 +10750,16 @@ msgstr "{0, plural, one {Um comprovante será excluído.} other {{1} comprovante
 #: src/lib/labels.ts
 msgid "Current accounts"
 msgstr "Contas correntes"
+
+#. Report builder, how a report is drawn: a bar chart with the parts on top of each other
+#: src/reports/words.ts
+msgid "Stacked bars"
+msgstr "Barras empilhadas"
+
+#. Heading on Recurring payments: payments that used to recur and no longer do
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Stopped"
+msgstr "Interrompidos"
 
 #: src/screens/Admin.tsx
 msgid "To create a new user, use the <0>Invitation link</0>."
@@ -10877,6 +11527,11 @@ msgstr "Selecionar {0} para {1}, {2}"
 msgid "expired"
 msgstr "expirado"
 
+#. Label of a filter on the report builder. See GLOSSARY.md
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Only these payees"
+msgstr "Só estes favorecidos"
+
 #: src/screens/ResetAccount.tsx
 msgid "If you did not expect this, tell an owner of this instance before you go on."
 msgstr "Se você não esperava por isso, avise um proprietário desta instância antes de continuar."
@@ -10886,6 +11541,11 @@ msgstr "Se você não esperava por isso, avise um proprietário desta instância
 #: src/screens/Transfer.tsx
 msgid "Amount leaving ({0})"
 msgstr "Valor que sai ({0})"
+
+#. placeholder {0}: listText(panel.missing_months.map(monthLabel))
+#: src/reports/ReportView.tsx
+msgid "No transactions at all in {0}: probably not imported, rather than nothing spent."
+msgstr "Nenhuma transação em {0}: provavelmente não importado, e não sem gastos."
 
 #. Column heading on the one-time import's mapping step
 #. Column heading on the one-time import's mapping step
@@ -10907,6 +11567,13 @@ msgstr "<0>{0} selecionados.</0> Excluí-los é um único ato, então um só des
 #: src/screens/TransferSections.tsx
 msgid "Description"
 msgstr "Descrição"
+
+#. Button on a report: show the chart instead of the table of its figures
+#. Button on a report: show the chart instead of the table of its figures
+#: src/screens/reports/Dashboard.tsx
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Chart"
+msgstr "Gráfico"
 
 #. Desktop app dialog button: open the folder holding the new backup
 #: ../desktop/src/words.ts
@@ -11013,6 +11680,10 @@ msgstr "Como conectar"
 msgid "Make {0} an owner?"
 msgstr "Tornar {0} proprietário?"
 
+#: src/screens/reports/RecurringPayments.tsx
+msgid "No bills or subscriptions found that are still being paid."
+msgstr "Nenhuma conta ou assinatura ainda em pagamento foi encontrada."
+
 #. placeholder {0}: offer.count
 #: src/screens/Import.tsx
 msgid "<0>{0} other line has the same payee</0> and no category of their own."
@@ -11020,6 +11691,8 @@ msgstr "<0>{0} outra linha tem o mesmo favorecido</0> e nenhuma categoria própr
 
 #. Button on the Register screen: verb
 #. Button on the Your account panel: verb
+#. Column heading on a report's list of balances: noun, what the month added or took
+#: src/reports/RowsBehind.tsx
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
 msgid "Change"
@@ -11047,6 +11720,12 @@ msgstr "Não sabe quanto uma conta tinha anos atrás? Comece hoje com o saldo de
 #: src/screens/Import.tsx
 msgid "This lands as one entry in History, so the whole import can be undone in one go."
 msgstr "Isto entra como um único registro no Histórico, então a importação inteira pode ser desfeita de uma vez."
+
+#. Headline on Recurring payments: what a year of the recurring payments in this currency comes to
+#. placeholder {0}: one.currency
+#: src/screens/reports/RecurringPayments.tsx
+msgid "A year of them, {0}"
+msgstr "Um ano deles, {0}"
 
 #. Column heading on the Admin screen: noun, an email address
 #. Label of a form field on the invitation page: noun, an email address
@@ -11120,6 +11799,11 @@ msgstr "Entre duas das suas contas — duas linhas, um ato"
 #: src/screens/Profile.tsx
 msgid "One household per key. Two households means two keys."
 msgstr "Uma casa por chave. Duas casas, duas chaves."
+
+#. Label of a filter on the report builder. See GLOSSARY.md
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Only these accounts"
+msgstr "Só estas contas"
 
 #. State of a suggestion: not yet in the catalogs, so in the next download
 #: src/screens/TranslationReview.tsx
@@ -11216,17 +11900,23 @@ msgstr "Todas as distribuições instaladas neste ambiente, com a versão realme
 msgid "Discard this staged import?"
 msgstr "Descartar esta importação preparada?"
 
+#. Column heading on Ledger health: how many transactions have no category. See GLOSSARY.md
 #. Label on the Import screen: having no category. See GLOSSARY.md
 #. Label on the Income vs Expense report: having no category. See GLOSSARY.md
 #. Label on the Income vs Expense report: having no category. See GLOSSARY.md
+#. Label on the Income vs Expense report: having no category. See GLOSSARY.md
+#. Name of a built-in report: how many transactions have no category. See GLOSSARY.md
 #. Option in a dropdown on the Register screen: having no category. See GLOSSARY.md
 #. Option in a dropdown on the Register screen: having no category. See GLOSSARY.md
 #. Option in a dropdown on the one-time import's mapping step: having no category. See GLOSSARY.md
 #. Row state in the one-time import's category mapping: no category. See GLOSSARY.md
 #: src/lib/labels.ts
+#: src/reports/words.ts
 #: src/screens/Import.tsx
 #: src/screens/Register.tsx
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/LedgerHealth.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/ynab/mapping.tsx
 msgid "Uncategorised"
 msgstr "Sem categoria"
@@ -11541,6 +12231,11 @@ msgstr "Todos os idiomas (JSON)"
 msgid "outflow column"
 msgstr "coluna de saída"
 
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every year"
+msgstr "Todo ano"
+
 #: src/screens/reports/Reimbursements.tsx
 msgid "Each one with the expenses linked to it."
 msgstr "Cada um com as despesas vinculadas a ele."
@@ -11564,12 +12259,14 @@ msgstr "Vincular todas ({0})"
 #. Column name shown beside a value on phones on the Categories screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Rules screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Heading on the Categories screen: noun, who was paid or who paid. See GLOSSARY.md
+#. Heading over the list of payees in a filter. See GLOSSARY.md
 #. Label on the household page: noun, who was paid or who paid. See GLOSSARY.md
 #. Name of a fact on the one-time import's results: noun, who was paid or who paid. See GLOSSARY.md
 #. Screen title on the Payees screen: noun, who was paid or who paid. See GLOSSARY.md
 #: src/screens/Categories.tsx
 #: src/screens/Household.tsx
 #: src/screens/Payees.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/Rules.tsx
 #: src/screens/ynab/results.tsx
 msgid "Payees"
@@ -11650,6 +12347,16 @@ msgstr "<0>Última verificação.</0> {count} linhas voltam a ser como eram {0}.
 msgid "Duplicates imported anyway"
 msgstr "Duplicatas importadas mesmo assim"
 
+#. placeholder {0}: Math.max(age, 0)
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{0, plural, one {# day ago} other {# days ago}}"
+msgstr "{0, plural, one {há # dia} other {há # dias}}"
+
+#. Report builder, the choice under Split by: keep one figure for each month
+#: src/reports/words.ts
+msgid "Nothing"
+msgstr "Nada"
+
 #: src/screens/Categories.tsx
 msgid "how this works"
 msgstr "como isto funciona"
@@ -11683,6 +12390,11 @@ msgstr "{0} poderá administrar esta instância: pessoas, casas e convites."
 #: src/screens/Profile.tsx
 msgid "Current password"
 msgstr "Senha atual"
+
+#. Report builder, what a report shows: all three side by side
+#: src/reports/words.ts
+msgid "Money in, out and net"
+msgstr "Entradas, saídas e líquido"
 
 #. What kind of row changed, lower case, singular, in History beside its id
 #: src/lib/historyWords.ts
@@ -11804,6 +12516,7 @@ msgstr "Se esquecer a senha, este é o único jeito de voltar a entrar."
 msgid "Ignore it and carry on"
 msgstr "Ignorar e continuar"
 
+#. Sentence on a report's list of transactions
 #. Sentence on the Income vs Expense report
 #. Sentence on the Payees screen
 #. Text in the help panel while its articles load
@@ -11816,12 +12529,23 @@ msgstr "Ignorar e continuar"
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
 #. Text on the app's menu and frame
+#. Text on the app's menu and frame
+#. Text on the app's menu and frame
+#. Text on the app's menu and frame
+#. Text on the app's menu and frame
+#. Text on the app's menu and frame
+#. Text on the app's menu and frame
 #: src/App.tsx
 #: src/help/HelpPanel.tsx
+#: src/reports/RowsBehind.tsx
 #: src/screens/Payees.tsx
+#: src/screens/reports/Dashboard.tsx
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/LedgerHealth.tsx
 #: src/screens/reports/NetWorth.tsx
+#: src/screens/reports/RecurringPayments.tsx
 #: src/screens/reports/Reimbursements.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/Setup.tsx
 msgid "Loading…"
 msgstr "Carregando…"
@@ -11895,6 +12619,11 @@ msgstr "{0, plural, one {{1} transação} other {{2} transações}}"
 msgid "fee column"
 msgstr "coluna de tarifa"
 
+#. Report builder, what a report shows: money that went out
+#: src/reports/words.ts
+msgid "Spending"
+msgstr "Gastos"
+
 #. Column heading on the Reimbursements report: paid back by work
 #. Name of a figure on the Reimbursements report: paid back by work
 #: src/screens/reports/Reimbursements.tsx
@@ -11911,6 +12640,7 @@ msgstr "Recuperado"
 #. Column heading on the rates import. See GLOSSARY.md
 #. Column name shown beside a value on phones on the Accounts screen: noun. See GLOSSARY.md
 #. Column name shown beside a value on phones on the accounts import: noun. See GLOSSARY.md
+#. Label of a dropdown on the report builder: noun. See GLOSSARY.md
 #. Label of a field on the Exchange rates page. See GLOSSARY.md
 #. Label of a filter on the Exchange rates page. See GLOSSARY.md
 #. Label of a form field on the Accounts screen: noun. See GLOSSARY.md
@@ -11934,8 +12664,14 @@ msgstr "Recuperado"
 #: src/screens/reports/IncomeExpense.tsx
 #: src/screens/reports/NetWorth.tsx
 #: src/screens/reports/Reimbursements.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Currency"
 msgstr "Moeda"
+
+#. placeholder {0}: formatCount(panel.series.length)
+#: src/reports/ReportView.tsx
+msgid "Only the {0} largest are listed. The total is of them all."
+msgstr "Só os {0} maiores aparecem na lista. O total é de todos."
 
 #. Application management, Where the files are: note on the Setup token row
 #: src/lib/labels.ts
@@ -11962,6 +12698,11 @@ msgstr "destaque"
 msgid "How the amounts are put together"
 msgstr "Como os valores são calculados"
 
+#. Option on a Dashboard tile: how many of the four columns it takes
+#: src/screens/reports/Dashboard.tsx
+msgid "Width {wide} of 4"
+msgstr "Largura {wide} de 4"
+
 #. What the import detected: comma or point before decimals. Lower case, inside a list
 #: src/lib/labels.ts
 msgid "decimal separator"
@@ -11984,6 +12725,13 @@ msgstr "nenhuma fonte da cadeia publica uma taxa para ela."
 #: src/screens/Admin.tsx
 msgid "None yet."
 msgstr "Nenhum ainda."
+
+#. Button on the Dashboard, and the name of the screen it opens: noun, where a report is put together
+#. Button on the Dashboard, and the name of the screen it opens: noun, where a report is put together
+#: src/App.tsx
+#: src/screens/reports/Dashboard.tsx
+msgid "Report builder"
+msgstr "Editor de relatórios"
 
 #: src/components/TeachFormat.tsx
 msgid "One column has two jobs that cannot share a column. Give each its own."
@@ -12035,6 +12783,8 @@ msgid "Categorisation"
 msgstr "Categorização"
 
 #. Row on the Income vs Expense report: what work paid back short of what was spent, counted as an expense
+#. Row on the Income vs Expense report: what work paid back short of what was spent, counted as an expense
+#: src/reports/words.ts
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Reimbursement shortfall"
 msgstr "Déficit de reembolsos"
@@ -12053,6 +12803,11 @@ msgstr "Reembolsadas, com o pagamento"
 msgctxt "history table"
 msgid "household"
 msgstr "casa"
+
+#. After an account's name, lower case: its spending that has no receipt. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "without a receipt"
+msgstr "sem comprovante"
 
 #. While a fetch runs: codes, source, this request's dates, which request (4 of 12), the whole range
 #: src/screens/ExchangeRates.tsx
@@ -12081,6 +12836,11 @@ msgstr "{others, plural, one {Você ainda vai poder entrar com sua outra chave d
 msgid "Your authenticator is removed. You sign in with your password and a passkey."
 msgstr "Seu aplicativo autenticador foi removido. Você entra com sua senha e uma chave de acesso."
 
+#. Name of a built-in report
+#: src/reports/words.ts
+msgid "Spending by payee"
+msgstr "Gastos por favorecido"
+
 #: src/screens/Rules.tsx
 msgid "Every rule of this kind gets a turn, in this order, each one working on what the last one left."
 msgstr "Cada regra deste tipo tem sua vez, nesta ordem, cada uma trabalhando com o que a anterior deixou."
@@ -12108,6 +12868,11 @@ msgstr "Nada se perdeu: o livro-caixa como estava fica no backup feito logo ante
 #: src/screens/ApplicationManagement.tsx
 msgid "Schema"
 msgstr "Esquema"
+
+#. Column heading on Ledger health: the part of the spending that has one. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "With a receipt"
+msgstr "Com comprovante"
 
 #. Updates section: outcome of an update, with the time it finished and how long it took
 #: src/screens/Updates.tsx
@@ -12196,10 +12961,12 @@ msgstr "{0} (como os relatórios usam)"
 msgid "opening balance"
 msgstr "saldo inicial"
 
+#. Ledger health: this account was never reconciled. See GLOSSARY.md
 #. Table cell on the passkeys panel: has never happened
 #. Value of the Last fetch tile when nobody has fetched rates
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Passkeys.tsx
+#: src/screens/reports/LedgerHealth.tsx
 msgid "Never"
 msgstr "Nunca"
 
@@ -12257,6 +13024,11 @@ msgstr "Escolha um backup para restaurar"
 msgid "Keep it plugged in and awake until this finishes. If it sleeps, the update resumes or rolls back when it wakes."
 msgstr "Mantenha-o na tomada e sem entrar em repouso até isto terminar. Se ele entrar em repouso, a atualização continua ou é revertida quando ele acordar."
 
+#. Label of a dropdown on the report builder: which kind of chart or table
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Shown as"
+msgstr "Mostrar como"
+
 #: src/screens/reports/NetWorth.tsx
 msgid "{emptyAtStart, plural, one {# account had no rows yet at the start of the range and counts as nothing until its first one. } other {# accounts had no rows yet at the start of the range and count as nothing until their first one. }}"
 msgstr "{emptyAtStart, plural, one {# conta não tinha lançamentos no início do período e conta como zero até o primeiro. } other {# contas não tinham lançamentos no início do período e contam como zero até o primeiro. }}"
@@ -12280,6 +13052,10 @@ msgstr "Um código de recuperação"
 #: src/screens/Register.tsx
 msgid "Hide filters"
 msgstr "Ocultar filtros"
+
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Inferred from the payments above and nothing else. The dates and amounts are estimates, not scheduled payments."
+msgstr "Deduzido dos pagamentos acima e de nada mais. As datas e os valores são estimativas, não pagamentos agendados."
 
 #. Setup wizard, Setup token (web): title of the step. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -12310,12 +13086,19 @@ msgstr "{0, plural, one {{1} linha} other {{2} linhas}}"
 msgid "A reset link for {name} is already pending. This one replaces it, and what that one reset stays reset."
 msgstr "Já existe um link de redefinição pendente para {name}. Este o substitui, e o que aquele redefiniu continua redefinido."
 
+#. Beside a report's name: it has changes nobody has saved
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Not saved"
+msgstr "Não salvo"
+
 #: src/screens/reports/Reimbursements.tsx
 msgid "No payment linked yet"
 msgstr "Nenhum pagamento vinculado ainda"
 
 #. Choice on the Income vs Expense report: every currency, converted into the household's base currency
+#. Choice on the Income vs Expense report: every currency, converted into the household's base currency
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "All, in {base}"
 msgstr "Todas, em {base}"
 
@@ -12492,6 +13275,11 @@ msgstr "a cópia com dados ocultos que `/db` serve, se alguma foi gerada"
 msgid "This file's name carries <0>{0}</0>. Keep it as <1>{1}</1>'s IBAN, so its next statement picks the account itself?"
 msgstr "O nome deste arquivo traz <0>{0}</0>. Guardar como IBAN de <1>{1}</1>, para que o próximo extrato escolha a conta sozinho?"
 
+#. Option on the report builder: accounts in this currency alone
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Only {currency}"
+msgstr "Só {currency}"
+
 #. State of a fetch of exchange rates: still going
 #: src/screens/ExchangeRates.tsx
 msgid "Running"
@@ -12501,6 +13289,12 @@ msgstr "Em andamento"
 #: src/screens/Admin.tsx
 msgid "Disabling…"
 msgstr "Desativando…"
+
+#. Under a balance: the month it is the balance of
+#. placeholder {0}: monthLabel(last)
+#: src/reports/ReportView.tsx
+msgid "At the end of {0}"
+msgstr "No fim de {0}"
 
 #. Column heading on the accounts import: noun, a line of a file
 #. Column heading on the rates import: noun, a line of a file
@@ -12791,6 +13585,11 @@ msgstr "Importar contas de um arquivo"
 msgid "* Some accounts had no rows yet at that date and count as nothing there: an early bar can be missing imports rather than missing money."
 msgstr "* Algumas contas ainda não tinham lançamentos nessa data e contam como zero: uma barra antiga pode refletir importações que faltam, não dinheiro que falta."
 
+#. Ledger health: an empty account
+#: src/screens/reports/LedgerHealth.tsx
+msgid "No transactions yet"
+msgstr "Nenhuma transação ainda"
+
 #: src/screens/Profile.tsx
 msgid "You have not given a key to anything."
 msgstr "Você não deu uma chave para nada."
@@ -12818,7 +13617,7 @@ msgid "{0, plural, one {{1} import was read with this format. It keeps its lines
 msgstr "{0, plural, one {{1} importação foi lida com este formato. Ela mantém as suas linhas.} other {{2} importações foram lidas com este formato. Elas mantêm as suas linhas.}}"
 
 #. Screen-reader text after a date on the Income vs Expense report's transaction list
-#: src/screens/reports/IncomeExpense.tsx
+#: src/reports/Entries.tsx
 msgid ", open in Transactions in a new tab"
 msgstr ", abrir em Transações numa nova aba"
 
@@ -12827,6 +13626,11 @@ msgstr ", abrir em Transações numa nova aba"
 msgid "Resets"
 msgstr "Redefinições"
 
+#. Report builder, how a report is drawn: how many there are, not what they come to
+#: src/reports/words.ts
+msgid "Number of transactions"
+msgstr "Número de transações"
+
 #: src/screens/reports/NetWorth.tsx
 msgid "The filters above let through {counted}, in {inCurrencies}."
 msgstr "Os filtros acima deixam passar {counted}, em {inCurrencies}."
@@ -12834,6 +13638,11 @@ msgstr "Os filtros acima deixam passar {counted}, em {inCurrencies}."
 #: src/screens/OneTimeImport.tsx
 msgid "Reading what YNAB holds…"
 msgstr "Lendo o que o YNAB tem…"
+
+#. Report builder, only transactions in this state: not yet seen on a statement. See GLOSSARY.md
+#: src/reports/words.ts
+msgid "Uncleared"
+msgstr "Não compensadas"
 
 #. Setup wizard, Household: suggested household name. See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -12877,6 +13686,11 @@ msgstr "Fixo no claro, seja qual for a configuração deste dispositivo."
 #: src/lib/fx.ts
 msgid "base currency"
 msgstr "moeda base"
+
+#. Under a number of transactions: what they come to
+#: src/reports/ReportView.tsx
+msgid "adding up to {worth}"
+msgstr "que somam {worth}"
 
 #: src/lib/signInChanges.ts
 msgid "{by} reset {user}'s password"
@@ -13121,7 +13935,9 @@ msgid "Where it is held"
 msgstr "Onde está"
 
 #. Label on the date range picker
+#. Label on the date range picker
 #: src/components/DateRange.tsx
+#: src/reports/words.ts
 msgid "All dates"
 msgstr "Todas as datas"
 
@@ -13150,6 +13966,16 @@ msgstr "Sim, tornar proprietário"
 #: src/screens/Accounts.tsx
 msgid "What banks call it"
 msgstr "Como os bancos a chamam"
+
+#. Name of a report: how complete and checked the household's transactions are
+#: src/screens/Reports.tsx
+msgid "Ledger health"
+msgstr "Saúde do livro-caixa"
+
+#. Name of a built-in report: a square for each day, darker for more spent
+#: src/reports/words.ts
+msgid "Spend calendar"
+msgstr "Calendário de gastos"
 
 #: src/screens/Import.tsx
 msgid "Empty it to go back to the suggestion."
@@ -13364,6 +14190,7 @@ msgstr "{0, plural, one {{who} também está aqui} other {{who} também estão a
 msgid "{by} reset your password and your second step for {email} on {when}. Every browser that was signed in as you has been signed out. Set both again below."
 msgstr "{by} redefiniu sua senha e sua segunda etapa para {email} em {when}. Todos os navegadores em que você estava conectado foram desconectados. Configure as duas de novo abaixo."
 
+#. Button on a Dashboard tile: verb, takes the tile off and keeps the report
 #. Button on the Accounts screen: verb
 #. Button on the Register screen: verb
 #. Button on the passkeys panel: verb
@@ -13373,6 +14200,7 @@ msgstr "{by} redefiniu sua senha e sua segunda etapa para {email} em {when}. Tod
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Passkeys.tsx
 #: src/screens/Register.tsx
+#: src/screens/reports/Dashboard.tsx
 msgid "Remove"
 msgstr "Remover"
 
@@ -13425,6 +14253,8 @@ msgstr "Janela"
 msgid "Difference"
 msgstr "Diferença"
 
+#. Column heading on Recurring payments: noun, who is paid. See GLOSSARY.md
+#. Column heading on Recurring payments: noun, who is paid. See GLOSSARY.md
 #. Column heading on the Income vs Expense report: noun, who was paid or who paid. See GLOSSARY.md
 #. Column heading on the Payee Categorisation screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Column heading on the Reconcile screen: noun, who was paid or who paid. See GLOSSARY.md
@@ -13437,18 +14267,21 @@ msgstr "Diferença"
 #. Label on the Import screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Label on the Register screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Name of a fact on the Reimbursements report: noun, who was paid or who paid. See GLOSSARY.md
+#. Report builder: one bar or row for each payee. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Screen-reader name on the Register screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Table cell on the Payees screen: noun, who was paid or who paid. See GLOSSARY.md
 #. Table cell on the Register screen: noun, who was paid or who paid. See GLOSSARY.md
 #: src/App.tsx
+#: src/reports/Entries.tsx
+#: src/reports/words.ts
 #: src/screens/Import.tsx
 #: src/screens/PayeeCategorisation.tsx
 #: src/screens/Payees.tsx
 #: src/screens/Reconcile.tsx
 #: src/screens/Register.tsx
-#: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/RecurringPayments.tsx
 #: src/screens/reports/Reimbursements.tsx
 #: src/screens/ynab/results.tsx
 msgid "Payee"
@@ -13481,6 +14314,11 @@ msgctxt "setup wizard"
 msgid "Opens Import next"
 msgstr "Abre Importar em seguida"
 
+#. Name of a built-in report
+#: src/reports/words.ts
+msgid "Balance over time"
+msgstr "Saldo ao longo do tempo"
+
 #. Net Worth report: the accounts that do not say which country they are in
 #. Net Worth report: the accounts that do not say which country they are in
 #: src/screens/reports/NetWorth.tsx
@@ -13497,20 +14335,36 @@ msgstr "Detalhes técnicos"
 msgid "Nothing has changed yet — your current authenticator keeps working until a code proves the new one pairs."
 msgstr "Nada mudou ainda — seu autenticador atual continua funcionando até um código comprovar que o novo está pareado."
 
+#. Screen-reader name of a button on a Dashboard tile: opens the report in the builder
+#: src/screens/reports/Dashboard.tsx
+msgid "Open {name}"
+msgstr "Abrir {name}"
+
+#. Button on the Reports screen. See GLOSSARY.md
 #. Button on the Reports screen. See GLOSSARY.md
 #. Menu item and the name of its screen. See GLOSSARY.md
 #. Screen title on the Reports screen. See GLOSSARY.md
-#. Screen title on the Reports screen. See GLOSSARY.md
 #: src/App.tsx
 #: src/screens/Reports.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Reports"
 msgstr "Relatórios"
+
+#. Column heading on Recurring payments: an estimated date
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Next expected"
+msgstr "Próximo previsto"
 
 #. Setup wizard, Second step (web): label. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
 msgid "Can't scan? Enter this key by hand:"
 msgstr "Não consegue ler? Digite esta chave:"
+
+#. placeholder {0}: answer.transfers_counted
+#: src/reports/ReportView.tsx
+msgid "{0, plural, one {Includes # transfer to or from an account outside this filter.} other {Includes # transfers to or from accounts outside this filter.}}"
+msgstr "{0, plural, one {Inclui # transferência de ou para uma conta fora deste filtro.} other {Inclui # transferências de ou para contas fora deste filtro.}}"
 
 #: src/screens/Import.tsx
 msgid "a note for this row"
@@ -13542,6 +14396,10 @@ msgctxt "history table"
 msgid "ignored identifier suggestion"
 msgstr "sugestão de identificador ignorada"
 
+#: src/screens/reports/Dashboard.tsx
+msgid "The buttons do everything. On a computer you can also drag a tile by its handle."
+msgstr "Os botões fazem tudo. No computador você também pode arrastar um bloco pela alça."
+
 #. Tag beside a name on the Categories screen: adjective, kept but hidden from pickers. See GLOSSARY.md
 #: src/screens/Categories.tsx
 msgid "Archived"
@@ -13564,8 +14422,10 @@ msgstr "Transferência — o outro lado está em {otherAccount}"
 msgid "Larger text in the table"
 msgstr "Texto maior na tabela"
 
+#. Title of a question on the All reports screen
 #. Title of the confirmation before deleting a statement format; the placeholder is its name
 #. placeholder {0}: deleting.name
+#: src/screens/reports/AllReports.tsx
 #: src/screens/StatementFormats.tsx
 msgid "Delete {0}?"
 msgstr "Excluir {0}?"
@@ -13574,12 +14434,16 @@ msgstr "Excluir {0}?"
 #. Button on the Categories screen: verb
 #. Button on the Categories screen: verb
 #. Button on the Categories screen: verb
+#. Button on the Dashboard while arranging tiles: verb
 #. Button on the household page: verb
 #. Button on the passkeys panel: verb
+#. Button on the report builder: verb, saves over the report
 #: src/screens/Accounts.tsx
 #: src/screens/Categories.tsx
 #: src/screens/Household.tsx
 #: src/screens/Passkeys.tsx
+#: src/screens/reports/Dashboard.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Save"
 msgstr "Salvar"
 
@@ -13642,13 +14506,20 @@ msgstr "Ou deixe de usar o aplicativo autenticador e entre só com sua chave de 
 msgid "last changed {0}"
 msgstr "alterado pela última vez {0}"
 
+#. After an account's name, lower case: its transactions with no category. See GLOSSARY.md
 #. Button on the Register screen: show only the rows with no category. See GLOSSARY.md
 #. Label on the Import screen: having no category. See GLOSSARY.md
 #. Text on the Import screen: having no category. See GLOSSARY.md
 #: src/screens/Import.tsx
 #: src/screens/Register.tsx
+#: src/screens/reports/LedgerHealth.tsx
 msgid "uncategorised"
 msgstr "sem categoria"
+
+#. Report builder, what a report shows: the one minus the other
+#: src/reports/words.ts
+msgid "Income less spending"
+msgstr "Receitas menos gastos"
 
 #: src/lib/reimbursement.ts
 msgid "Written off — work will not pay it"
@@ -13791,6 +14662,13 @@ msgctxt "setup wizard"
 msgid "{n, plural, one {# category} other {# categories}}"
 msgstr "{n, plural, one {# categoria} other {# categorias}}"
 
+#. Recurring payments: an empty list of payments
+#. Recurring payments: an empty list of payments
+#. Recurring payments: an empty list of payments
+#: src/screens/reports/RecurringPayments.tsx
+msgid "None found."
+msgstr "Nenhum encontrado."
+
 #. Setup wizard, Household: a choice of who the household is for: its description. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -13826,12 +14704,14 @@ msgstr "cor"
 #. Button on the Accounts screen
 #. Heading on the Exchange rates page
 #. Heading on the household page
+#. Heading over the report builder's settings: noun
 #. Text on the household page
 #. Text on the shared controls
 #: src/components/bits.tsx
 #: src/screens/Accounts.tsx
 #: src/screens/ExchangeRates.tsx
 #: src/screens/Household.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "Settings"
 msgstr "Configurações"
 
@@ -13935,6 +14815,10 @@ msgstr "Situação"
 msgid "Already have it"
 msgstr "Já existe"
 
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Added at the end of the dashboard."
+msgstr "Adicionado ao fim do painel."
+
 #. Label on the Accounts screen
 #: src/screens/Accounts.tsx
 msgid "Holder's name"
@@ -13953,9 +14837,11 @@ msgstr "Não configurado"
 #. Column heading on the Admin screen: noun, a date range
 #. Column heading on the one-time import's mapping step: noun, a date range
 #. Column name shown beside a value on phones on the one-time import's mapping step: noun, a date range
+#. Label of a dropdown on the report builder: noun, which period
 #. Name of a fact on the one-time import: noun, a date range
 #: src/screens/Admin.tsx
 #: src/screens/OneTimeImport.tsx
+#: src/screens/reports/ReportBuilder.tsx
 #: src/screens/ynab/mapping.tsx
 msgid "Dates"
 msgstr "Datas"
@@ -14051,6 +14937,10 @@ msgstr "Tem uma linha em comum com um par que você marcou"
 msgid "Merge spellings of one name"
 msgstr "Unir grafias de um mesmo nome"
 
+#: src/screens/reports/AllReports.tsx
+msgid "Deleted. You can undo it in History."
+msgstr "Excluído. Você pode desfazer no Histórico."
+
 #: src/screens/Register.tsx
 msgid "What has happened to this"
 msgstr "O que aconteceu com isto"
@@ -14083,9 +14973,18 @@ msgstr "Os dois são uma transação de verdade no registro, conciliada, com a d
 msgid "Choose backups folder…"
 msgstr "Escolher a pasta de backups…"
 
+#. Report builder, how a report is drawn: one small line chart per category or group
+#: src/reports/words.ts
+msgid "A small line for each"
+msgstr "Uma pequena linha para cada"
+
 #: ../desktop/src/words.ts
 msgid "Update Household Spend Tracker, then open it again. Nothing was changed."
 msgstr "Atualize o Household Spend Tracker e abra-o de novo. Nada foi alterado."
+
+#: src/screens/Reports.tsx
+msgid "Bills and subscriptions, found in the transactions by payee and by the days between them."
+msgstr "Contas e assinaturas, encontradas nas transações pelo favorecido e pelos dias entre elas."
 
 #: src/screens/PayeeCategorisation.tsx
 msgid "type any part of a payee"
@@ -14172,8 +15071,10 @@ msgstr "Esta é a mais nova que existe: {0}, e a última versão publicada do re
 msgid "Somebody re-enabled {user}"
 msgstr "Alguém reativou {user}"
 
+#. Column heading on Recurring payments: the estimated date, so around then
 #. Heading on the Application management screen
 #: src/screens/ApplicationManagement.tsx
+#: src/screens/reports/RecurringPayments.tsx
 msgid "About"
 msgstr "Sobre"
 
@@ -14235,6 +15136,11 @@ msgstr "contém"
 msgid "No flagged rows were found."
 msgstr "Nenhuma linha sinalizada foi encontrada."
 
+#. Column heading on Ledger health: the date up to which the account agrees with a statement. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Reconciled to"
+msgstr "Conciliada até"
+
 #: src/components/TeachFormat.tsx
 msgid "3. What that makes of the file"
 msgstr "3. O que isso faz do arquivo"
@@ -14243,6 +15149,12 @@ msgstr "3. O que isso faz do arquivo"
 #: src/lib/historyWords.ts
 msgid "default category"
 msgstr "categoria padrão"
+
+#. In a chart's legend: the smaller categories, groups or accounts, drawn as one
+#. placeholder {0}: rest.length
+#: src/reports/ReportView.tsx
+msgid "{0, plural, one {# more, together} other {# more, together}}"
+msgstr "{0, plural, one {mais #, em conjunto} other {mais #, em conjunto}}"
 
 #. Text on the Reimbursements report
 #: src/screens/reports/Reimbursements.tsx
@@ -14278,10 +15190,20 @@ msgstr "Altere uma parte ou adicione outra."
 msgid "and {0} more."
 msgstr "e mais {0}."
 
+#. Column heading on Recurring payments: remarks, like a changed price
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Worth knowing"
+msgstr "Vale saber"
+
 #. Label on the Admin screen
 #: src/screens/Admin.tsx
 msgid "Reset link"
 msgstr "Link de redefinição"
+
+#. Option on the report builder: uncleared, cleared and reconciled transactions alike
+#: src/screens/reports/ReportBuilder.tsx
+msgid "In any state"
+msgstr "Em qualquer estado"
 
 #: src/screens/History.tsx
 msgid "No, go back"
@@ -14635,6 +15557,11 @@ msgstr "{0} foi descartado — nada foi gravado"
 msgid "Thumbnails"
 msgstr "Miniaturas"
 
+#. Under a small line chart: the last month's figure
+#: src/reports/ReportView.tsx
+msgid "{latest} in {month}"
+msgstr "{latest} em {month}"
+
 #: src/screens/ynab/mapping.tsx
 msgid "In {currency}, opening balance 0, opened the day before its first imported transaction."
 msgstr "Em {currency}, saldo inicial 0, aberta no dia anterior à sua primeira transação importada."
@@ -14763,6 +15690,11 @@ msgstr "pode aplicar importações"
 msgid "at a step the updater did not name"
 msgstr "numa etapa que o atualizador não nomeou"
 
+#. Heading on the All reports screen: the reports this household made
+#: src/screens/reports/AllReports.tsx
+msgid "Your saved reports"
+msgstr "Seus relatórios salvos"
+
 #. Desktop app Edit menu item: select all the text in a field
 #: ../desktop/src/words.ts
 msgid "Select all"
@@ -14890,6 +15822,11 @@ msgctxt "setup wizard"
 msgid "You're set up"
 msgstr "Tudo pronto"
 
+#. Button on the report builder: verb, saves as a new report under a name
+#: src/screens/reports/ReportBuilder.tsx
+msgid "Save as…"
+msgstr "Salvar como…"
+
 #. Label of a form field on the Accounts screen
 #: src/screens/Accounts.tsx
 msgid "Statement product"
@@ -14902,6 +15839,11 @@ msgstr "O atualizador continuou em {updaterVersion} e vai tentar de novo:"
 #: src/screens/ExchangeRates.tsx
 msgid "dates with a transaction and no rate within the limit"
 msgstr "datas com uma transação e sem taxa dentro do limite"
+
+#. Button on the Dashboard: change the tiles' order, widths and which there are
+#: src/screens/reports/Dashboard.tsx
+msgid "Arrange tiles"
+msgstr "Organizar blocos"
 
 #. placeholder {0}: offer.count
 #: src/screens/Import.tsx
@@ -14977,6 +15919,10 @@ msgstr "O backup foi restaurado"
 #: src/screens/Categories.tsx
 msgid "Show archived"
 msgstr "Mostrar arquivadas"
+
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Nothing recurs yet. A payment shows here once the same payee has been paid about the same amount at a steady interval."
+msgstr "Nada se repete ainda. Um pagamento aparece aqui quando o mesmo favorecido recebeu mais ou menos o mesmo valor em intervalos regulares."
 
 #: src/screens/Rules.tsx
 msgid "A rule is matched against <0>the bank’s own words</0>, not the payee you see in the register. The register may say <1>Amazon</1> while the statement said <2>COMPRA INTERNET WWW.AMAZON K513Z4FW5</2> — so write the rule for the second one. Open a transaction and press <3>Where did this come from?</3> to see exactly what arrived."
@@ -15106,6 +16052,11 @@ msgstr "Limpar"
 msgid "Net worth on {endDate}"
 msgstr "Patrimônio líquido em {endDate}"
 
+#. Heading on Recurring payments: what would be paid if each keeps its rhythm
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Expected in the next 90 days"
+msgstr "Previsto para os próximos 90 dias"
+
 #. Text on the Reimbursements report
 #. placeholder {0}: days(oldest)
 #: src/screens/reports/Reimbursements.tsx
@@ -15185,6 +16136,11 @@ msgstr "Número do cartão"
 msgid "{hiddenByCurrency, plural, one {Every row here is in a currency the toggle is hiding. Turn one back on to see them — {hiddenByCurrency} row is waiting.} other {Every row here is in a currency the toggle is hiding. Turn one back on to see them — {hiddenByCurrency} rows are waiting.}}"
 msgstr "{hiddenByCurrency, plural, one {Todas as linhas aqui estão numa moeda que o seletor está ocultando. Ligue uma de novo para vê-las — {hiddenByCurrency} linha está esperando.} other {Todas as linhas aqui estão numa moeda que o seletor está ocultando. Ligue uma de novo para vê-las — {hiddenByCurrency} linhas estão esperando.}}"
 
+#. Column heading on Ledger health: lines of a statement that could not be read or need a decision
+#: src/screens/reports/LedgerHealth.tsx
+msgid "Not imported"
+msgstr "Não importadas"
+
 #. Setup wizard, Review & finish: a next step on the finish screen: its description. See GLOSSARY.md
 #: src/screens/setup/copy.ts
 msgctxt "setup wizard"
@@ -15192,9 +16148,11 @@ msgid "Then the app is set up, and you create the account from Accounts."
 msgstr "Aí o app já está configurado e você cria a conta em Contas."
 
 #. Text on a dropdown that picks several on the Income vs Expense report
+#. Text on a dropdown that picks several on the Income vs Expense report
 #. Text on a dropdown that picks several on the Register screen
 #: src/screens/Register.tsx
 #: src/screens/reports/IncomeExpense.tsx
+#: src/screens/reports/ReportBuilder.tsx
 msgid "All categories"
 msgstr "Todas as categorias"
 
@@ -15282,6 +16240,10 @@ msgstr "Ou solte aqui um arquivo do banco (CSV ou OFX)"
 msgid "The image is kept so you can try again."
 msgstr "A imagem é mantida para que você possa tentar de novo."
 
+#: src/screens/reports/Dashboard.tsx
+msgid "The dashboard is back to how it came. The old one is in History."
+msgstr "O painel voltou a ser como veio. O anterior está no Histórico."
+
 #: src/screens/reports/NetWorth.tsx
 msgid "These accounts are in {heldIn}, and there are no exchange rates to convert between them, so each currency is shown on its own and nothing is added across them."
 msgstr "Estas contas estão em {heldIn} e não há taxas de câmbio para converter entre elas, então cada moeda aparece separada e nada é somado entre elas."
@@ -15336,6 +16298,11 @@ msgstr "Redefinição: senha e segunda etapa"
 msgid "this process"
 msgstr "este processo"
 
+#. Name of a built-in report: a small line for each category group, to see which changed
+#: src/reports/words.ts
+msgid "Which group moved"
+msgstr "Que grupo mudou"
+
 #: src/screens/Accounts.tsx
 msgid "the number other statements quote"
 msgstr "o número que outros extratos citam"
@@ -15374,8 +16341,10 @@ msgid "Verbose, plus every statement and every row it returned — which means t
 msgstr "Detalhado, mais cada comando e cada linha que ele retornou — ou seja, transações, favorecidos e valores gravados num arquivo em texto simples. Ative para diagnosticar algo e desative depois."
 
 #. Headline figure on the Income vs Expense report: noun, money that came in
+#. Report builder, what a report shows: money that came in
 #. Tag beside a group name on the Categories screen: this is the group counted as income
 #. Tooltip on the Income vs Expense report: noun, money that came in
+#: src/reports/words.ts
 #: src/screens/Categories.tsx
 #: src/screens/reports/IncomeExpense.tsx
 msgid "Income"
@@ -15391,7 +16360,9 @@ msgid "<0>▾</0> marks the two whose balance is normally negative — you owe i
 msgstr "<0>▾</0> marca os dois cujo saldo normalmente é negativo — você deve esse dinheiro. Nada mais muda: toda conta guarda transações do mesmo jeito, e nenhum cálculo depende do tipo. Escolha o que a descreve, porque ele não pode ser alterado depois."
 
 #. Label on the date range picker
+#. Label on the date range picker
 #: src/components/DateRange.tsx
+#: src/reports/words.ts
 msgid "This year"
 msgstr "Este ano"
 
@@ -15420,6 +16391,12 @@ msgstr "Copiar link"
 #: src/screens/ynab/mapping.tsx
 msgid "New account name for {0}"
 msgstr "Nome da nova conta para {0}"
+
+#. Screen-reader name of a button on the All reports screen
+#. placeholder {0}: one.name
+#: src/screens/reports/AllReports.tsx
+msgid "Delete {0}"
+msgstr "Excluir {0}"
 
 #. Setup wizard, frame: name of a chapter in the side rail (a group of steps). See GLOSSARY.md
 #: src/screens/setup/copy.ts
@@ -15576,6 +16553,11 @@ msgctxt "setup wizard"
 msgid "Step {n} of {m}"
 msgstr "Passo {n} de {m}"
 
+#. Report builder, how a report is drawn: noun, a bar chart
+#: src/reports/words.ts
+msgid "Bars"
+msgstr "Barras"
+
 #. Label on the Backups screen
 #: src/screens/Backups.tsx
 msgid "Downloaded."
@@ -15687,11 +16669,21 @@ msgstr "Taxas próprias"
 msgid "Cleared states"
 msgstr "Estados de compensação"
 
+#. After adding a report from a file
+#: src/screens/reports/AllReports.tsx
+msgid "Added {name}."
+msgstr "{name} foi adicionado."
+
 #. placeholder {0}: preview.reading.name
 #. placeholder {1}: preview.reading.version
 #: src/screens/Import.tsx
 msgid "Read with your format {0}, version {1}."
 msgstr "Lido com o seu formato {0}, versão {1}."
+
+#. Recurring payments: one that stopped. Both are dates
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Last on {last}, expected again on {next}"
+msgstr "Último em {last}, previsto de novo para {next}"
 
 #: src/screens/Accounts.tsx
 msgid "The type says what kind of thing the account is. It sorts the list and marks which balances are money you <0>owe</0> rather than money you have."
@@ -15701,6 +16693,10 @@ msgstr "O tipo diz que tipo de coisa a conta é. Ele ordena a lista e marca quai
 #: src/screens/OneTimeImport.tsx
 msgid "Not detected"
 msgstr "Não detectado"
+
+#: src/screens/reports/AllReports.tsx
+msgid "A report saved as a file"
+msgstr "Um relatório salvo como arquivo"
 
 #: src/screens/ApplicationManagement.tsx
 msgid "Its author, and their other projects"
@@ -15730,9 +16726,17 @@ msgstr "{0} de {1} exibidos."
 msgid "Where"
 msgstr "Onde"
 
+#: src/screens/reports/ReportBuilder.tsx
+msgid "It is already on the dashboard."
+msgstr "Já está no painel."
+
 #: src/screens/Payees.tsx
 msgid "No payee matches that."
 msgstr "Nenhum favorecido corresponde a isso."
+
+#: src/reports/ReportView.tsx
+msgid "Each line has its own scale."
+msgstr "Cada linha tem a sua própria escala."
 
 #: src/screens/Profile.tsx
 msgid "{held, plural, one {Close without storing the new recovery code? It cannot be shown again.} other {Close without storing the new recovery codes? They cannot be shown again.}}"
@@ -15829,6 +16833,10 @@ msgstr "Formato de data no arquivo"
 msgid "Not used"
 msgstr "Não usada"
 
+#: src/reports/ReportView.tsx
+msgid "Darker is more: over {over} in a day."
+msgstr "Mais escuro é mais: acima de {over} em um dia."
+
 #: src/screens/ynab/mapping.tsx
 msgid "an existing category"
 msgstr "uma categoria existente"
@@ -15879,10 +16887,22 @@ msgstr "{0} cada, {1} livres"
 msgid "{mixed, plural, one {{mixed} repayment covers expenses in another currency, so no surplus or shortfall is worked out for it.} other {{mixed} repayments cover expenses in another currency, so no surplus or shortfall is worked out for them.}}"
 msgstr "{mixed, plural, one {{mixed} reembolso cobre despesas em outra moeda, então não se calcula excedente nem déficit para ele.} other {{mixed} reembolsos cobrem despesas em outra moeda, então não se calcula excedente nem déficit para eles.}}"
 
+#. Column heading on a report's table: noun, the part of the total, in percent
 #. Column heading on the Net Worth report: percentage of the total
+#: src/reports/ReportView.tsx
 #: src/screens/reports/NetWorth.tsx
 msgid "Share"
 msgstr "Participação"
+
+#. How often a payment recurs
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Every week"
+msgstr "Toda semana"
+
+#. After an account's name, lower case: its transactions the bank has but nobody has checked. See GLOSSARY.md
+#: src/screens/reports/LedgerHealth.tsx
+msgid "cleared, not reconciled"
+msgstr "compensadas, não conciliadas"
 
 #. A changed field in History's detail, lower case: whether the bank has the row (cleared, uncleared, locked)
 #: src/lib/historyWords.ts
@@ -15898,22 +16918,28 @@ msgstr "Aplicar a regra de {0}"
 msgid "They were only ever the bank’s reference numbers. Leaving them is what makes a payee list that is still three hundred long afterwards."
 msgstr "Eles sempre foram só números de referência do banco. Deixá-los é o que faz uma lista de favorecidos continuar com trezentos nomes depois."
 
+#. Report row: money moved to or from an account outside the report's account filter
+#: src/reports/words.ts
+msgid "Transfers to other accounts"
+msgstr "Transferências para outras contas"
+
 #: src/screens/Reconcile.tsx
 msgid "For a credit card, type what you owe as a negative."
 msgstr "Para um cartão de crédito, digite o que você deve como valor negativo."
+
+#. Column heading on Recurring payments
+#: src/screens/reports/RecurringPayments.tsx
+msgid "How often"
+msgstr "Frequência"
 
 #: src/screens/ynab/results.tsx
 msgid "New accounts were created with an opening balance of 0 dated the day before their first transaction — open each one and fix its opening balance."
 msgstr "As novas contas foram criadas com saldo inicial 0, com data do dia anterior à primeira transação — abra cada uma e corrija o saldo inicial."
 
 #. placeholder {0}: one.transaction_count
-#. placeholder {0}: rows.data.count
 #. placeholder {1}: one.transaction_count
-#. placeholder {1}: rows.data.count
 #. placeholder {2}: one.transaction_count
-#. placeholder {2}: rows.data.count
 #: src/screens/Payees.tsx
-#: src/screens/reports/IncomeExpense.tsx
 msgid "{0, plural, one {{1} transaction} other {{2} transactions}}"
 msgstr "{0, plural, one {{1} transação} other {{2} transações}}"
 
@@ -15930,6 +16956,10 @@ msgstr "usado pelos relatórios"
 #: src/screens/Register.tsx
 msgid "Gather the accounts by type: checking, savings, cards…"
 msgstr "Reunir as contas por tipo: corrente, poupança, cartões…"
+
+#: src/reports/ReportView.tsx
+msgid "Nothing matches these settings."
+msgstr "Nada corresponde a estas configurações."
 
 #. Button: download and check this release without installing it
 #. placeholder {0}: target.version
@@ -15992,12 +17022,22 @@ msgstr "aberta {0}"
 msgid "At least one currency stays ticked"
 msgstr "Pelo menos uma moeda continua marcada"
 
+#. Name of a built-in report: spending by month, split into category groups
+#: src/reports/words.ts
+msgid "Category mix over time"
+msgstr "Distribuição por categoria ao longo do tempo"
+
 #. placeholder {0}: one.batches
 #. placeholder {1}: one.name ?? ""
 #. placeholder {2}: one.name ?? ""
 #: src/screens/Updates.tsx
 msgid "{0, plural, one {{1}: # change} other {{2}: # changes}}"
 msgstr "{0, plural, one {{1}: # alteração} other {{2}: # alterações}}"
+
+#. Ledger health, a month's square: no transactions at all
+#: src/screens/reports/LedgerHealth.tsx
+msgid "{month}: nothing"
+msgstr "{month}: nada"
 
 #. placeholder {0}: app.repository ?? repository
 #: src/screens/Updates.tsx
@@ -16191,3 +17231,8 @@ msgstr "Chave secreta"
 #: src/screens/Register.tsx
 msgid "Split into {0}"
 msgstr "Dividir em {0}"
+
+#. After adding a report from a file. {filters} is one or more of: accounts, categories, payees
+#: src/screens/reports/AllReports.tsx
+msgid "Added {name}. Its filter on {filters} was left out: those belong to the household it came from."
+msgstr "{name} foi adicionado. O filtro por {filters} ficou de fora: pertence à casa de onde veio."

@@ -17,8 +17,8 @@ Multi-currency, fully audited, and meant to be reachable only over a tailnet.
 It is a ledger for one household's accounts and transactions, and the
 machinery for getting transactions in: manual entry, statement import (CSV,
 OFX, PDF and XLS) with duplicate control, payee rules, transfers found and
-linked across accounts, receipts, work expenses and their reimbursements,
-reports, a one-time import from YNAB, and an HTTP API a program can use with a
+linked across accounts, receipts, work expenses and their reimbursements, a
+dashboard and reports you can build yourself, a one-time import from YNAB, and an HTTP API a program can use with a
 key a person issued. There is no budget layer.
 
 It is **not** a hosted service, not a bank connection (it reads the statement

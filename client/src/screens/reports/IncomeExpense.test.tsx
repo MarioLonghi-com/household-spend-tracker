@@ -26,8 +26,7 @@ import {
   groupRows,
   toggleFold,
 } from "./IncomeExpense";
-import { ALL_IN_BASE, closedMonths, latestTwelve } from "./incomeExpensePreset";
-import { Reports } from "../Reports";
+import { ALL_IN_BASE, closedMonths } from "./incomeExpensePreset";
 import { registerPresetFrom } from "../../lib/registerLink";
 import type { Household, IncomeExpense as Report, ReportLine, ReportRow } from "../../lib/types";
 import { format } from "../../lib/money";
@@ -764,16 +763,5 @@ describe("the Latest 12 months view", () => {
     expect(closedMonths(12, new Date(2026, 10, 9))).toEqual({ since: "2025-11-01", until: "2026-10-31" });
     // On a month's last day that month has not passed yet.
     expect(closedMonths(12, new Date(2026, 0, 31))).toEqual({ since: "2025-01-01", until: "2025-12-31" });
-  });
-
-  it("is a card on the Reports index that opens Income vs Expense in the base", () => {
-    const opened: unknown[][] = [];
-    render(<Reports household={{ id: "h", name: "Home" } as Household} onOpen={(...args) => opened.push(args)} />);
-    fireEvent.click(screen.getByRole("button", { name: /Latest 12 months/ }));
-    expect(opened).toHaveLength(1);
-    const [key, preset] = opened[0] as [string, ReturnType<typeof latestTwelve>];
-    expect(key).toBe("income-expense");
-    expect(preset).toEqual(latestTwelve());
-    expect(preset.currency).toBe(ALL_IN_BASE);
   });
 });

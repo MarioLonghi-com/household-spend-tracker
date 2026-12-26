@@ -333,6 +333,84 @@ def net_worth(
     )
 
 
+# --------------------------------------------------------------------------- #
+# Reports the household builds (README, job 4)
+# --------------------------------------------------------------------------- #
+
+
+@mcp.tool()
+def report_catalogue() -> str:
+    """What a report definition can ask -- every measure, dimension, split and
+    view that go together -- and the built-in reports with their definitions.
+    Read this before writing a definition; start from a built-in one."""
+    return _answer(_api.report_catalogue)
+
+
+@mcp.tool()
+def saved_reports() -> str:
+    """The reports this household saved: id, name, definition and revision."""
+    return _answer(_api.saved_reports)
+
+
+@mcp.tool()
+def run_reports(reports: list[dict]) -> str:
+    """The figures for one or more reports, computed by the app. Each is
+    {"report": "builtin:cash-flow"}, {"report": "saved:<id>"} or
+    {"definition": {...}} for one that is not saved. One panel per currency:
+    never add panels together. Amounts are integer minor units."""
+    return _answer(lambda: _api.run_reports(reports))
+
+
+@mcp.tool()
+def report_rows(
+    currency: str,
+    report: str | None = None,
+    definition: dict | None = None,
+    series: str | None = None,
+    column: str | None = None,
+) -> str:
+    """The transactions behind one figure of a report. Name the report or send
+    the definition, with the panel's currency, and the series key and column
+    (a month like 2026-03) of the figure; without them, the panel's total."""
+    ask = {k: v for k, v in {"report": report, "definition": definition}.items() if v is not None}
+    cell = {k: v for k, v in {"series": series, "column": column}.items() if v is not None}
+    return _answer(lambda: _api.report_rows(ask, currency=currency, **cell))
+
+
+@mcp.tool()
+def create_report(name: str, definition: dict) -> str:
+    """Save a report the household can open, change and put on its dashboard.
+    The definition is a question, never figures. A refusal lists every problem
+    with its path and the values allowed there: correct those and try again."""
+    return _answer(lambda: _api.create_report(name, definition))
+
+
+@mcp.tool()
+def update_report(
+    report_id: str, revision: int, name: str | None = None, definition: dict | None = None
+) -> str:
+    """Rename a saved report or replace its definition, sending the revision
+    you read. If somebody saved it since, it is refused: read it again."""
+    return _answer(lambda: _api.update_report(report_id, revision, name=name, definition=definition))
+
+
+@mcp.tool()
+def recurring_payments() -> str:
+    """Bills and subscriptions detected from the rows, what a year of them
+    costs per currency, and what the next 90 days would hold if each keeps its
+    rhythm. All of it is inferred: say so, and never call a date scheduled."""
+    return _answer(_api.recurring_payments)
+
+
+@mcp.tool()
+def ledger_health(since: str | None = None, until: str | None = None) -> str:
+    """How far the reports can be trusted, per account: months nobody
+    imported, how old the last reconciled statement is, what is uncleared, has
+    no category or no receipt. Check it before drawing a conclusion from a
+    month that looks cheap."""
+    return _answer(lambda: _api.ledger_health(since=since, until=until))
+
+
 @mcp.tool()
 def observed_fx(pair: str | None = None, since: str | None = None, until: str | None = None) -> str:
     """The exchange rates this household actually got on its own transfers
