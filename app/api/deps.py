@@ -33,7 +33,18 @@ from ..services import agent_keys as agent_key_service
 from ..services import agent_requests as agent_request_service
 from ..services import households as household_service
 
-SessionDep = Annotated[Session, Depends(get_session)]
+#: `scope="function"`: the request's transaction is committed when the handler
+#: returns, **before the answer is sent**, not after it. FastAPI's default for
+#: a dependency with `yield` is to finish it once the response has gone, which
+#: had two costs here. A caller could be told 201 for a write whose commit then
+#: failed. And the write lock outlived the response, so the line
+#: `record_agent_requests` writes on its own connection waited out
+#: `busy_timeout` -- five seconds with every other writer held behind it --
+#: and was then lost with "database is locked": any agent write that left
+#: something for this commit, an `Idempotency-Key` among them, was missing
+#: from the request log its rate limit counts.
+#: tests/test_agent_imports.py holds the line.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
 def client_ip(request: Request) -> str | None:

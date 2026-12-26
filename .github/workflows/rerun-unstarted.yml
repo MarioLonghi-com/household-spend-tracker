@@ -1,0 +1,76 @@
+name: rerun-unstarted
+
+# A job GitHub never started is not a failed test.
+#
+# When GitHub has no runner free -- in practice an Apple Silicon Mac -- a job
+# waits fifteen minutes, is cancelled with "The job was not acquired by Runner
+# of type hosted even after multiple attempts", and `ci-ok` turns the run red
+# with every job that did run green. It happened on 2026-12-25 and twice on
+# 2026-12-26, and each time somebody had to notice and press "Re-run failed
+# jobs".
+#
+# This presses it. After a run of `tests` ends in failure, it reads that run's
+# jobs and re-runs the failed ones only if **every** job that did not pass is
+# one that never started: cancelled, with no step run. `ci-ok` is left out of
+# that count, since it fails whenever anything before it did. One job that ran
+# and failed, and this does nothing: a red test stays red until somebody
+# reads it.
+#
+# What it cannot do: skip a job, mark one passed, or change what is tested.
+# The re-run is the same jobs on the same commit.
+#
+# Twice at most (attempts 1 and 2), so a day without Macs ends in a red run
+# and not in a loop. A run cancelled by a newer push concludes `cancelled`,
+# not `failure`, and is never picked up.
+#
+# `workflow_run` runs this file as it is on the default branch, with the
+# repository's own token, whatever the pull request holds. Nothing from the
+# run is checked out or executed here: it reads the jobs' names and results
+# through the API and calls one endpoint.
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Re-running a run of this repository's workflows is the one write this
+      # asks for; reading its jobs comes with it. No contents, no pull
+      # requests, no secrets.
+      actions: write
+    steps:
+      - name: re-run the jobs GitHub never started, if nothing else failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          # This attempt's jobs: name, conclusion, and how many steps ran.
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "ci-ok")
+                  | select(.conclusion != "success" and .conclusion != "skipped")
+                  | [.conclusion, ((.steps // []) | length | tostring), .name] | @tsv' > not-green.tsv
+          echo "not green on attempt ${ATTEMPT}:"; sed 's/^/  /' not-green.tsv
+          if [ ! -s not-green.tsv ]; then
+            echo "nothing but ci-ok failed; not this workflow's case"
+            exit 0
+          fi
+          # Anything that is not "cancelled, no steps" ran and has a verdict.
+          if awk -F'\t' '!($1 == "cancelled" && $2 == "0") { found = 1 } END { exit !found }' not-green.tsv; then
+            echo "a job ran and did not pass: left as it is"
+            exit 0
+          fi
+          echo "every job that did not pass never started: re-running them"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/rerun-failed-jobs"
+          {
+            echo "### Re-ran jobs GitHub never started"
+            echo "[Run ${RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}), after attempt ${ATTEMPT}:"
+            cut -f3 not-green.tsv | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"

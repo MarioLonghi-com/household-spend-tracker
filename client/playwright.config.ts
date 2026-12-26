@@ -17,7 +17,37 @@ const PORT = process.env.E2E_PORT ?? "8850";
 /** The languages with drafts, each walked at both widths before review (#271). */
 const DRAFTS = ["pt-BR", "es-ES", "sv-SE"];
 
-export default defineConfig({
+/**
+ * `E2E_PART` runs one half of the suite, for CI's two runners (tests.yml):
+ * each seeds an instance of its own, and every project is in exactly one
+ * half. Unset, as on a desk, everything runs on one instance, in the order
+ * the projects' dependencies give.
+ *
+ *   english    the English specs at both widths, the pseudo-locale, review
+ *              mode after them, and the wizard on its own instances
+ *   languages  every screen in each draft language at both widths, and
+ *              passkeys
+ *
+ * The per-language pass waits for the English specs only so that they never
+ * see its accounts. On an instance the English specs do not run on, it
+ * waits for the sign-in alone.
+ */
+const PARTS: Record<string, string[]> = {
+  english: ["desktop", "mobile", "pseudo-locale", "review-desktop", "review-mobile", "wizard"],
+  languages: [
+    "l10n-setup",
+    ...DRAFTS.flatMap((locale) => [`${locale}-desktop`, `${locale}-mobile`]),
+    "passkey-setup",
+    "passkeys-desktop",
+    "passkeys-mobile",
+  ],
+};
+const PART = process.env.E2E_PART;
+if (PART && !PARTS[PART]) {
+  throw new Error(`E2E_PART=${PART}: want one of ${Object.keys(PARTS).join(", ")}`);
+}
+
+const config = defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
@@ -77,7 +107,7 @@ export default defineConfig({
       name: "l10n-setup",
       testMatch: /l10n\.setup\.ts/,
       use: { storageState: "./e2e/.auth/state.json" },
-      dependencies: ["desktop", "mobile", "pseudo-locale"],
+      dependencies: PART === "languages" ? ["setup"] : ["desktop", "mobile", "pseudo-locale"],
     },
     ...DRAFTS.flatMap((locale) => [
       {
@@ -151,3 +181,20 @@ export default defineConfig({
     stderr: "pipe",
   },
 });
+
+// Every project is in exactly one half, or a new one would run in neither
+// of CI's jobs and nobody would be told.
+const dealt = Object.values(PARTS).flat();
+for (const project of config.projects ?? []) {
+  const times = dealt.filter((name) => name === project.name).length;
+  if (project.name !== "setup" && times !== 1) {
+    throw new Error(`playwright.config.ts: the project "${project.name}" is in ${times} of E2E_PART's halves; want exactly one`);
+  }
+}
+if (PART) {
+  config.projects = (config.projects ?? []).filter(
+    (project) => project.name === "setup" || PARTS[PART].includes(project.name!),
+  );
+}
+
+export default config;

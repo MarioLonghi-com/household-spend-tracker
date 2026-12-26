@@ -367,6 +367,34 @@ def test_a_retry_with_the_same_key_gets_the_first_answer(client, world):
     assert _count(client, ImportLine) == staged_lines, "the retry staged nothing new"
 
 
+def test_a_request_with_an_idempotency_key_is_in_the_request_log(client, world):
+    """The line is written on a connection of its own, after the answer.
+
+    A request that left its replay for the commit at the end still held the
+    write lock then: the line waited five seconds and was lost with "database
+    is locked", so a key's keyed writes never counted against its limit.
+    """
+    from app.models import AgentRequest
+
+    def lines():
+        with Session(client.app_module.db_engine) as own:
+            return own.execute(select(AgentRequest).order_by(AgentRequest.at)).scalars().all()
+
+    before = len(lines())
+    first = _post(client, world, _rows(4), key="abc-123")
+    assert first.status_code == 201, first.text
+
+    after = lines()
+    assert len(after) == before + 1, "the keyed import wrote no request line"
+    assert after[-1].route.endswith("/imports")
+    assert (after[-1].method, after[-1].status, after[-1].rows) == ("POST", 201, 4)
+    assert after[-1].batch_id == first.json()["batch_id"]
+    # And the replay it was holding the lock for is there to be found.
+    again = _post(client, world, _rows(4), key="abc-123")
+    assert again.json()["batch_id"] == first.json()["batch_id"]
+    assert len(lines()) == before + 2
+
+
 def test_the_same_key_with_different_rows_is_refused(client, world):
     """That is not a retry, and replaying the first answer would discard it."""
     _post(client, world, _rows(2), key="abc-123")

@@ -128,7 +128,7 @@ sharing a checkout with a session you cannot see.
 
 **CI runs on pushes to `main` and `dev` and on pull requests into either.**
 `.github/workflows/tests.yml` runs ruff, the bulk-statement grep, the full
-pytest suite (three shards under pytest-xdist, coverage combined after; the
+pytest suite (four shards under pytest-xdist, coverage combined after; the
 migration check is part of it), the seed smoke test, the client typecheck,
 vitest and build, Playwright end-to-end at two widths, a dependency audit and
 review, the **upgrade rehearsal**, and the container image on both of its
@@ -139,6 +139,9 @@ packaged desktop app and most of the self-update matrix wait for the push to
 `dev`, the release pull request and the Monday run, which record
 `green-<tree>`. A pull request that changes the desktop shell or the updater
 still runs those jobs before it merges.
+A job GitHub cancelled because no runner picked it up is re-run by
+`.github/workflows/rerun-unstarted.yml`, twice at most, and only when nothing
+that ran failed; it holds `actions: write` and nothing else.
 **`ci-ok` is the single check a ruleset should require.** A pull request into
 `main` also runs **`release-ready`** (`scripts/release_check.py`): the version
 moved past the last tag, the CHANGELOG has a dated section for it with nothing
