@@ -92,6 +92,7 @@ from ..models import (
 )
 
 if TYPE_CHECKING:
+    from ..models import FxPolicy
     from .fx import Rates, RateUsed
 
 #: What an uncategorised row is called on a report.
@@ -196,6 +197,10 @@ CLAIM_LINES = (
 )
 LINES = SIDES + CLAIM_LINES
 
+#: Not flow at all: one leg of a transfer, and what an account opened with.
+TRANSFER = "transfer"
+OPENING_BALANCE = "opening_balance"
+
 
 def side():
     """Which line of Income vs Expense a row lands on, as one SQL expression.
@@ -231,6 +236,29 @@ def side():
         (expected, REIMBURSEMENT_PENDING),
         (CategoryGroup.role == CategoryGroupRole.income, INCOME),
         else_=EXPENSE,
+    )
+
+
+def kind():
+    """What a row is to a flow report, for a query that reads every row (#511).
+
+    :func:`side` where :func:`flow_rows` would keep the row, and the reason it
+    would not otherwise: :data:`TRANSFER` or :data:`OPENING_BALANCE`, checked
+    in the order :func:`excluded_counts` checks them. `report_engine` reads a
+    household's rows once and labels them with this, so what is flow is still
+    said in this module alone; `test_report_engine.py` holds the two to the
+    same rows. Needs `Payee`, `Category` and `CategoryGroup` joined.
+    """
+    return case(
+        (
+            or_(
+                Transaction.transfer_transaction_id.is_not(None),
+                Transaction.transfer_account_id.is_not(None),
+            ),
+            TRANSFER,
+        ),
+        (Payee.system == SystemPayee.opening_balance, OPENING_BALANCE),
+        else_=side(),
     )
 
 
@@ -604,15 +632,25 @@ class Converting:
         if used.source != "base":
             self._used.add((code, used.rate_date, used.source, used.rate, used.via, used.stale))
 
-    def row(self, amount: int, code: str, day: Date, month: str, *, again: bool = False) -> int | None:
+    def row(
+        self,
+        amount: int,
+        code: str,
+        day: Date,
+        month: str,
+        *,
+        again: bool = False,
+        policy: FxPolicy | None = None,
+    ) -> int | None:
         """One row's amount in the base currency, at its own date's rate.
 
         ``again`` for a row already met on another line of the report -- a
         repayment is on the block's income line *and* on the unmatched one --
-        so a row left out is counted once.
+        so a row left out is counted once. ``policy`` for a balance, which is
+        converted at the rate on its own date rather than at a month's.
         """
         self.currencies.add(code)
-        done = self.rates.convert(amount, code, day)
+        done = self.rates.convert(amount, code, day, policy=policy)
         if done is None:
             if not again:
                 left = self._left.setdefault(code, [0, set()])

@@ -38,7 +38,7 @@ import {
   isTicked,
   mergeClaims,
 } from "./Reimbursements";
-import { REPORTS, Report, Reports, reportScreen } from "../Reports";
+import { REPORTS, Report, reportScreen } from "../Reports";
 import { format } from "../../lib/money";
 import { stickyKey, writeSticky } from "../../lib/sticky";
 import type { Household, ReimbursementsReport } from "../../lib/types";
@@ -601,7 +601,7 @@ describe("what the screen remembers (#142)", () => {
 });
 
 describe("where the report is listed", () => {
-  it("is on the Reports index, which is also what the menu is built from", () => {
+  it("is in the list All reports shows, which is also what the menu is built from", () => {
     const entry = REPORTS.find((one) => one.key === "reimbursements");
     expect(entry?.label).toBe("Reimbursements");
     expect(reportScreen("reimbursements")).toBe("report-reimbursements");
@@ -641,7 +641,7 @@ describe("in en-XA, the report shows no English", () => {
     return new Set(said.flatMap((text) => (text ?? "").split(/[\s,]+/)).concat(["Ours"]));
   }
 
-  it("the figures, the three tables, every kind of detail, and the index", async () => {
+  it("the figures, the three tables and every kind of detail", async () => {
     const { activate } = await import("../../lib/i18n");
     const { untranslated } = await import("../../test-pseudo");
     await activate("en-XA");
@@ -667,7 +667,7 @@ describe("in en-XA, the report shows no English", () => {
       }
       cleanup();
 
-      // Nothing in either table, and the index of reports with one open.
+      // Nothing in either table.
       render(
         <ReimbursementsBody
           household="house-1"
@@ -675,9 +675,6 @@ describe("in en-XA, the report shows no English", () => {
           onOpen={() => {}}
         />,
       );
-      expect(left()).toEqual([]);
-      cleanup();
-      render(<Reports household={HOUSEHOLD} onOpen={() => {}} />);
       expect(left()).toEqual([]);
     } finally {
       await activate("en");

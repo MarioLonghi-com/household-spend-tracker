@@ -262,6 +262,48 @@ def test_the_client_knows_every_field_of_the_check_and_of_a_backup(model, interf
     )
 
 
+REPORT_TYPES = SCREENS.parent / "reports" / "types.ts"
+
+
+@pytest.mark.skipif(not REPORT_TYPES.exists(), reason="the client is not checked out")
+@pytest.mark.parametrize(
+    ("model", "interface"),
+    [
+        ("ReportShapeOut", "ReportShape"),
+        ("BuiltInOut", "BuiltIn"),
+        ("ReportCatalogueOut", "ReportCatalogue"),
+        ("SavedReportOut", "SavedReport"),
+        ("LoadedReportOut", "LoadedReport"),
+        ("ReportSeriesOut", "ReportSeries"),
+        ("ReportPanelOut", "ReportPanel"),
+        ("ReportAnswerOut", "ReportAnswer"),
+        ("ReportResultOut", "ReportResult"),
+        ("RegisterFilterOut", "RegisterFilter"),
+        ("BalancePartOut", "BalancePart"),
+        ("ReportRowsOut", "ReportRows"),
+        ("TileOut", "Tile"),
+        ("DashboardOut", "DashboardTiles"),
+        ("RecurringOut", "RecurringStream"),
+        ("ExpectedOut", "ExpectedPayment"),
+        ("RecurringPaymentsOut", "RecurringPaymentsAnswer"),
+        ("HealthMonthOut", "HealthMonth"),
+        ("AccountHealthOut", "AccountHealth"),
+        ("ImportRunOut", "ImportRun"),
+        ("LedgerHealthOut", "LedgerHealthAnswer"),
+    ],
+)
+def test_the_client_knows_every_field_of_a_built_report(model, interface):
+    """The Dashboard, the builder, Recurring payments and Ledger health."""
+    from app.api.routers import report_builder
+
+    server = set(getattr(report_builder, model).model_fields)
+    client = _interface_fields(interface, REPORT_TYPES)
+    assert server == client, (
+        f"only on the server: {sorted(server - client)}; "
+        f"only in the client: {sorted(client - server)}"
+    )
+
+
 @pytest.mark.skipif(not (SCREENS / "Updates.tsx").exists(), reason="the client is not checked out")
 def test_the_client_asks_for_the_recovery_code_with_a_post():
     """R21: the route is a `POST` because issuing a code replaces the held one.

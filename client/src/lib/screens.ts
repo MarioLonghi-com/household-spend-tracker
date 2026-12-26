@@ -9,14 +9,22 @@
  */
 
 /** The report screens, one per report: `report-<key>`. */
-export const REPORT_KEYS = ["income-expense", "reimbursements", "net-worth"] as const;
+export const REPORT_KEYS = [
+  "income-expense",
+  "recurring-payments",
+  "ledger-health",
+  "reimbursements",
+  "net-worth",
+] as const;
 
 export const SCREENS = [
   "register",
   "accounts",
   "categories",
   "receipts",
+  "dashboard",
   "reports",
+  "report-builder",
   ...REPORT_KEYS.map((key) => `report-${key}` as const),
   "household",
   "exchange-rates",

@@ -266,7 +266,20 @@ EMPTY_HOUSEHOLD_QUERY = {
     "row_id": "f" * 32,
     # A draft language: the review's `.po` export is one language's (#272).
     "locale": "pt-BR",
+    # Which recurring payment, and which account and count of ledger health.
+    "stream": "nobody:EUR",
+    "account_id": "f" * 32,
+    "check": "uncleared",
 }
+
+#: Reads about one row or one detected payment, of which an empty household has
+#: none: they answer that there is no such thing, not with an empty screen.
+EMPTY_HOUSEHOLD_NOTHING = frozenset(
+    {
+        "/api/households/{household_id}/reports/recurring/behind",
+        "/api/households/{household_id}/reports/health/behind",
+    }
+)
 
 #: Optional parameters of which a read needs one: Income vs Expense takes a
 #: `currency` or `in_base`, never neither (#396 phase 2). Each is given where a
@@ -309,7 +322,8 @@ def test_every_screen_works_on_a_brand_new_household(client):
         eithers = [one for one in EMPTY_HOUSEHOLD_EITHER if set(one) <= taken] or [{}]
         for either in eithers:
             response = client.get(path, params=params | either)
-            if response.status_code != 200:
+            expected = 404 if route.served_path in EMPTY_HOUSEHOLD_NOTHING else 200
+            if response.status_code != expected:
                 failed.append(
                     f"{route.served_path} {either} -> {response.status_code} {response.text[:200]}"
                 )

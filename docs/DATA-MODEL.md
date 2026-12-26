@@ -43,6 +43,12 @@ choices and no line of any statement. Each teaching is a **version**, kept so
 an import can say which one read it, and an account may name the one format
 its files are tried with first.
 
+The **reports** a household builds are kept the same way: a name and the
+question -- what to measure, by what, over which dates and drawn how -- and no
+figure. The household's **dashboard** is one more of them, holding which
+reports it shows and in what order. Figures are worked out when a report is
+opened.
+
 A few shapes appear throughout:
 
 - **A transfer is two transactions**, one on each account, pointing at each

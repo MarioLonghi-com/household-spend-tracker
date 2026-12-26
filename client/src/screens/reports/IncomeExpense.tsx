@@ -46,12 +46,15 @@ import type {
   ReportSection,
 } from "../../lib/types";
 import { policyWord, sourceLabel } from "../../lib/fx";
-import { fixed, moneyKey, sortRows } from "../../lib/sorting";
+import { fixed, sortRows } from "../../lib/sorting";
 import { amountLang, formatDate, listText, monthLabel } from "../../lib/locale";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { categoryName } from "../../lib/labels";
-import { registerHref } from "../../lib/registerLink";
+import { registerHref, registerPresetFrom } from "../../lib/registerLink";
+import { Entries } from "../../reports/Entries";
+import { OpenInTransactions } from "../../reports/OpenInTransactions";
+import type { RegisterPreset } from "../Register";
 import { ReportGrid } from "./ReportGrid";
 import { ALL_IN_BASE, type IncomeExpensePreset } from "./incomeExpensePreset";
 
@@ -171,10 +174,13 @@ type Offer = {
 export function IncomeExpense({
   household,
   preset,
+  onOpenRegister,
   onOpenExchangeRates,
 }: {
   household: Household;
   preset?: IncomeExpensePreset;
+  /** Opens Transactions on the rows behind a figure. */
+  onOpenRegister?: (preset: RegisterPreset) => void;
   /** Where the "Rates as of" line sends somebody to fetch or enter rates. */
   onOpenExchangeRates?: () => void;
 }) {
@@ -406,6 +412,7 @@ export function IncomeExpense({
             collapsed={collapsed}
             onToggle={toggleCollapsed}
             groupCategories={groupCategories}
+            onOpenRegister={onOpenRegister}
           />
         </>
       )}
@@ -519,6 +526,7 @@ export function ReportTable({
   collapsed,
   onToggle,
   groupCategories,
+  onOpenRegister,
 }: {
   report: Report;
   household: Household;
@@ -528,6 +536,8 @@ export function ReportTable({
   onToggle: (key: string) => void;
   /** Each category group's category ids, for the links out of a group's figure. */
   groupCategories?: ReadonlyMap<string, string[]>;
+  /** Opens Transactions on the rows behind a figure. */
+  onOpenRegister?: (preset: RegisterPreset) => void;
 }) {
   const [cell, setCell] = useState<Cell | null>(null);
   const onOpen = setCell;
@@ -757,6 +767,7 @@ export function ReportTable({
           currency={currency}
           converted={converted}
           onClose={() => setCell(null)}
+          onOpenRegister={onOpenRegister}
           link={(entry) =>
             drillLink(cell, entry, {
               household: household.id,
@@ -969,17 +980,6 @@ export function drillLink(
   });
 }
 
-type BehindColumn =
-  | "server"
-  | "account"
-  | "date"
-  | "payee"
-  | "category"
-  | "memo"
-  | "amount"
-  | "rate"
-  | "converted";
-
 /**
  * The rows behind one figure.
  *
@@ -1004,6 +1004,7 @@ function Behind({
   converted = false,
   onClose,
   link,
+  onOpenRegister,
 }: {
   cell: Cell;
   household: Household;
@@ -1014,6 +1015,8 @@ function Behind({
   onClose: () => void;
   /** Where a row opens in Transactions. */
   link: (entry: ReportEntry) => string;
+  /** Opens Transactions on every row the figure is made of. */
+  onOpenRegister?: (preset: RegisterPreset) => void;
 }) {
   const params = useMemo(() => {
     const next = new URLSearchParams(query);
@@ -1033,45 +1036,6 @@ function Behind({
       ),
   });
 
-  // Newest first, as the server sent them, until a heading is clicked.
-  const order = useSort<BehindColumn>("server");
-  const entries = useMemo(
-    () =>
-      sortRows(rows.data?.entries ?? [], order.sort, order.direction, (entry, column) => {
-        switch (column) {
-          case "account":
-            return entry.account_name;
-          case "date":
-            return entry.date;
-          case "payee":
-            return entry.payee_name;
-          case "category":
-            return entry.category_name;
-          case "memo":
-            return entry.memo;
-          case "amount":
-            return moneyKey(entry.currency ?? currency, entry.amount_minor, currency);
-          case "rate":
-            return [fixed(entry.currency), entry.rate ? Number(entry.rate) : null];
-          case "converted":
-            return entry.converted_minor;
-          default:
-            return null;
-        }
-      }),
-    [rows.data, order.sort, order.direction, currency],
-  );
-  const heading = (label: string, column: BehindColumn, right = false) => (
-    <SortHeading
-      label={label}
-      column={column}
-      sort={order.sort}
-      direction={order.direction}
-      onSort={order.onSort}
-      align={right ? "right" : undefined}
-    />
-  );
-
   return (
     <Dialog title={cell.title} onClose={onClose} wide>
       <Problem error={rows.error} />
@@ -1081,96 +1045,33 @@ function Behind({
         <Empty><Trans>Nothing went into this one.</Trans></Empty>
       ) : (
         <>
-          <p className="muted small behind-hint">
-            <Trans>Click a transaction to open it in Transactions, in a new tab.</Trans>
-          </p>
-          <div className="behind-scroll">
-            <table className="behind">
-              <thead>
-                <tr>
-                  {heading(t({ message: "Account", comment: "Column heading on the Income vs Expense report: noun, a bank or cash account. See GLOSSARY.md" }), "account")}
-                  {heading(t({ message: "Date", comment: "Column heading on the Income vs Expense report: noun. See GLOSSARY.md" }), "date")}
-                  {heading(t({ message: "Payee", comment: "Column heading on the Income vs Expense report: noun, who was paid or who paid. See GLOSSARY.md" }), "payee")}
-                  {heading(t({ message: "Category", comment: "Column heading on the Income vs Expense report's transaction list: noun. See GLOSSARY.md" }), "category")}
-                  {heading(t({ message: "Memo", comment: "Column heading on the Income vs Expense report: noun, the free-text line of a transaction. See GLOSSARY.md" }), "memo")}
-                  {heading(t({ message: "Amount", comment: "Column heading on the Income vs Expense report: noun, a sum of money. See GLOSSARY.md" }), "amount", true)}
-                  {converted && heading(t({ message: `Rate, per 1 ${currency}`, comment: "Column heading on the Income vs Expense report: the exchange rate a row was converted at" }), "rate", true)}
-                  {converted && heading(t({ message: `In ${currency}`, comment: "Column heading on the Income vs Expense report: a row's amount converted into the base currency" }), "converted", true)}
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => {
-                  const href = link(entry);
-                  return (
-                  <tr
-                    key={entry.id}
-                    className="behind-row"
-                    onClick={(event) => {
-                      // The date is the link itself; anywhere else on the row
-                      // does what the link does.
-                      if ((event.target as HTMLElement).closest("a")) return;
-                      window.open(href, "_blank", "noopener");
-                    }}
-                  >
-                    <td>{entry.account_name}</td>
-                    <td className="mono">
-                      <a className="behind-open" href={href} target="_blank" rel="noopener">
-                        {formatDate(entry.date)}
-                        <span className="sr-only">
-                          {t({ message: ", open in Transactions in a new tab", comment: "Screen-reader text after a date on the Income vs Expense report's transaction list" })}
-                        </span>
-                      </a>
-                    </td>
-                    <td>{entry.payee_name ?? <span className="muted">—</span>}</td>
-                    <td>{entry.category_name ?? <span className="muted">—</span>}</td>
-                    <td className="muted small">{entry.memo ?? ""}</td>
-                    <td className="amount">
-                      <Figure minor={entry.amount_minor} currency={entry.currency ?? currency} approx={false} />
-                    </td>
-                    {converted && (
-                      <td className="amount mono small">
-                        {entry.rate && entry.rate_source !== "base" ? (
-                          <span title={`${entry.rate_date ? formatDate(entry.rate_date) : ""} · ${sourceLabel(entry.rate_source)}${entry.rate_stale ? ` · ${t({ message: "stale", comment: "State of an exchange rate: older than the household's limit" })}` : ""}`}>
-                            {entry.rate}
-                          </span>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                    )}
-                    {converted && (
-                      <td className="amount">
-                        <Figure minor={entry.converted_minor ?? 0} currency={currency} />
-                      </td>
-                    )}
-                  </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row" colSpan={converted ? 7 : 5}>
-                    {plural(rows.data.count, {
-                      one: `${rows.data.count} transaction`,
-                      other: `${rows.data.count} transactions`,
-                    })}
-                  </th>
-                  <td className="amount">
-                    <Figure minor={rows.data.total_minor} currency={rows.data.currency ?? currency} strong />
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          {rows.data.capped && (
-            <p className="muted small">
-              <Trans>
-                Showing the {rows.data.entries.length} most recent of {rows.data.count}. The total
-                above is over all of them — narrow the report, or open one month rather than the
-                whole period.
-              </Trans>
-            </p>
+          {onOpenRegister && (
+            <OpenInTransactions
+              onOpen={() => {
+                // The filters the rows' own links carry, from the oldest row's
+                // dates to the newest's, without singling out one of them.
+                const ends = [rows.data.entries[0], rows.data.entries[rows.data.entries.length - 1]];
+                const [newest, oldest] = ends.map((entry) =>
+                  registerPresetFrom(new URL(link(entry), window.location.origin).search),
+                );
+                if (newest?.range && oldest?.range)
+                  onOpenRegister({
+                    ...newest,
+                    open: undefined,
+                    range: { since: oldest.range.since, until: newest.range.until },
+                  });
+              }}
+            />
           )}
+          <Entries
+            entries={rows.data.entries}
+            count={rows.data.count}
+            capped={rows.data.capped}
+            total={rows.data.total_minor}
+            currency={rows.data.currency ?? currency}
+            converted={converted}
+            link={link}
+          />
         </>
       )}
     </Dialog>
