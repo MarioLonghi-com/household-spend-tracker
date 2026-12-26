@@ -51,6 +51,11 @@ history this repository does not have.
   two shards each, and the self-update scenarios are dealt across ten
   runners instead of four. About thirty tests no longer wait five seconds
   each for the lock above.
+- **A job GitHub never started is re-run, not left red.** When no runner is
+  free, usually a Mac, GitHub cancels the job after fifteen minutes and the
+  run fails with nothing wrong. `rerun-unstarted.yml` re-runs such a run's
+  failed jobs, twice at most, and only when every job that did not pass never
+  ran a step. A job that ran and failed is left as it is.
 
 ## 1.2.0 — 2026-12-26
 

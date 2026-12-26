@@ -139,6 +139,9 @@ packaged desktop app and most of the self-update matrix wait for the push to
 `dev`, the release pull request and the Monday run, which record
 `green-<tree>`. A pull request that changes the desktop shell or the updater
 still runs those jobs before it merges.
+A job GitHub cancelled because no runner picked it up is re-run by
+`.github/workflows/rerun-unstarted.yml`, twice at most, and only when nothing
+that ran failed; it holds `actions: write` and nothing else.
 **`ci-ok` is the single check a ruleset should require.** A pull request into
 `main` also runs **`release-ready`** (`scripts/release_check.py`): the version
 moved past the last tag, the CHANGELOG has a dated section for it with nothing
