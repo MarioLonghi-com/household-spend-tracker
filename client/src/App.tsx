@@ -23,7 +23,7 @@ import { lazyScreen } from "./components/lazyScreen";
 import { SignInNotice } from "./components/SignInNotice";
 import { AcceptInvite } from "./screens/AcceptInvite";
 import { ResetAccount } from "./screens/ResetAccount";
-import { REPORTS, Report, Reports, reportFor, reportScreen } from "./screens/Reports";
+import { REPORTS, Report, reportFor, reportScreen } from "./screens/Reports";
 import type { ReportPreset, ReportScreen } from "./screens/Reports";
 import { Register } from "./screens/Register";
 import type { RegisterPreset } from "./screens/Register";
@@ -50,9 +50,11 @@ const HelpPanel = lazyScreen(() => import("./help/HelpPanel").then((it) => it.He
 // The other screens, each fetched when it is first opened. Signing in and the
 // register stay in the bundle: they are what the app opens on.
 const Accounts = lazyScreen(() => import("./screens/Accounts").then((it) => it.Accounts));
+const AllReports = lazyScreen(() => import("./screens/reports/AllReports").then((it) => it.AllReports));
 const Admin = lazyScreen(() => import("./screens/Admin").then((it) => it.Admin));
 const ApplicationManagement = lazyScreen(() => import("./screens/ApplicationManagement").then((it) => it.ApplicationManagement));
 const Categories = lazyScreen(() => import("./screens/Categories").then((it) => it.Categories));
+const Dashboard = lazyScreen(() => import("./screens/reports/Dashboard").then((it) => it.Dashboard));
 const ExchangeRates = lazyScreen(() => import("./screens/ExchangeRates").then((it) => it.ExchangeRates));
 const History = lazyScreen(() => import("./screens/History").then((it) => it.History));
 const HouseholdPage = lazyScreen(() => import("./screens/Household").then((it) => it.HouseholdPage));
@@ -61,6 +63,7 @@ const PayeeCategorisation = lazyScreen(() => import("./screens/PayeeCategorisati
 const Payees = lazyScreen(() => import("./screens/Payees").then((it) => it.Payees));
 const Profile = lazyScreen(() => import("./screens/Profile").then((it) => it.Profile));
 const Receipts = lazyScreen(() => import("./screens/Receipts").then((it) => it.Receipts));
+const ReportBuilder = lazyScreen(() => import("./screens/reports/ReportBuilder").then((it) => it.ReportBuilder));
 const Rules = lazyScreen(() => import("./screens/Rules").then((it) => it.Rules));
 const StatementFormats = lazyScreen(() => import("./screens/StatementFormats").then((it) => it.StatementFormats));
 const Setup = lazyScreen(() => import("./screens/Setup").then((it) => it.Setup));
@@ -77,7 +80,7 @@ const IMPORT_GUIDE_ARTICLE = "import-how-it-works";
  * The menu, as four sections.
  *
  * A section header is a heading *and*, for three of the four, a page of its
- * own: Reports opens the index of reports, the household's name opens the
+ * own: Reports opens the Dashboard, the household's name opens the
  * household, Admin opens Admin. "Register" is the exception and has no page,
  * because the thing you would want from it is the register itself, which is
  * the first item under it.
@@ -131,7 +134,11 @@ export function tabTitle(page?: string | null, household?: string | null): strin
  * then, and from the menu it read as the place to teach one, which is an
  * import's preview (#519).
  */
-const OPENED_FROM: Partial<Record<Screen, Screen>> = { "statement-formats": "import" };
+const OPENED_FROM: Partial<Record<Screen, Screen>> = {
+  "statement-formats": "import",
+  // Opened by a button on the Dashboard, or from a report's name.
+  "report-builder": "dashboard",
+};
 
 /** The menu entry to mark as the current one while `screen` is on show. */
 export function menuEntryFor(screen: Screen): Screen {
@@ -145,8 +152,12 @@ export function menuEntryFor(screen: Screen): Screen {
 export function pageLabel(sections: NavSection[], screen: Screen): string | null {
   if (screen === "statement-formats")
     return t({ message: "Statement formats", comment: "Name of a screen, and the link to it on the Import screen: the saved ways of reading each bank's statements" });
+  if (screen === "report-builder")
+    return t({ message: "Report builder", comment: "Button on the Dashboard, and the name of the screen it opens: noun, where a report is put together" });
   for (const section of sections) {
-    if (section.screen === screen) return section.label;
+    // A section's own page that is in the menu under it too has a name there.
+    const listed = section.children.some((child) => "key" in child && child.key === screen);
+    if (section.screen === screen && !listed) return section.label;
     for (const child of section.children) {
       const items = "heading" in child ? child.children : [child];
       for (const item of items) if ("key" in item && item.key === screen) return item.label;
@@ -191,8 +202,13 @@ export function menu(householdName: string, offered: Capabilities = EVERYTHING):
     {
       id: "reports",
       label: t({ message: "Reports", comment: "Menu item and the name of its screen. See GLOSSARY.md" }),
-      screen: "reports",
-      children: REPORTS.map((one) => ({ key: reportScreen(one.key), label: one.label })),
+      // The section opens on the household's own tiles (#511).
+      screen: "dashboard",
+      children: [
+        { key: "dashboard", label: t({ message: "Dashboard", comment: "Menu item and the name of its screen: the household's reports as tiles" }) },
+        { key: "reports", label: t({ message: "All reports", comment: "Menu item and the name of its screen: the list of every report" }) },
+        ...REPORTS.map((one) => ({ key: reportScreen(one.key), label: one.label })),
+      ],
     },
     {
       id: "household",
@@ -627,11 +643,13 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
   const [registerPreset, setRegisterPreset] = useState<RegisterPreset | null>(
     () => opened.register ?? null,
   );
-  //: The settings a preset card on the Reports index opened a report with
+  //: The settings a preset card on All reports opened a report with
   //: (#396 §8), with a count so pressing the same card again starts afresh.
   const [reportPreset, setReportPreset] = useState<{ preset: ReportPreset; n: number } | null>(
     null,
   );
+  //: Which report the builder shows: `builtin:<key>` or `saved:<id>`.
+  const [building, setBuilding] = useState("builtin:category-mix");
   const [householdId, setHouseholdId] = useState<string>(opened.household);
   const [navOpen, setNavOpen] = useState(false);
   //: The desktop menu folded down to its rail (#161). Per browser, like the
@@ -769,6 +787,8 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
   const switchHousehold = (id: string) => {
     setRegisterPreset(null);
     setReportPreset(null);
+    // A saved report is the other household's; its dashboard is this one's.
+    if (screen === "report-builder") setScreen("dashboard");
     setHouseholdId(id);
   };
 
@@ -808,6 +828,12 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
         ) : null}
       </button>
     );
+  };
+
+  /** The report builder, on one report. */
+  const openBuilder = (report: string) => {
+    go("report-builder");
+    setBuilding(report);
   };
 
   /** The register, opened the way a report asked for it. */
@@ -872,7 +898,13 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
                 {opens ? (
                   <button
                     className="nav-head"
-                    aria-current={screen === section.screen ? "page" : undefined}
+                    // Not when its page is also listed under it: one entry says where you are.
+                    aria-current={
+                      screen === section.screen &&
+                      !section.children.some((child) => "key" in child && child.key === screen)
+                        ? "page"
+                        : undefined
+                    }
                     onClick={() => go(section.screen!)}
                   >
                     {section.label}
@@ -1000,13 +1032,33 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
         {screen === "categories" && <Categories household={household} />}
         {screen === "exchange-rates" && <ExchangeRates household={household} />}
         {screen === "receipts" && <Receipts household={household} />}
+        {screen === "dashboard" && (
+          <Dashboard
+            household={household}
+            onOpenReport={openBuilder}
+            onAllReports={() => go("reports")}
+            onOpenRegister={openRegister}
+          />
+        )}
         {screen === "reports" && (
-          <Reports
+          <AllReports
             household={household}
             onOpen={(key, preset) => {
               go(reportScreen(key));
               if (preset) setReportPreset((was) => ({ preset, n: (was?.n ?? 0) + 1 }));
             }}
+            onOpenReport={openBuilder}
+            onDashboard={() => go("dashboard")}
+          />
+        )}
+        {screen === "report-builder" && (
+          <ReportBuilder
+            household={household}
+            report={building}
+            onOpenReport={openBuilder}
+            onBack={() => go("dashboard")}
+            onOpenRegister={openRegister}
+            onOpenExchangeRates={() => go("exchange-rates")}
           />
         )}
         {openReport && (
@@ -1016,7 +1068,7 @@ function Signedin({ user, onSignedOut }: { user: User; onSignedOut: () => void }
             household={household}
             screen={screen as ReportScreen}
             preset={reportPreset?.preset}
-            onBack={() => go("reports")}
+            onBack={() => go("dashboard")}
             onOpenRegister={openRegister}
             onOpenExchangeRates={() => go("exchange-rates")}
           />

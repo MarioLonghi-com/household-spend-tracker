@@ -16,9 +16,10 @@
  * opens that account's register up to the "as of" date.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Legend, TimePlot } from "../../charts/TimePlot";
 import { api } from "../../lib/api";
 import { Empty, Problem, SortHeading, useSort } from "../../components/bits";
 import { DateRange } from "../../components/DateRange";
@@ -605,35 +606,6 @@ function Tile({ label, children }: { label: string; children: ReactNode }) {
 // The trend chart: hand-drawn SVG, one stacked bar per point
 // --------------------------------------------------------------------------- //
 
-/** Round steps for the value axis: 1, 2 or 5 times a power of ten. */
-export function ticks(low: number, high: number, wanted = 4): number[] {
-  if (high === low) return [low];
-  const raw = (high - low) / wanted;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((one) => one * power).find((one) => one >= raw) ?? raw;
-  const first = Math.floor(low / step) * step;
-  const answer: number[] = [];
-  for (let at = first; at <= high + step / 2; at += step) answer.push(Math.round(at));
-  return answer;
-}
-
-function useWidth(fallback: number) {
-  const holder = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(fallback);
-  useLayoutEffect(() => {
-    const node = holder.current;
-    if (!node) return;
-    if (node.clientWidth > 0) setWidth(node.clientWidth);
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
-    });
-    watch.observe(node);
-    return () => watch.disconnect();
-  }, []);
-  return { holder, width };
-}
-
 function TrendChart({
   points,
   currency,
@@ -647,168 +619,77 @@ function TrendChart({
   label: (key: string) => string;
   slots: Map<string, number>;
 }) {
-  const { holder, width } = useWidth(640);
-  const [active, setActive] = useState<number | null>(null);
-  const height = 240;
-  const pad = { top: 14, right: 12, bottom: 30, left: 76 };
-  const plotW = Math.max(width - pad.left - pad.right, 40);
-  const plotH = height - pad.top - pad.bottom;
-
   const keys = useMemo(() => {
     const seen = new Set<string>();
     for (const point of points) for (const key of Object.keys(point.parts)) seen.add(key);
     return [...seen].sort((a, b) => (slots.get(a) ?? 9) - (slots.get(b) ?? 9) || compareNames(label(a), label(b)));
   }, [points, slots, label]);
 
-  let low = 0;
-  let high = 0;
-  for (const point of points) {
-    const up = Object.values(point.parts).filter((v) => v > 0).reduce((a, b) => a + b, 0);
-    const down = Object.values(point.parts).filter((v) => v < 0).reduce((a, b) => a + b, 0);
-    high = Math.max(high, up, point.net_worth);
-    low = Math.min(low, down, point.net_worth);
-  }
-  const marks = ticks(low, high);
-  const top = Math.max(high, marks[marks.length - 1] ?? high);
-  const bottom = Math.min(low, marks[0] ?? low);
-  const span = top - bottom || 1;
-  const y = (value: number) => pad.top + ((top - value) / span) * plotH;
-
-  const band = plotW / points.length;
-  const bar = Math.max(Math.min(36, band * 0.6), 3);
-  const every = Math.max(1, Math.ceil((points.length * 56) / plotW));
   const slotOf = (key: string) => slots.get(key) ?? 8;
 
-  const tip = active === null ? null : points[active];
-  const tipDate = tip ? formatDate(tip.date) : "";
-  const withoutData = tip?.accounts_without_data ?? 0;
+  const tipAt = (at: number) => {
+    const tip = points[at];
+    const tipDate = formatDate(tip.date);
+    const withoutData = tip.accounts_without_data;
+    return (
+      <>
+        <strong>{tip.today ? t({ message: `Today, ${tipDate}`, comment: "Net Worth chart tooltip: the last point, which is today's date" }) : tipDate}</strong>
+        <span>{amount(tip.net_worth, currency, approx)}</span>
+        <ul>
+          {keys
+            .filter((key) => key in tip.parts)
+            .map((key) => (
+              <li key={key}>
+                <span className={`plot-swatch plot-s${slotOf(key)}`} aria-hidden="true" />
+                {label(key)}: {amount(tip.parts[key], currency, approx)}
+              </li>
+            ))}
+        </ul>
+        {tip.accounts_without_data > 0 && (
+          <span className="small">
+            {plural(withoutData, {
+              one: "# account had no data yet",
+              other: "# accounts had no data yet",
+            })}
+          </span>
+        )}
+        {tip.stale_rate && (
+          <span className="small">
+            <Trans>A rate used here is older than the limit set for it.</Trans>
+          </span>
+        )}
+      </>
+    );
+  };
 
   return (
-    <figure className="nw-chart">
+    <figure className="plot-chart">
       <figcaption className="sr-only">
         <Trans>Net worth at each month end, split into its parts.</Trans>
       </figcaption>
       {keys.length > 1 && (
-        <ul className="nw-legend">
-          {keys.map((key) => (
-            <li key={key}>
-              <span className={`nw-swatch nw-s${slotOf(key)}`} aria-hidden="true" />
-              {label(key)}
-            </li>
-          ))}
-        </ul>
+        <Legend items={keys.map((key) => ({ key, slot: slotOf(key), label: label(key) }))} />
       )}
-      <div className="nw-chart-area" ref={holder} onMouseLeave={() => setActive(null)}>
-        <svg width={width} height={height} role="img" aria-label={t`Net worth chart`}>
-          {marks.map((mark) => (
-            <g key={mark}>
-              <line
-                x1={pad.left}
-                x2={pad.left + plotW}
-                y1={y(mark)}
-                y2={y(mark)}
-                className={mark === 0 ? "nw-axis" : "nw-grid"}
-              />
-              <text x={pad.left - 6} y={y(mark)} dy="0.32em" textAnchor="end" className="nw-tick">
-                {format(mark, currency)}
-              </text>
-            </g>
-          ))}
-          {points.map((point, at) => {
-            const centre = pad.left + band * at + band / 2;
-            let up = 0;
-            let down = 0;
-            const segments = keys
-              .filter((key) => (point.parts[key] ?? 0) !== 0)
-              .map((key) => {
-                const value = point.parts[key];
-                const from = value > 0 ? up : down;
-                const to = from + value;
-                if (value > 0) up = to;
-                else down = to;
-                const y1 = y(Math.max(from, to));
-                const y2 = y(Math.min(from, to));
-                // A 2px gap between stacked parts: each gives up a pixel at each end.
-                const h = Math.max(y2 - y1 - 2, 1);
-                return (
-                  <rect
-                    key={key}
-                    x={centre - bar / 2}
-                    y={y1 + 1}
-                    width={bar}
-                    height={h}
-                    rx={2}
-                    className={`nw-s${slotOf(key)}`}
-                  />
-                );
-              });
-            return (
-              <g key={point.date} className={active === at ? "nw-bar on" : "nw-bar"}>
-                {segments}
-                <circle cx={centre} cy={y(point.net_worth)} r={4} className="nw-net" />
-                {point.accounts_without_data > 0 && (
-                  <text x={centre} y={pad.top + plotH + 26} textAnchor="middle" className="nw-gap-mark">
-                    *
-                  </text>
-                )}
-                {at % every === 0 && (
-                  <text x={centre} y={pad.top + plotH + 16} textAnchor="middle" className="nw-tick">
-                    {pointLabel(point)}
-                  </text>
-                )}
-                {/* The hit target: the whole band, bigger than the bar. */}
-                <rect
-                  x={pad.left + band * at}
-                  y={pad.top}
-                  width={band}
-                  height={plotH}
-                  className="nw-hit"
-                  tabIndex={0}
-                  aria-label={`${pointLabel(point)}: ${amount(point.net_worth, currency, approx)}`}
-                  onMouseEnter={() => setActive(at)}
-                  onFocus={() => setActive(at)}
-                  onBlur={() => setActive(null)}
-                />
-              </g>
-            );
-          })}
-        </svg>
-        {tip && active !== null && (
-          <div
-            className="nw-tip"
-            role="status"
-            style={{
-              left: Math.min(Math.max(pad.left + band * active + band / 2 - 110, 0), Math.max(width - 220, 0)),
-            }}
-          >
-            <strong>{tip.today ? t({ message: `Today, ${tipDate}`, comment: "Net Worth chart tooltip: the last point, which is today's date" }) : tipDate}</strong>
-            <span>{amount(tip.net_worth, currency, approx)}</span>
-            <ul>
-              {keys
-                .filter((key) => key in tip.parts)
-                .map((key) => (
-                  <li key={key}>
-                    <span className={`nw-swatch nw-s${slotOf(key)}`} aria-hidden="true" />
-                    {label(key)}: {amount(tip.parts[key], currency, approx)}
-                  </li>
-                ))}
-            </ul>
-            {tip.accounts_without_data > 0 && (
-              <span className="small">
-                {plural(withoutData, {
-                  one: "# account had no data yet",
-                  other: "# accounts had no data yet",
-                })}
-              </span>
-            )}
-            {tip.stale_rate && (
-              <span className="small">
-                <Trans>A rate used here is older than the limit set for it.</Trans>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      <TimePlot
+        name={t`Net worth chart`}
+        columns={points.map((point) => ({
+          key: point.date,
+          label: pointLabel(point),
+          spoken: `${pointLabel(point)}: ${amount(point.net_worth, currency, approx)}`,
+          marked: point.accounts_without_data > 0,
+        }))}
+        series={[
+          ...keys.map((key) => ({
+            key,
+            slot: slotOf(key),
+            shape: "bar" as const,
+            values: points.map((point) => point.parts[key] ?? 0),
+          })),
+          { key: "net_worth", slot: 0, shape: "point" as const, values: points.map((point) => point.net_worth) },
+        ]}
+        axis={(value) => format(value, currency)}
+        tip={tipAt}
+      />
       {points.some((one) => one.accounts_without_data > 0) && (
         <p className="muted small">
           <Trans>
@@ -843,7 +724,7 @@ function ChartTable({
     return point.parts[column.slice(5)] ?? 0;
   });
   return (
-    <details className="nw-chart-table">
+    <details className="plot-chart-table">
       <summary className="small">
         <Trans comment="Net Worth report: opens the chart's figures as a table">The chart as a table</Trans>
       </summary>

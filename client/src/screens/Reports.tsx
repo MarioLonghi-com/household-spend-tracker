@@ -1,24 +1,23 @@
 /**
- * Reports: an index of what can be asked, and whichever report is open.
+ * The reports with a page of their own, and the frame around an open one.
  *
- * The index is the section's own page rather than a tab bar on top of one
- * report. "Reports" is a place a person looks for things, and the thing they
- * are looking for is the list -- a screen that opens straight into whichever
- * report happens to be first tells them nothing about what else exists.
+ * The section opens on the Dashboard (`reports/Dashboard.tsx`); All reports
+ * (`reports/AllReports.tsx`) lists these beside the ones the builder makes.
  *
  * Which report is open is the shell's state, not this file's: the nav lists
  * the reports as children of the Reports header, so opening one from there and
- * opening one from the index have to land in the same place. `REPORTS` is the
+ * opening one from the list have to land in the same place. `REPORTS` is the
  * one list both read.
  *
- * Everything in this section is **read-only**. A report is a question, not an
- * act: it stores nothing, changes nothing, and appears nowhere in History,
- * because there is nothing to undo.
+ * A report is **read-only**. It is a question, not an act: asking it stores
+ * nothing and changes nothing. What the household can save is the question
+ * itself, and that is in History like any other change.
  */
 
 import type { ReactNode } from "react";
 import { lazyScreen } from "../components/lazyScreen";
 import { latestTwelve, type IncomeExpensePreset } from "./reports/incomeExpensePreset";
+import { REPORT_KEYS } from "../lib/screens";
 import type { Household } from "../lib/types";
 import type { RegisterPreset } from "./Register";
 import { t } from "@lingui/core/macro";
@@ -30,8 +29,10 @@ import { HelpMark } from "../help/HelpMark";
 const IncomeExpense = lazyScreen(() => import("./reports/IncomeExpense").then((it) => it.IncomeExpense));
 const Reimbursements = lazyScreen(() => import("./reports/Reimbursements").then((it) => it.Reimbursements));
 const NetWorth = lazyScreen(() => import("./reports/NetWorth").then((it) => it.NetWorth));
+const RecurringPayments = lazyScreen(() => import("./reports/RecurringPayments").then((it) => it.RecurringPayments));
+const LedgerHealth = lazyScreen(() => import("./reports/LedgerHealth").then((it) => it.LedgerHealth));
 
-export type ReportKey = "income-expense" | "reimbursements" | "net-worth";
+export type ReportKey = (typeof REPORT_KEYS)[number];
 
 /**
  * What a report may ask of the shell, which owns navigation.
@@ -79,8 +80,33 @@ export const REPORTS: {
       <IncomeExpense
         household={household}
         preset={preset}
+        onOpenRegister={nav.openRegister}
         onOpenExchangeRates={nav.openExchangeRates}
       />
+    ),
+  },
+  {
+    key: "recurring-payments",
+    get label() {
+      return t({ message: "Recurring payments", comment: "Name of a report: bills and subscriptions that come back at a steady interval" });
+    },
+    get blurb() {
+      return t`Bills and subscriptions, found in the transactions by payee and by the days between them.`;
+    },
+    render: (household, nav) => (
+      <RecurringPayments household={household} onOpenRegister={nav.openRegister} />
+    ),
+  },
+  {
+    key: "ledger-health",
+    get label() {
+      return t({ message: "Ledger health", comment: "Name of a report: how complete and checked the household's transactions are" });
+    },
+    get blurb() {
+      return t`How far the other reports can be trusted: missing months, old reconciliations, and what is left to do.`;
+    },
+    render: (household, nav) => (
+      <LedgerHealth household={household} onOpenRegister={nav.openRegister} />
     ),
   },
   {
@@ -118,7 +144,7 @@ export function reportFor(screen: string): (typeof REPORTS)[number] | undefined 
 }
 
 /**
- * Ready-made views of a report: a card on the index, not a report of their own.
+ * Ready-made views of a report: a card on All reports, not a report of their own.
  *
  * A preset opens the report it names with settings chosen for one question,
  * and from there it *is* that report -- every control works as ever. "Latest
@@ -147,55 +173,8 @@ export const PRESETS: {
   },
 ];
 
-/** The index. Every report there is, and what each one answers. */
-export function Reports({
-  household,
-  onOpen,
-}: {
-  household: Household;
-  /** Open a report; a preset card passes the settings it opens with. */
-  onOpen: (key: ReportKey, preset?: ReportPreset) => void;
-}) {
-  return (
-    <>
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 4 }}>
-        <div className="screen-title"><h1><Trans comment="Screen title on the Reports screen. See GLOSSARY.md">Reports</Trans></h1><HelpMark /></div>
-      </div>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        <Trans>
-          Questions about {household.name}'s ledger. Nothing here changes anything: a report
-          reads the register and is gone, which is why none of them appear in History.
-        </Trans>
-      </p>
-
-      <ul className="report-index">
-        {REPORTS.map((one) => (
-          <li key={one.key}>
-            <button type="button" className="report-card" onClick={() => onOpen(one.key)}>
-              <span className="report-card-name">{one.label}</span>
-              <span className="muted small">{one.blurb}</span>
-            </button>
-          </li>
-        ))}
-        {PRESETS.map((one) => (
-          <li key={one.key}>
-            <button
-              type="button"
-              className="report-card"
-              onClick={() => onOpen(one.report, one.settings())}
-            >
-              <span className="report-card-name">{one.label}</span>
-              <span className="muted small">{one.blurb}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 /**
- * One open report, with the way back to the index above it.
+ * One open report, with the way back to the section above it.
  *
  * The heading is the report's own name and the crumb is a real button: a
  * person who arrived here from the nav has no back button to press, and the

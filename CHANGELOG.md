@@ -32,6 +32,52 @@ history this repository does not have.
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-26
+
+**Reversible: lossy** -- migration `b3e9d1c47a08` adds the table
+`report_definitions`. Undoing it drops every report a household has saved and
+its own arrangement of the dashboard. No transaction is touched.
+
+Reports open on a dashboard, and a household can build its own.
+
+### Added
+
+- **A dashboard of tiles** (#511, #71). The Reports section opens on it: net
+  position, what is uncategorised, cash flow, spending by category, balances
+  over time, a small line for each category group and a calendar of spending
+  day by day. Tiles are moved, widened, added and removed with buttons, or
+  dragged on a computer. The household shares one, and the app still opens on
+  Transactions.
+- **A report builder** (#511). Choose what to count, for each what, over which
+  dates, in which currency and drawn how, and see the answer change. A saved
+  report is the question and never the figures, so it always shows the ledger
+  as it is. Changes are in History and can be undone, and a report can be
+  downloaded as a file and added to another household. Currencies are never
+  added together: each has its own chart unless the base currency is chosen.
+- **Recurring payments** (#72): bills, subscriptions and regular income, found
+  by payee and by the days between payments, with what a year costs, price
+  changes, and the payments to expect in the next 90 days. Those are inferred,
+  not scheduled, and nothing is stored.
+- **Ledger health** (#83): for each account, the months with nothing in them,
+  how far it is reconciled, and what is uncleared, without a receipt or
+  without a category; and what each of the latest imports brought in.
+- **Every list of transactions behind a figure can be opened in Transactions**
+  with the same filters on.
+- **Programs can use all of it** through the agent API and the MCP server: read
+  the catalogue, check, run and save a report, open the rows behind a figure,
+  and read recurring payments and ledger health. Saving needs a key that may
+  write.
+- Three help articles, in all four languages.
+
+### Changed
+
+- **Reports** in the menu opens the dashboard. The list it used to open is
+  **All reports**, one line below.
+- A list of three or more names in an English sentence reads "Jan, Feb and
+  Mar" rather than "Jan and Feb and Mar".
+- The demo household (`make seed`) has three monthly bills, and always runs up
+  to last month.
+
 ## 1.1.0 — 2026-12-25
 
 **Reversible: none** -- no migration in this release. Check out the old tag

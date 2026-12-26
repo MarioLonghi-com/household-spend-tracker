@@ -572,6 +572,8 @@ test("a column is as wide as you drag it, and a row stays one line", async ({ pa
   expect(Math.abs((await widthOf("Account")) - accountBefore)).toBeLessThanOrEqual(2);
 
   // Squeeze the memo to almost nothing: its text is cut, not wrapped.
+  // The column just widened may have pushed this edge out of the card.
+  await edge("Memo").scrollIntoViewIfNeeded();
   const memo = (await edge("Memo").boundingBox())!;
   await page.mouse.move(memo.x + memo.width / 2, memo.y + memo.height / 2);
   await page.mouse.down();
@@ -881,12 +883,12 @@ test("payee naming rules and payee categorisation are separate screens", async (
   await expect(rows.first().locator("td").first()).toHaveText(first);
 });
 
-test("the Reports header opens an index, and the index opens the report", async ({ page }) => {
+test("the Reports header opens the Dashboard, and All reports opens each report", async ({ page }) => {
   await go(page, "Reports");
-  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  await page.locator("main").getByRole("button", { name: "All reports" }).click();
 
-  // The index names what each report answers, rather than being a row of tabs
-  // above one of them.
+  // The list names what each report answers.
   // Scoped to the page: the nav has an entry of the same name, by design.
   const card = page.locator("main").getByRole("button", { name: /^Income vs Expense/ });
   await expect(card).toBeVisible();
@@ -896,7 +898,7 @@ test("the Reports header opens an index, and the index opens the report", async 
   // And the way back, for somebody who arrived here from the nav and has no
   // browser history to press.
   await page.locator(".crumbs").getByRole("button", { name: "Reports" }).click();
-  await expect(page.locator("main").getByRole("button", { name: /^Income vs Expense/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
 });
 
 test("the report's heading follows the page, and a figure's row opens in Transactions (#401)", async ({ page, context }) => {
@@ -949,7 +951,7 @@ test("the report's heading follows the page, and a figure's row opens in Transac
 });
 
 test("Latest 12 months opens Income vs Expense on closed months, every currency in EUR (#396)", async ({ page }) => {
-  await go(page, "Reports");
+  await go(page, "All reports");
   await page.locator("main").getByRole("button", { name: /Latest 12 months/ }).click();
   await expect(page.getByRole("heading", { name: "Income vs Expense" })).toBeVisible();
 
