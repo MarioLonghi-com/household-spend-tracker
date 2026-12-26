@@ -32,6 +32,8 @@ history this repository does not have.
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-26
+
 **Reversible: lossy** -- migration `b3e9d1c47a08` adds the table
 `report_definitions`. Undoing it drops every report a household has saved and
 its own arrangement of the dashboard. No transaction is touched.
