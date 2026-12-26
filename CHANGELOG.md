@@ -32,6 +32,26 @@ history this repository does not have.
 
 ## Unreleased
 
+### Fixed
+
+- **An agent's write with an `Idempotency-Key` is in its request log again,
+  and no longer holds the ledger for five seconds.** A request's changes were
+  committed after its answer had been sent, so the line the request log
+  writes on its own connection met the lock the request still held: it waited
+  five seconds, with every other write behind it, and was then lost -- such a
+  request never counted against the key's hourly limit. The same went for
+  any agent write that left something for that commit, a receipt upload
+  among them. Every request now commits before it answers, so a write that
+  could not be saved is an error, not a 201.
+
+### Changed
+
+- **CI answers sooner.** The suite runs in four shards instead of three, the
+  browser tests in two halves side by side, the macOS and Windows suite in
+  two shards each, and the self-update scenarios are dealt across ten
+  runners instead of four. About thirty tests no longer wait five seconds
+  each for the lock above.
+
 ## 1.1.0 — 2026-12-25
 
 **Reversible: none** -- no migration in this release. Check out the old tag

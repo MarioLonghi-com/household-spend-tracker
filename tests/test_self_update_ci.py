@@ -274,9 +274,15 @@ def test_the_self_update_matrix_is_the_legs_the_gate_picked():
     legs = _self_update_legs(doc)
     assert [leg["leg"] for leg in legs] == [
         "docker",
+        "docker-2",
+        "docker-3",
         "docker-sidecar",
+        "docker-sidecar-2",
+        "docker-sidecar-3",
         "podman-rootless",
         "podman-rootless-2",
+        "podman-rootless-3",
+        "podman-rootless-4",
         "docker-arm",
     ]
     # The one leg a pull request into `dev` runs when only something the
@@ -285,12 +291,53 @@ def test_the_self_update_matrix_is_the_legs_the_gate_picked():
     assert next(leg for leg in legs if leg["smoke"])["only"] == "E1"
 
 
+def test_every_scenario_is_in_exactly_one_shard_of_each_engine_and_layout():
+    """An engine's legs are shards of one list. A scenario dealt to none of
+    them stops running there and nothing else says so; dealt to two, it is
+    minutes on the longest job for nothing."""
+    from tests.self_update.scenarios import SCENARIOS
+
+    doc = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())
+    dealt: dict[tuple[str, str], list[str]] = {}
+    for leg in _self_update_legs(doc):
+        if leg["smoke"]:
+            continue
+        assert leg["only"], f"{leg['leg']} names no scenarios, which runs them all"
+        dealt.setdefault((leg["engine"], leg["layout"]), []).extend(leg["only"].split(","))
+    assert set(dealt) == {("docker", "loopback"), ("docker", "sidecar"), ("podman", "loopback")}
+    for (engine, layout), names in dealt.items():
+        # E16 restarts a sidecar, so only that layout is dealt it.
+        want = sorted(n for n in SCENARIOS if n != "E16" or layout == "sidecar")
+        assert sorted(names) == want, f"{engine}, {layout}"
+
+
+def test_a_shard_builds_every_variant_its_scenarios_update_to():
+    """`variants` narrows what a leg builds. A scenario whose release was
+    left out fails ten minutes in, on a missing key."""
+    import inspect
+
+    from tests.self_update import scenarios
+
+    names = {"B1", "B2", "B3", "B4", "C"}
+    doc = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())
+    for leg in _self_update_legs(doc):
+        if not leg["variants"]:
+            continue  # empty builds them all
+        built = set(leg["variants"].split(","))
+        for scenario in leg["only"].split(","):
+            source = inspect.getsource(getattr(scenarios.Run, scenario))
+            used = {n for n in names if re.search(rf"\b{n}\b", source)}
+            assert used <= built, f"{leg['leg']}: {scenario} uses {sorted(used - built)}"
+
+
 def test_the_podman_legs_publish_every_updater_as_an_index():
     doc = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())
     legs = _self_update_legs(doc)
     assert {leg["leg"]: leg["index"] for leg in legs if leg["engine"] == "podman"} == {
         "podman-rootless": True,
         "podman-rootless-2": True,
+        "podman-rootless-3": True,
+        "podman-rootless-4": True,
     }
     build = next(s for s in doc["jobs"]["self-update"]["steps"] if "stage build" in str(s.get("run")))
     assert build["env"]["INDEX"] == "${{ matrix.index }}" and "--index" in build["run"]

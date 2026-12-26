@@ -476,7 +476,9 @@ async def record_agent_requests(request: Request, call_next):
     # The first agent WRITE found it immediately.
     #
     # A background task runs after the response is finished, by which point the
-    # exit stack has unwound and the lock is gone. It also cannot fail the
+    # lock is gone: `SessionDep` commits when the handler returns, before the
+    # response starts (api/deps.py). It did not while the session was closed
+    # by FastAPI's default, after the response. It also cannot fail the
     # request it is recording, which is the right relationship between a log
     # and the thing it logs.
     response.background = BackgroundTask(

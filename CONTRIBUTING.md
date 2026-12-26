@@ -251,7 +251,7 @@ run that passed first time. The alert clears by itself once the offending
 commit leaves the last thirty on `dev`.
 
 The suite runs as `pytest -n auto --dist loadfile` (pytest-xdist), in CI as
-three shards side by side: `PYTEST_SHARD=2/3` keeps the second third of the
+four shards side by side: `PYTEST_SHARD=2/4` keeps the second quarter of the
 test files, dealt by `tests/conftest.py`, and a last job combines the shards'
 coverage and applies the 85% floor to the whole. Each worker
 gets its own `SPENDTRACKER_DATA_DIR` under the one it was given, and

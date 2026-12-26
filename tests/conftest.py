@@ -403,7 +403,7 @@ def pytest_ignore_collect(collection_path, config):
 def _shard(items: list, spec: str) -> tuple[list, list]:
     """`PYTEST_SHARD=i/n`: this run's share of the suite, in whole files.
 
-    CI runs the suite as three shards side by side (`pytest` in tests.yml).
+    CI runs the suite as four shards side by side (`pytest` in tests.yml).
     Files are dealt largest first, ties by path, each to the shard with the
     fewest tests so far -- a function of the collection alone, so every
     xdist worker and every runner computes the same split, and every file

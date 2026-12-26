@@ -128,7 +128,7 @@ sharing a checkout with a session you cannot see.
 
 **CI runs on pushes to `main` and `dev` and on pull requests into either.**
 `.github/workflows/tests.yml` runs ruff, the bulk-statement grep, the full
-pytest suite (three shards under pytest-xdist, coverage combined after; the
+pytest suite (four shards under pytest-xdist, coverage combined after; the
 migration check is part of it), the seed smoke test, the client typecheck,
 vitest and build, Playwright end-to-end at two widths, a dependency audit and
 review, the **upgrade rehearsal**, and the container image on both of its
