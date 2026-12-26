@@ -33,6 +33,7 @@ from .domain import (
     Receipt,
     ReceiptBlob,
     Reconciliation,
+    ReportDefinition,
     StatementFormat,
     StatementFormatVersion,
     Transaction,
@@ -79,6 +80,6 @@ __all__ = [
     "Category", "CategoryGroup", "CategoryGroupRole", "CategoryRole", "Change", "ChangeOp",
     "ClearedState", "EnumStr", "IdentifierKind", "Household", "HouseholdMember", "IgnoredIdentifierSuggestion", "ImportLine", "ImportOutcome",
     "Instance", "InstanceState", "Invitation", "LinkSource", "LoginAttempt", "MatchType", "NAMING_CONVENTION", "Payee", "Reconciliation",
-    "Passkey", "PayeeRule", "DeviceUnlock", "PendingSignIn", "StepUpGrant", "Receipt", "ReceiptBlob", "RecoveryCode", "RegisterSort", "RegisterSource", "ReimbursementState", "ReimbursementView", "RuleAction", "SortDirection", "StatementFormat", "StatementFormatVersion", "Role", "SuggestionStatus", "SystemPayee", "Timestamped", "Transaction", "TransferRejection", "TranslationSuggestion", "TrustedDevice",
+    "Passkey", "PayeeRule", "DeviceUnlock", "PendingSignIn", "StepUpGrant", "Receipt", "ReceiptBlob", "RecoveryCode", "RegisterSort", "RegisterSource", "ReimbursementState", "ReimbursementView", "ReportDefinition", "RuleAction", "SortDirection", "StatementFormat", "StatementFormatVersion", "Role", "SuggestionStatus", "SystemPayee", "Timestamped", "Transaction", "TransferRejection", "TranslationSuggestion", "TrustedDevice",
     "UUIDPrimaryKey", "User", "WebAuthnChallenge", "WebSession", "WeekStart", "new_id", "utcnow",
 ]

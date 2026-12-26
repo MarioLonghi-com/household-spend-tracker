@@ -28,7 +28,8 @@ vi.mock("../../lib/api", () => ({
 }));
 
 import { api } from "../../lib/api";
-import { NetWorth, partSlots, splitLabeller, ticks } from "./NetWorth";
+import { ticks } from "../../charts/scale";
+import { NetWorth, partSlots, splitLabeller } from "./NetWorth";
 import {
   UNSET_ID,
   addressFor,
@@ -232,8 +233,14 @@ describe("the choices and the address", () => {
     expect(choosesNothing(defaultView())).toBe(false);
   });
 
-  it("is listed on the Reports index after the other two", () => {
-    expect(REPORTS.map((one) => one.key)).toEqual(["income-expense", "reimbursements", "net-worth"]);
+  it("is listed last in the menu and on All reports", () => {
+    expect(REPORTS.map((one) => one.key)).toEqual([
+      "income-expense",
+      "recurring-payments",
+      "ledger-health",
+      "reimbursements",
+      "net-worth",
+    ]);
   });
 });
 

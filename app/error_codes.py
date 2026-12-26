@@ -253,6 +253,18 @@ REGISTRY: dict[str, Code] = {
     "statement_format.name_taken": Code("There is already a format called {name}", ("name",)),
     "statement_format.invalid": Code("This format cannot be used ({reason}, {field})", ("reason", "field")),
     "statement_format.not_a_format_file": Code("This is not a statement format file"),
+    # -- report: app/services/saved_reports.py, report_definitions.py (#511) - #
+    "report.not_found": Code("No such report"),
+    "report.needs_name": Code("A report needs a name"),
+    "report.name_taken": Code("There is already a report called {name}", ("name",)),
+    "report.too_many": Code("A household keeps at most {limit} reports", ("limit",)),
+    "report.changed_elsewhere": Code("Somebody else has saved this since you opened it"),
+    "report.definition_invalid": Code(
+        "This report definition cannot be used ({path}: {problem})", ("path", "problem")
+    ),
+    "report.name_or_definition": Code("Name a report, or send a definition -- one of the two"),
+    "report.no_such_currency": Code("No account is in {currency}", ("currency",)),
+    "report.no_such_stream": Code("No such recurring payment"),
     # -- translation: app/services/translation_suggestions.py (#272) -------- #
     "translation.suggestion_not_found": Code("No such suggested wording"),
     # -- transfer: app/services/transactions.py, app/services/transfers.py - #

@@ -1,0 +1,177 @@
+/*
+ * The Dashboard, the report builder, All reports, Recurring payments and
+ * Ledger health (#511, #72, #83). The charts themselves are in charts.css.
+ */
+
+/* A heading with its buttons opposite, wrapping under it on a narrow window. */
+.dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.dash-head h1 { overflow-wrap: anywhere; }
+.dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dash-actions .link { padding: 0 6px; }
+.badge-unsaved {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dash-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.dash-add label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dash-add select { width: auto; max-width: 100%; }
+
+/* Four columns, two on a tablet, one on a phone. `dense` is left out: the
+   order is one somebody chose, and a tile must not jump ahead to fill a gap. */
+.dash { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.tile {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tile-1 { grid-column: span 1; }
+.tile-2 { grid-column: span 2; }
+.tile-3 { grid-column: span 3; }
+.tile-4 { grid-column: span 4; }
+.tile > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.tile h2 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+.tile h3 { margin: 8px 0 6px; font-size: 14px; }
+.tile-links { display: inline-flex; gap: 12px; }
+.tile-dates { margin: 0 0 4px; }
+.tile.dragging { opacity: 0.5; outline: 2px dashed var(--accent); }
+.tile-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.tile-arrange select { width: auto; }
+.tile-handle { padding: 4px 6px; color: var(--muted); cursor: grab; font-size: 18px; line-height: 1; }
+@media (hover: none) { .tile-handle { display: none; } }
+
+/* One panel per currency, side by side where there is room for a chart each. */
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 8px 28px; }
+.panel-of { min-width: 0; }
+.panels .plot-chart { margin-bottom: 6px; }
+.report-view-notes { margin: 8px 0 0; padding-left: 18px; }
+.big-figure { font-size: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.big-figure + p { margin: 4px 0 0; }
+
+.report-view-table { width: 100%; border-collapse: collapse; }
+.report-view-table th, .report-view-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.report-view-table tbody th, .report-view-table tfoot th {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.report-view-table thead th { font-family: inherit; vertical-align: middle; }
+.report-view-table td.mono { white-space: nowrap; }
+.report-view-table .amount, .report-view-table th[aria-sort].amount { text-align: right; white-space: nowrap; }
+.report-view-table tfoot th, .report-view-table tfoot td { border-bottom: 0; border-top: 2px solid var(--line); font-weight: 600; }
+.block { display: block; }
+
+/* The builder: the answer, with its settings beside it. The settings come
+   first in the page, which is where they sit on a phone, folded. */
+.build { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.build-settings, .build-definition {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.build-settings summary, .build-definition summary { cursor: pointer; font-weight: 600; }
+.build-fields { display: grid; gap: 12px; margin-top: 12px; }
+.build-fields div.field > span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.build-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.build-dates p { grid-column: 1 / -1; margin: 0; }
+.build-answer { transition: opacity 0.15s; }
+.build-answer[aria-busy="true"] { opacity: 0.6; }
+.build-definition { margin-top: 14px; }
+.build-definition pre { overflow-x: auto; font-size: 12px; }
+@media (min-width: 1000px) {
+  .build { grid-template-columns: minmax(0, 1fr) 290px; align-items: start; }
+  .build-settings { grid-column: 2; grid-row: 1; }
+  .build-answer { grid-column: 1; grid-row: 1; }
+}
+
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.behind-open-all { margin: 0 0 8px; }
+.behind-balances { margin-bottom: 12px; }
+
+.report-index-two { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); margin-bottom: 22px; }
+.report-index-two li { display: flex; flex-direction: column; }
+.report-index-two .report-card { flex: 1; }
+.report-card-actions { display: flex; gap: 14px; padding: 4px 2px 0; font-size: 13px; }
+
+.two-up {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+  align-items: start;
+  margin-top: 16px;
+}
+.expected-scroll { max-height: 420px; overflow: auto; }
+.plain-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.plain-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.plain-list li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.plain-list .figure-open { white-space: nowrap; align-self: flex-start; }
+
+/* Ledger health: a square for each month. Missing is told by its dashed
+   outline and by the words under it, never by the colour alone. */
+.health-strip { display: inline-flex; gap: 2px; }
+.health-strip i { display: block; width: 9px; height: 16px; border-radius: 2px; box-sizing: border-box; }
+.health-imported { background: var(--plot-1); }
+.health-typed { background: color-mix(in srgb, var(--plot-1) 55%, var(--surface)); }
+.health-running { background: color-mix(in srgb, var(--plot-1) 22%, var(--surface)); }
+.health-missing { border: 1px dashed var(--warn); }
+.health-before { background: var(--surface-2); }
+.health-old { color: var(--warn); }
+.health-dates { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 14px 0 22px; }
+.health-file { overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) {
+  .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-3, .tile-4 { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+  .tile-1, .tile-2, .tile-3, .tile-4 { grid-column: auto; }
+  .tile { padding: 12px; }
+}

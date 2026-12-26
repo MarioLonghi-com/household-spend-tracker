@@ -46,6 +46,29 @@ function formatDecimal(formatter: Intl.NumberFormat, text: string): string {
 }
 
 /**
+ * A round figure in as little room as an axis has: "€2K", "£400".
+ *
+ * For the marks on a chart's axis only, which are round by construction. A
+ * figure somebody could act on is always written out by `format`.
+ */
+export function formatShort(minor: number, currency: string): string {
+  try {
+    return formatDecimal(
+      numberFormat({
+        style: "currency",
+        currency: currency.toUpperCase(),
+        notation: "compact",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+      }),
+      decimalText(minor, currency),
+    );
+  } catch {
+    return format(minor, currency);
+  }
+}
+
+/**
  * Render minor units for a human, in the account's own currency.
  *
  * The currency's decimals are this file's table, not ICU's, and are passed as

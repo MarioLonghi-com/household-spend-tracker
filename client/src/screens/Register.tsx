@@ -422,6 +422,9 @@ export type RegisterPreset = {
   categories?: Selection;
   backlog?: boolean;
   currencies?: string[] | null;
+  /** What the search box starts with: a report's payees, as quoted phrases. */
+  search?: string;
+  cleared?: Transaction["cleared"];
 };
 
 /**
@@ -646,13 +649,13 @@ export function Register({
   const [pickedCurrencies, setPickedCurrencies] = useFilter<string[] | null>(
     h, "currencies", null, isIdsOrEverything, sent(preset?.currencies ?? null),
   );
-  const [search, setSearch] = useFilter(h, "search", "", undefined, sent(""));
+  const [search, setSearch] = useFilter(h, "search", "", undefined, sent(preset?.search ?? ""));
   //: The amount lookup (#123): one box for every money column, Out and In in
   //: every currency, rather than a box per column nobody could choose between.
   const [amountText, setAmountText] = useFilter(h, "amount", "", undefined, sent(""));
   //: The Cleared and Source columns as filters (#123). Empty is "any".
   const [clearedFilter, setClearedFilter] = useFilter<"" | Transaction["cleared"]>(
-    h, "cleared", "", isCleared, sent(""),
+    h, "cleared", "", isCleared, sent(preset?.cleared ?? ""),
   );
   const [sourceFilter, setSourceFilter] = useFilter(h, "source", "", isSource, sent(""));
   //: Work expenses: flagged rows, and in two of the views their payments.

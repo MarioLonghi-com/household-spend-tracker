@@ -29,6 +29,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -139,6 +140,9 @@ class Household(Base, UUIDPrimaryKey, Timestamped):
     )
     statement_formats: Mapped[list[StatementFormat]] = relationship(
         "StatementFormat", back_populates="household", cascade="all, delete-orphan"
+    )
+    report_definitions: Mapped[list[ReportDefinition]] = relationship(
+        "ReportDefinition", back_populates="household", cascade="all, delete-orphan"
     )
     #: Deleted with the household, through the ORM. `receipts.household_id` is
     #: RESTRICT at the database level precisely so this is the only path: the
@@ -891,6 +895,52 @@ class StatementFormatVersion(Base, UUIDPrimaryKey, Timestamped):
 
     __table_args__ = (
         UniqueConstraint("format_id", "version", name="uq_statement_format_versions_number"),
+    )
+
+
+class ReportDefinition(Base, UUIDPrimaryKey, Timestamped):
+    """A report somebody saved, or the household's own dashboard (#511).
+
+    The question and never the figures: `definition` is the document
+    `services/report_definitions.py` validates, and every figure is worked out
+    when the report is opened. It names no household -- scope comes from this
+    row -- so a definition read from a file cannot widen its reach.
+
+    Audited: saving and deleting a report are deliberate acts, in History and
+    undone there.
+    """
+
+    __tablename__ = "report_definitions"
+    __audit__ = True
+
+    household_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    #: Who saved it first. Attribution only; every member may edit it.
+    created_by_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    #: The version of the document inside, so one saved by an older release is
+    #: found and upgraded when it is read.
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    definition: Mapped[dict] = mapped_column(JSON, nullable=False)
+    #: One more with each save. A save says which revision it was made from,
+    #: and is refused when somebody else has saved since.
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    #: The one row that is the household's dashboard. A household with none
+    #: sees the default, which is a template in code and not a row.
+    pinned_as_home: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    household: Mapped[Household] = relationship("Household", back_populates="report_definitions")
+
+    __table_args__ = (
+        Index(
+            "uq_report_definitions_home",
+            "household_id",
+            unique=True,
+            sqlite_where=text("pinned_as_home"),
+        ),
     )
 
 

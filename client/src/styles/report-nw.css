@@ -1,55 +1,9 @@
 /*
  * The Net Worth report (#397).
  *
- * A file of its own, like report-ie.css and reimbursements.css. The chart's
- * seven part colours are a categorical palette checked for colour-blind
- * separation and against both surfaces; three of the light ones sit under 3:1
- * against white, which is why the chart always carries a legend, a tooltip
- * and its figures as a table. An eighth part and beyond share a neutral
- * "other" colour rather than a generated one.
+ * A file of its own, like report-ie.css and reimbursements.css. The chart and
+ * its colours are every report's, in charts.css.
  */
-
-:root {
-  --nw-1: #2a78d6;
-  --nw-2: #eb6834;
-  --nw-3: #1baf7a;
-  --nw-4: #eda100;
-  --nw-5: #e87ba4;
-  --nw-6: #008300;
-  --nw-7: #6250d6;
-  --nw-8: #8a948f;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --nw-1: #3987e5;
-    --nw-2: #d95926;
-    --nw-3: #199e70;
-    --nw-4: #c98500;
-    --nw-5: #d55181;
-    --nw-6: #008300;
-    --nw-7: #9085e9;
-    --nw-8: #6f7a76;
-  }
-}
-:root[data-theme="dark"] {
-  --nw-1: #3987e5;
-  --nw-2: #d95926;
-  --nw-3: #199e70;
-  --nw-4: #c98500;
-  --nw-5: #d55181;
-  --nw-6: #008300;
-  --nw-7: #9085e9;
-  --nw-8: #6f7a76;
-}
-
-.nw-s1 { fill: var(--nw-1); background: var(--nw-1); }
-.nw-s2 { fill: var(--nw-2); background: var(--nw-2); }
-.nw-s3 { fill: var(--nw-3); background: var(--nw-3); }
-.nw-s4 { fill: var(--nw-4); background: var(--nw-4); }
-.nw-s5 { fill: var(--nw-5); background: var(--nw-5); }
-.nw-s6 { fill: var(--nw-6); background: var(--nw-6); }
-.nw-s7 { fill: var(--nw-7); background: var(--nw-7); }
-.nw-s8 { fill: var(--nw-8); background: var(--nw-8); }
 
 /* The filter bar: the date range with the two toggles under it. */
 .nw-filters { align-items: flex-end; }
@@ -92,53 +46,6 @@
 .nw-tile strong { font-size: 20px; text-align: left; }
 .nw-tile .pos, .nw-bridge .pos, .nw-table .pos { color: var(--positive); }
 .nw-tile .neg, .nw-bridge .neg, .nw-table .neg { color: var(--danger); }
-
-/* The chart. Text in the ink tokens, never in a part's colour. */
-.nw-chart { margin: 0 0 18px; }
-.nw-chart-area { position: relative; width: 100%; overflow: hidden; }
-.nw-chart svg { display: block; }
-.nw-grid { stroke: var(--line); stroke-width: 1; }
-.nw-axis { stroke: var(--muted); stroke-width: 1; }
-.nw-tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
-.nw-gap-mark { fill: var(--warn); font-size: 13px; font-weight: 700; }
-.nw-net { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
-.nw-hit { fill: transparent; cursor: default; }
-.nw-hit:focus { outline: none; }
-.nw-hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
-.nw-bar.on rect:not(.nw-hit) { opacity: 0.85; }
-
-.nw-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  list-style: none;
-  margin: 0 0 6px;
-  padding: 0;
-  font-size: 13px;
-}
-.nw-legend li, .nw-tip li { display: inline-flex; align-items: center; gap: 6px; }
-.nw-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
-
-.nw-tip {
-  position: absolute;
-  top: 4px;
-  width: 220px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  pointer-events: none;
-  box-shadow: 0 2px 8px #0000001f;
-}
-.nw-tip ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-
-.nw-chart-table { margin-top: 6px; }
-.nw-chart-table summary { cursor: pointer; color: var(--muted); }
 
 .nw-section { margin: 0 0 18px; }
 

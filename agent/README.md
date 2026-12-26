@@ -527,6 +527,30 @@ are yours — done visibly.**
   and already inside `net_worth`. `closed_only` (default true) stops at the
   last month that has ended. Filters repeat: `institution`, `country` (an empty
   value means "not set"), `currency`, `account_id`.
+- **Any other question about flows or balances:** write a *report definition*
+  and let the app compute it. `POST $H/reports/run` with
+  `{"reports": [{"definition": {"schema_version": 1, "measure": "spend",
+  "by": "month", "split": "group", "range": {"preset": "latest_12"}}}]}` —
+  or `{"report": "builtin:cash-flow"}` for one that exists. `GET
+  $H/reports/catalogue` lists every `measure`, `by` and `split` that go
+  together and `GET $H/reports/schema` is the document's JSON Schema. The
+  answer has one panel per currency (never add them up), `spend` is positive,
+  and `missing_months` are months nobody imported rather than months without
+  spending. `POST $H/reports/behind` gives the rows behind any one figure.
+  Asking stores nothing.
+- **Leaving a report behind:** `POST $H/reports/saved` `{name, definition}`
+  (a `write` key) saves one the household can open and put on its dashboard;
+  `PATCH $H/reports/saved/<id>` `{revision, name?, definition?}` saves over
+  it. A definition holds a question and never a figure. A refusal carries
+  `problems[]`, each with its `path` and the values `allowed` there, so
+  correct those and send it again. A 409 means somebody saved it since you
+  read it. No key deletes a report or arranges the dashboard.
+- **Recurring payments:** `GET $H/reports/recurring` — bills and
+  subscriptions detected from the rows, a year of them per currency, and an
+  `expected[]` list for the next 90 days that is **inferred, not scheduled**.
+- **Ledger health:** `GET $H/reports/health` — per account, the months with no
+  rows, the last import and reconciled statement, and what is uncleared, has
+  no category or no receipt. Read it before saying a month was cheap.
 - **Rates the household actually got:** `GET $H/fx/observed?pair=EUR/GBP` —
   one entry per linked transfer between two currencies, with both amounts and
   the rate as a decimal **string** (units of `to_currency` per one

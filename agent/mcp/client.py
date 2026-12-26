@@ -115,13 +115,18 @@ class SpendTracker:
         """
         data = json.dumps(body, sort_keys=True).encode()
         key = hashlib.sha256(method.encode() + path.encode() + data).hexdigest()[:32]
+        return self._send_json(method, path, body, **{"Idempotency-Key": key})
+
+    def _send_json(self, method: str, path: str, body: dict, **headers: str) -> Any:
+        """A body sent as JSON. On its own for a question that is a document:
+        it writes nothing, so asking again has to be answered again."""
         return self._send(urllib.request.Request(  # noqa: S310 -- the scheme is the caller's
-            f"{self.base}{path}", data=data, method=method,
+            f"{self.base}{path}", data=json.dumps(body, sort_keys=True).encode(), method=method,
             headers={
                 "Authorization": f"Bearer {self.token}",
                 "Accept": "application/json",
                 "Content-Type": "application/json",
-                "Idempotency-Key": key,
+                **headers,
             },
         ))
 
@@ -132,7 +137,12 @@ class SpendTracker:
         except urllib.error.HTTPError as exc:
             body = exc.read()
             try:
-                detail = json.loads(body).get("detail", "")
+                answer = json.loads(body)
+                detail = answer.get("detail", "")
+                if answer.get("problems"):
+                    # A report definition's refusal lists all that is wrong
+                    # with it; the sentence names only the first.
+                    detail = f"{detail} {json.dumps(answer['problems'])[:2000]}"
             except (ValueError, AttributeError):
                 detail = body.decode("utf-8", "replace")[:200]
             if not isinstance(detail, str):
@@ -238,6 +248,58 @@ class SpendTracker:
     def net_worth(self, **params: Any) -> dict:
         """Every account's balance at each month end, added up only where it can be."""
         return self._get(self._house("reports/net-worth"), **params)
+
+    # -- reports the household builds (#511) --------------------------------- #
+
+    def report_catalogue(self) -> dict:
+        """What a definition can ask, and the built-in reports to start from."""
+        return self._get(self._house("reports/catalogue"))
+
+    def saved_reports(self) -> dict:
+        """The reports the household saved, with their definitions."""
+        return self._get(self._house("reports/saved"))
+
+    def check_report(self, text: str) -> dict:
+        """Whether a definition's JSON can be used, and everything wrong with it."""
+        return self._send_json("POST", self._house("reports/validate"), {"text": text})
+
+    def run_reports(self, reports: list[dict]) -> dict:
+        """Figures for [{"report": "builtin:<key>" | "saved:<id>"} or
+        {"definition": {...}}]. Writes nothing."""
+        return self._send_json("POST", self._house("reports/run"), {"reports": reports})
+
+    def report_rows(self, ask: dict, *, currency: str, **cell: Any) -> dict:
+        """The rows behind one figure: `ask` as in `run_reports`, and the
+        panel's currency, with `series` and `column` to narrow it."""
+        return self._send_json(
+            "POST", self._house("reports/behind"), {**ask, "currency": currency, **cell}
+        )
+
+    def create_report(self, name: str, definition: dict) -> dict:
+        """Save a report for the household to open. One act, one undo."""
+        return self._write(
+            "POST", self._house("reports/saved"), {"name": name, "definition": definition}
+        )
+
+    def update_report(
+        self, report_id: str, revision: int, *, name: str | None = None,
+        definition: dict | None = None,
+    ) -> dict:
+        """Save over a report, from the revision it was read at."""
+        body: dict[str, Any] = {"revision": revision}
+        if name is not None:
+            body["name"] = name
+        if definition is not None:
+            body["definition"] = definition
+        return self._write("PATCH", self._house(f"reports/saved/{report_id}"), body)
+
+    def recurring_payments(self) -> dict:
+        """Payments that keep a rhythm, detected from the rows."""
+        return self._get(self._house("reports/recurring"))
+
+    def ledger_health(self, **params: Any) -> dict:
+        """How far the reports can be trusted, per account."""
+        return self._get(self._house("reports/health"), **params)
 
     def fx_observed(self, **params: Any) -> dict:
         """The rates the household actually got on its own currency transfers."""

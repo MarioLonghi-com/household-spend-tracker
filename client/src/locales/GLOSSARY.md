@@ -100,6 +100,7 @@ today; once #52 lands, labels move to `lib/labels.ts` and the links follow.
 | Credit card (account type `credit_card`) | [Accounts `TYPES`](../screens/Accounts.tsx) | Cartão de crédito | Tarjeta de crédito | Kreditkort | The filter heading says "Credit cards" (plural); same type | draft |
 | currency | [Accounts](../screens/Accounts.tsx) | moeda | divisa | valuta | es-ES: *divisa* is the word Spanish banks use for an account's currency; *moneda* is a coin | draft |
 | Current account (account type `checking`) | [`ACCOUNT_TYPE_LABELS`](../lib/labels.ts) | Conta corrente | Cuenta corriente | Lönekonto | The filter heading is the plural, "Current accounts" (until #270 it said "Checking"). sv-SE banks also say *privatkonto*; *lönekonto* is the most widely understood | draft |
+| Dashboard (screen) | [Dashboard](../screens/reports/Dashboard.tsx) | Painel | Panel | Översikt | The household's reports as tiles (#511) | draft |
 | date | [Register](../screens/Register.tsx) | data | fecha | datum | | draft |
 | default category | [Payee categorisation](../screens/PayeeCategorisation.tsx) | categoria padrão | categoría predeterminada | standardkategori | | draft |
 | device, this device | [Profile](../screens/Profile.tsx) | dispositivo, este dispositivo | dispositivo, este dispositivo | enhet, den här enheten | Language and format are chosen per device (#48) | draft |
@@ -120,6 +121,7 @@ today; once #52 lands, labels move to `lib/labels.ts` and the links follow.
 | Keys for programs | [Profile](../screens/Profile.tsx) | Chaves para programas | Claves para programas | Nycklar för program | API keys for agents. es-ES: *clave*, kept apart from the passkey's *llave* | draft |
 | launcher | [Updates](../screens/Updates.tsx) | inicializador | lanzador | startprogram | The file in the downloaded zip that installs and starts the app | draft |
 | ledger | many sentences | livro-caixa | libro | boken | Everything recorded for a household; sv takes the definite form in a sentence | draft |
+| Ledger health (report) | [LedgerHealth](../screens/reports/LedgerHealth.tsx) | Saúde do livro-caixa | Estado del libro | Bokens skick | How complete and checked the ledger is (#83) | draft |
 | leg (of a transfer) | [History field names](../../../app/services/describing.py), refusals | lado | lado | ben | One of the two rows a transfer is made of; also said "side" | draft |
 | Locked (state `reconciled`) | [Register `CLEARED_PILLS`](../screens/Register.tsx) | Bloqueada | Bloqueada | Låst | The stored value is `reconciled`; the screen says "Locked" | draft |
 | match (verb, import and transfers) | [ImportGuide](../screens/importGuide/en.tsx) | corresponder | emparejar | matcha | Two rows found to be the same thing | draft |
@@ -149,10 +151,12 @@ today; once #52 lands, labels move to `lib/labels.ts` and the links follow.
 | reconcile, reconciliation | [Reconcile](../screens/Reconcile.tsx) | conciliar, conciliação | conciliar, conciliación | stämma av, avstämning | Checking the ledger against a statement and locking what matched | draft |
 | recovery code | [RecoveryCodes](../components/RecoveryCodes.tsx), [SignIn](../screens/SignIn.tsx) | código de recuperação | código de recuperación | återställningskod | sv-SE: *återställ* also means restore; context separates them | draft |
 | recovery page | [Updates](../screens/Updates.tsx), [Backups](../screens/Backups.tsx) | página de recuperação | página de recuperación | återställningssida | The page the updater serves when the app does not come back, to undo the update | draft |
+| recurring payment | [RecurringPayments](../screens/reports/RecurringPayments.tsx) | pagamento recorrente | pago periódico | återkommande betalning | Found in the rows, never declared or scheduled (#72) | draft |
 | Register (menu section) | [App menu](../App.tsx) | Registro | Registro | Register | The section holding Transactions, Import and Receipts | draft |
 | regular expression, pattern | [Payee Naming Rules](../screens/Rules.tsx) | expressão regular, padrão | expresión regular, patrón | reguljärt uttryck, mönster | A rule's text to match | draft |
 | Reimbursements (report) | [Reports `REPORTS`](../screens/Reports.tsx) | Reembolsos | Reembolsos | Utlägg | sv-SE: *utlägg* is the word for an expense an employer pays back | draft |
 | release | [Updates](../screens/Updates.tsx) | versão | versión | version | A published version of the app. All three say *version*; "published" where it must be told apart from the running one | draft |
+| Report builder (screen) | [ReportBuilder](../screens/reports/ReportBuilder.tsx) | Editor de relatórios | Editor de informes | Rapportbyggare | | draft |
 | Reports | [Reports](../screens/Reports.tsx) | Relatórios | Informes | Rapporter | es-ES *informes*; *reportes* is Latin American | draft |
 | reset link | [Admin](../screens/Admin.tsx) | link de redefinição | enlace de restablecimiento | återställningslänk | One-time link for choosing a new password or authenticator | draft |
 | restore (a backup) | [Backups](../screens/Backups.tsx) | restaurar | restaurar | återställa | | draft |
@@ -169,6 +173,7 @@ today; once #52 lands, labels move to `lib/labels.ts` and the links follow.
 | statement | [Import](../screens/Import.tsx), [Reconcile](../screens/Reconcile.tsx) | extrato | extracto | kontoutdrag | | draft |
 | step-up (confirm with password and code) | [StepUp](../components/StepUp.tsx) | confirmar sua identidade | confirmar tu identidad | bekräfta din identitet | The English never names it; it says "this asks for your password and a code". Use the phrase, not a noun | draft |
 | suggested wording; suggest | [SuggestWording](../components/SuggestWording.tsx) | sugestão de redação; sugerir | sugerencia de redacción; sugerir | formuleringsförslag; föreslå | A reviewer's better words for one message | draft |
+| tile (Dashboard) | [Dashboard](../screens/reports/Dashboard.tsx) | bloco | recuadro | ruta | Not *cartão* / *tarjeta*: that is a payment card | draft |
 | transaction | [Register](../screens/Register.tsx) | transação | movimiento | transaktion | es-ES banks list *movimientos*; *transacción* reads as a translation | draft |
 | Transactions (screen) | [App menu](../App.tsx) | Transações | Movimientos | Transaktioner | | draft |
 | transfer | [Transfer](../screens/Transfer.tsx), [Transfers](../screens/Transfers.tsx) | transferência | transferencia | överföring | Between the household's own accounts only; not spending, no category | draft |

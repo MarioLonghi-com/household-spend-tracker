@@ -21,7 +21,11 @@ describe("the tab title", () => {
     expect(pageLabel(sections, "rules")).toBe("Payee Naming Rules");
     // How import works is a help article since #460: no page, no menu entry.
     expect(pageLabel(sections, "import-guide")).toBeNull();
-    expect(pageLabel(sections, "reports")).toBe("Reports");
+    expect(pageLabel(sections, "dashboard")).toBe("Dashboard");
+    expect(pageLabel(sections, "reports")).toBe("All reports");
+    // Opened from the Dashboard, and not in the menu.
+    expect(pageLabel(sections, "report-builder")).toBe("Report builder");
+    expect(menuEntryFor("report-builder")).toBe("dashboard");
     expect(pageLabel(sections, "admin")).toBe("Admin");
   });
 

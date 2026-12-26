@@ -334,3 +334,30 @@ def test_another_scheme_host_or_port_is_another_address(sample):
     assert home == sample._origin("https://home.example:443/elsewhere")
     for other in ("http://home.example/api", "https://away.example/api", "https://home.example:8443/api"):
         assert sample._origin(other) != home
+
+
+def test_a_program_builds_a_report_and_reads_the_rows_behind_it(wired):
+    """README, job 4: ask, save, save over, and be told what is wrong (#511)."""
+    api, _house = wired
+    definition = {
+        "schema_version": 1,
+        "measure": "spend",
+        "by": "payee",
+        "range": {"since": "2026-07-01", "until": "2026-07-31"},
+    }
+    (asked,) = api.run_reports([{"definition": definition}])["results"]
+    (panel,) = asked["answer"]["panels"]
+    assert (panel["currency"], panel["total_minor"]) == ("EUR", 1250)
+    rows = api.report_rows({"definition": definition}, currency="EUR", series=panel["series"][0]["key"])
+    assert [one["payee_name"] for one in rows["entries"]] == ["Mercadona"]
+
+    saved = api.create_report("Who was paid in July", definition)["report"]
+    renamed = api.update_report(saved["id"], saved["revision"], name="July, by payee")["report"]
+    assert [one["name"] for one in api.saved_reports()["reports"]] == ["July, by payee"]
+    assert renamed["revision"] == saved["revision"] + 1
+
+    with pytest.raises(Exception) as refused:
+        api.create_report("Wrong", {**definition, "measure": "profit"})
+    assert refused.value.status == 422
+    assert '"measure"' in str(refused.value) and '"spend"' in str(refused.value)
+    assert api.check_report('{"schema_version": 1, "measure": "profit"}')["valid"] is False

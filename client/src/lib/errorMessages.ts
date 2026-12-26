@@ -1183,6 +1183,33 @@ export const ERROR_MESSAGES: Record<string, ErrorMessage> = {
   "report.currency_or_base": {
     message: msg({ id: "error.report.currency_or_base", message: "Ask for one currency, or for every currency in the base currency -- one of the two" }),
   },
+  "report.not_found": {
+    message: msg({ id: "error.report.not_found", message: "No such report" }),
+  },
+  "report.needs_name": {
+    message: msg({ id: "error.report.needs_name", message: "A report needs a name" }),
+  },
+  "report.name_taken": {
+    message: msg({ id: "error.report.name_taken", message: "There is already a report called {name}" }),
+  },
+  "report.too_many": {
+    message: msg({ id: "error.report.too_many", message: "A household keeps at most {limit} reports" }),
+  },
+  "report.changed_elsewhere": {
+    message: msg({ id: "error.report.changed_elsewhere", message: "Somebody else has saved this since you opened it" }),
+  },
+  "report.definition_invalid": {
+    message: msg({ id: "error.report.definition_invalid", message: "This report definition cannot be used ({path}: {problem})", comment: "A report's saved settings, as a file, were refused. {path} is a key in it and {problem} a code: keep both" }),
+  },
+  "report.name_or_definition": {
+    message: msg({ id: "error.report.name_or_definition", message: "Name a report, or send a definition -- one of the two", comment: "Said to a program, not a person" }),
+  },
+  "report.no_such_currency": {
+    message: msg({ id: "error.report.no_such_currency", message: "No account is in {currency}" }),
+  },
+  "report.no_such_stream": {
+    message: msg({ id: "error.report.no_such_stream", message: "No such recurring payment" }),
+  },
   "request.cross_origin": {
     message: msg({ id: "error.request.cross_origin", message: "That request did not come from this app" }),
   },
