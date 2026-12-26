@@ -33,7 +33,7 @@ name: tests
 #   4. **One required check, `ci-ok`.** A ruleset that requires it and nothing
 #      else never waits forever for a job that was renamed or gated off.
 #   5. **Two tiers of pull request, since 2026-11-09.** A pull request into
-#      `dev` runs the Linux tier: lint, the suite in three shards, the client,
+#      `dev` runs the Linux tier: lint, the suite in four shards, the client,
 #      e2e, the rehearsal, the image, and the self-update matrix only when the
 #      updater itself changed -- one smoke leg when only something it runs
 #      did. The macOS and Windows suite, the packaged desktop app (unless the
@@ -410,8 +410,15 @@ jobs:
       # after its handover, not taking back from a successor podman-compose
       # recreates (0ecbf81; E12).
       #
-      # Rootless Podman is the slowest engine here: two shards, run side by
-      # side, each building its own releases.
+      # **Every engine and layout is dealt across shards** (2026-12-26), each a
+      # runner of its own that builds its own releases: three for Docker in
+      # each layout, four for rootless Podman, the slowest engine here. One
+      # runner per layout ran the scenarios one after another for thirteen
+      # minutes, most of it three scenarios waiting out a failure on purpose
+      # (E11b, E4, E8), and that was the longest job of every push to `dev`.
+      # A scenario brings up its own installation, so a shard needs nothing
+      # from another; `only` is its share, and every scenario is in exactly
+      # one shard of each engine and layout (tests/test_self_update_ci.py).
       - id: legs
         env:
           EVENT: ${{ github.event_name }}
@@ -435,15 +442,34 @@ jobs:
             > legs.json <<'LEGS'
           [
             {"leg": "docker", "engine": "docker", "layout": "loopback", "runner": "ubuntu-latest",
-             "only": "", "variants": "", "a_floor": "", "index": false, "smoke": false},
+             "only": "E1,E10,E11,E13,E12,E11b,E2,E3", "variants": "",
+             "a_floor": "", "index": false, "smoke": false},
+            {"leg": "docker-2", "engine": "docker", "layout": "loopback", "runner": "ubuntu-latest",
+             "only": "E4,E17,E5,E6,E7", "variants": "",
+             "a_floor": "", "index": false, "smoke": false},
+            {"leg": "docker-3", "engine": "docker", "layout": "loopback", "runner": "ubuntu-latest",
+             "only": "E8,E9,E14,E15", "variants": "",
+             "a_floor": "", "index": false, "smoke": false},
             {"leg": "docker-sidecar", "engine": "docker", "layout": "sidecar", "runner": "ubuntu-latest",
-             "only": "", "variants": "", "a_floor": "51926060257c831732734c67a6cba6a6e36a8f88",
-             "index": false, "smoke": false},
+             "only": "E1,E10,E11,E13,E12,E16,E11b,E2,E3", "variants": "",
+             "a_floor": "51926060257c831732734c67a6cba6a6e36a8f88", "index": false, "smoke": false},
+            {"leg": "docker-sidecar-2", "engine": "docker", "layout": "sidecar", "runner": "ubuntu-latest",
+             "only": "E4,E17,E5,E6,E7", "variants": "",
+             "a_floor": "51926060257c831732734c67a6cba6a6e36a8f88", "index": false, "smoke": false},
+            {"leg": "docker-sidecar-3", "engine": "docker", "layout": "sidecar", "runner": "ubuntu-latest",
+             "only": "E8,E9,E14,E15", "variants": "",
+             "a_floor": "51926060257c831732734c67a6cba6a6e36a8f88", "index": false, "smoke": false},
             {"leg": "podman-rootless", "engine": "podman", "layout": "loopback", "runner": "ubuntu-latest",
-             "only": "E1,E10,E11,E13,E12,E11b,E2,E3,E4,E17", "variants": "B1,B2,B3,B4,C",
+             "only": "E1,E10,E11,E13,E12,E11b,E2", "variants": "B1,B2,B3,B4,C",
              "a_floor": "0ecbf8125f64a55672db60e59720eeb6e1550890", "index": true, "smoke": false},
             {"leg": "podman-rootless-2", "engine": "podman", "layout": "loopback", "runner": "ubuntu-latest",
-             "only": "E5,E6,E7,E8,E9,E14,E15", "variants": "B1,B2,C",
+             "only": "E3,E4,E17", "variants": "B1,B2,B3,B4,C",
+             "a_floor": "0ecbf8125f64a55672db60e59720eeb6e1550890", "index": true, "smoke": false},
+            {"leg": "podman-rootless-3", "engine": "podman", "layout": "loopback", "runner": "ubuntu-latest",
+             "only": "E5,E6,E7,E9,E14", "variants": "B1,B2,C",
+             "a_floor": "0ecbf8125f64a55672db60e59720eeb6e1550890", "index": true, "smoke": false},
+            {"leg": "podman-rootless-4", "engine": "podman", "layout": "loopback", "runner": "ubuntu-latest",
+             "only": "E8,E15", "variants": "B1,B2,C",
              "a_floor": "0ecbf8125f64a55672db60e59720eeb6e1550890", "index": true, "smoke": false},
             {"leg": "docker-arm", "engine": "docker", "layout": "loopback", "runner": "ubuntu-24.04-arm",
              "only": "E1", "variants": "none", "a_floor": "", "index": false, "smoke": true}
@@ -574,14 +600,15 @@ jobs:
   # Tier 1: the suite, the client, the browser, the upgrade
   # --------------------------------------------------------------------------- #
 
-  # The whole suite, in three shards of whole files, each across its runner's
+  # The whole suite, in four shards of whole files, each across its runner's
   # cores. One job took twelve minutes, every one of them on the critical
-  # path of every pull request (2026-11-09). `PYTEST_SHARD` picks the shard
+  # path of every pull request (2026-11-09); three shards took four each,
+  # and a fourth takes it to about three (2026-12-26). `PYTEST_SHARD` picks the shard
   # (tests/conftest.py); `--dist loadfile` keeps a file's tests on one
   # worker; pytest-cov combines the workers' data itself.
   #
-  # A shard measures coverage and applies no floor -- a third of the suite
-  # would fail the 85% by construction. `pytest-coverage` combines the three
+  # A shard measures coverage and applies no floor -- a quarter of the suite
+  # would fail the 85% by construction. `pytest-coverage` combines the four
   # and applies the floor in pyproject.toml to the whole.
   #
   # `COVERAGE_CORE=sysmon` measures through Python 3.12's sys.monitoring
@@ -597,13 +624,13 @@ jobs:
   pytest:
     needs: changes
     if: needs.changes.outputs.python == 'true' && needs.changes.outputs.linux_green == ''
-    name: pytest (${{ matrix.shard }}/3)
+    name: pytest (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       COVERAGE_CORE: sysmon
     steps:
@@ -626,7 +653,7 @@ jobs:
         run: python -m pytest -n auto --dist loadfile --durations=20 -ra --cov-report= --cov-fail-under=0
         env:
           SPENDTRACKER_DATA_DIR: ./ci-data
-          PYTEST_SHARD: ${{ matrix.shard }}/3
+          PYTEST_SHARD: ${{ matrix.shard }}/4
 
       # Renamed because upload-artifact leaves hidden files out unless told.
       - run: mv .coverage "coverage-${{ matrix.shard }}.data"
@@ -647,7 +674,7 @@ jobs:
           SPENDTRACKER_DATA_DIR: ./ci-data
           DATABASE_URL: sqlite:///./ci-data/seed.sqlite3
 
-  # The three shards' coverage, combined, against the floor pyproject.toml
+  # The four shards' coverage, combined, against the floor pyproject.toml
   # sets for the whole suite -- the figure one unsharded run used to apply.
   # Only coverage itself is installed, at the version requirements-dev.txt
   # locks. Skipped with `pytest`, since it needs every shard's data.
@@ -681,6 +708,10 @@ jobs:
   # starts the backend, and how Windows reads text the way Linux does. No
   # coverage here: the threshold is the Linux job's, and a test skipped for
   # being POSIX-only would only move the number.
+  #
+  # Two shards on each (2026-12-26), the same `PYTEST_SHARD` deal as the
+  # Linux suite: one runner took nine to eleven minutes, and after the
+  # self-update legs it was the longest job of the deferred tier.
   pytest-desktop-os:
     needs: changes
     # The deferred tier: never on a pull request into `dev`.
@@ -692,6 +723,8 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-15, windows-latest]
+        shard: [1, 2]
+    name: pytest-desktop-os (${{ matrix.runner }}, ${{ matrix.shard }}/2)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
@@ -717,6 +750,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
           SPENDTRACKER_DATA_DIR: ./ci-data
+          PYTEST_SHARD: ${{ matrix.shard }}/2
 
   # The desktop app, packaged (#61): the shell's own tests, then a real build
   # on each OS it ships for -- the client, the backend frozen from the hashed
@@ -900,10 +934,21 @@ jobs:
   # Separate from `client` rather than appended to it because it needs Python
   # as well: e2e/serve.sh seeds a throwaway instance and serves it. Skipped
   # when nothing a browser could see changed, and when the tree already passed.
+  #
+  # In two halves side by side (2026-12-26), each with a built client and a
+  # seeded instance of its own: the specs share one ledger and so run one at
+  # a time, which was four and a half minutes on one runner and the longest
+  # job of a pull request. `E2E_PART` picks the half, and
+  # client/playwright.config.ts refuses a project that is in neither.
   e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.linux_green == ''
+    name: e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [english, languages]
     # Thirty since #271 added a walk of every screen in each draft language,
     # at both widths -- about four minutes on top of the English suite.
     timeout-minutes: 30
@@ -956,13 +1001,14 @@ jobs:
           # There is no venv here; serve.sh defaults to one and takes this
           # instead.
           PYTHON: python
+          E2E_PART: ${{ matrix.part }}
 
       # Only when something failed, and only then worth the upload. The trace
       # is what makes a red E2E on a machine you cannot see into diagnosable.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             client/playwright-report/
             client/test-results/
