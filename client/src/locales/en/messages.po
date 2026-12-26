@@ -683,6 +683,12 @@ msgstr "{rest} s"
 msgid "Priority"
 msgstr "Priority"
 
+#. Headline on Recurring payments: what a year of the recurring payments in this currency comes to
+#. placeholder {0}: one.currency
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Cost per year, {0}"
+msgstr "Cost per year, {0}"
+
 #. Column heading on the Reimbursements report: adjective, still to be paid back by work
 #: src/screens/reports/Reimbursements.tsx
 msgid "Owed"
@@ -2051,6 +2057,12 @@ msgstr "Total"
 #: src/screens/Admin.tsx
 msgid "{name} is told on the link page that you reset them, and every owner sees it under Recent sign-in changes."
 msgstr "{name} is told on the link page that you reset them, and every owner sees it under Recent sign-in changes."
+
+#. Column heading on a report's list of balances: noun, what the month added or took
+#: src/reports/RowsBehind.tsx
+msgctxt "balance movement"
+msgid "Change"
+msgstr "Change"
 
 #. Step name in the one-time import: flags, date range and other choices
 #: src/lib/labels.ts
@@ -6526,6 +6538,11 @@ msgstr "one part of a split; the other parts stay."
 #: src/App.tsx
 msgid "Sign out"
 msgstr "Sign out"
+
+#. Column heading on Recurring payments: the estimated date a payment is expected, so on or near it
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Around"
+msgstr "Around"
 
 #. A changed field in History's detail, lower case: how a payee's rows get a category
 #: src/lib/historyWords.ts
@@ -11691,8 +11708,6 @@ msgstr "<0>{0} other line has the same payee</0> and no category of their own."
 
 #. Button on the Register screen: verb
 #. Button on the Your account panel: verb
-#. Column heading on a report's list of balances: noun, what the month added or took
-#: src/reports/RowsBehind.tsx
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
 msgid "Change"
@@ -11720,12 +11735,6 @@ msgstr "Not sure what an account held years ago? Start today with today's balanc
 #: src/screens/Import.tsx
 msgid "This lands as one entry in History, so the whole import can be undone in one go."
 msgstr "This lands as one entry in History, so the whole import can be undone in one go."
-
-#. Headline on Recurring payments: what a year of the recurring payments in this currency comes to
-#. placeholder {0}: one.currency
-#: src/screens/reports/RecurringPayments.tsx
-msgid "A year of them, {0}"
-msgstr "A year of them, {0}"
 
 #. Column heading on the Admin screen: noun, an email address
 #. Label of a form field on the invitation page: noun, an email address
@@ -15071,10 +15080,8 @@ msgstr "This is the newest there is: {0}, and the repository's latest release is
 msgid "Somebody re-enabled {user}"
 msgstr "Somebody re-enabled {user}"
 
-#. Column heading on Recurring payments: the estimated date, so around then
 #. Heading on the Application management screen
 #: src/screens/ApplicationManagement.tsx
-#: src/screens/reports/RecurringPayments.tsx
 msgid "About"
 msgstr "About"
 

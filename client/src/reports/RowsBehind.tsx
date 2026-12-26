@@ -141,7 +141,7 @@ function Balances({ rows, household }: { rows: ReportRows; household: Household 
             <tr>
               {heading(t({ message: "Account", comment: "Column heading on a report's list of balances: noun, a bank or cash account. See GLOSSARY.md" }), "account", false)}
               {heading(t({ message: "Before", comment: "Column heading on a report's list of balances: the balance at the start of the month" }), "opening")}
-              {heading(t({ message: "Change", comment: "Column heading on a report's list of balances: noun, what the month added or took" }), "change")}
+              {heading(t({ message: "Change", context: "balance movement", comment: "Column heading on a report's list of balances: noun, what the month added or took" }), "change")}
               {heading(t({ message: "Balance", comment: "Column heading on a report's list of balances: at the end of the month. See GLOSSARY.md" }), "closing")}
               {rows.converted && heading(t({ message: `In ${rows.currency}`, comment: "Column heading on the Income vs Expense report: a row's amount converted into the base currency" }), "converted")}
             </tr>

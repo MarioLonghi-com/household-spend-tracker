@@ -683,6 +683,12 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
+#. Headline on Recurring payments: what a year of the recurring payments in this currency comes to
+#. placeholder {0}: one.currency
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Cost per year, {0}"
+msgstr ""
+
 #. Column heading on the Reimbursements report: adjective, still to be paid back by work
 #: src/screens/reports/Reimbursements.tsx
 msgid "Owed"
@@ -2050,6 +2056,12 @@ msgstr ""
 
 #: src/screens/Admin.tsx
 msgid "{name} is told on the link page that you reset them, and every owner sees it under Recent sign-in changes."
+msgstr ""
+
+#. Column heading on a report's list of balances: noun, what the month added or took
+#: src/reports/RowsBehind.tsx
+msgctxt "balance movement"
+msgid "Change"
 msgstr ""
 
 #. Step name in the one-time import: flags, date range and other choices
@@ -6525,6 +6537,11 @@ msgstr ""
 #. Button on the app's menu and frame. See GLOSSARY.md
 #: src/App.tsx
 msgid "Sign out"
+msgstr ""
+
+#. Column heading on Recurring payments: the estimated date a payment is expected, so on or near it
+#: src/screens/reports/RecurringPayments.tsx
+msgid "Around"
 msgstr ""
 
 #. A changed field in History's detail, lower case: how a payee's rows get a category
@@ -11685,8 +11702,6 @@ msgstr ""
 
 #. Button on the Register screen: verb
 #. Button on the Your account panel: verb
-#. Column heading on a report's list of balances: noun, what the month added or took
-#: src/reports/RowsBehind.tsx
 #: src/screens/Profile.tsx
 #: src/screens/Register.tsx
 msgid "Change"
@@ -11713,12 +11728,6 @@ msgstr ""
 
 #: src/screens/Import.tsx
 msgid "This lands as one entry in History, so the whole import can be undone in one go."
-msgstr ""
-
-#. Headline on Recurring payments: what a year of the recurring payments in this currency comes to
-#. placeholder {0}: one.currency
-#: src/screens/reports/RecurringPayments.tsx
-msgid "A year of them, {0}"
 msgstr ""
 
 #. Column heading on the Admin screen: noun, an email address
@@ -15065,10 +15074,8 @@ msgstr ""
 msgid "Somebody re-enabled {user}"
 msgstr ""
 
-#. Column heading on Recurring payments: the estimated date, so around then
 #. Heading on the Application management screen
 #: src/screens/ApplicationManagement.tsx
-#: src/screens/reports/RecurringPayments.tsx
 msgid "About"
 msgstr ""
 

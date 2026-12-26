@@ -75,7 +75,7 @@ export function RecurringPayments({
             <dl className="report-figures">
               {years.map((one) => (
                 <div key={one.currency}>
-                  <dt>{t({ message: `A year of them, ${one.currency}`, comment: "Headline on Recurring payments: what a year of the recurring payments in this currency comes to" })}</dt>
+                  <dt>{t({ message: `Cost per year, ${one.currency}`, comment: "Headline on Recurring payments: what a year of the recurring payments in this currency comes to" })}</dt>
                   <dd lang={amountLang()}>{format(-one.year_minor, one.currency)}</dd>
                   <p className="muted small">{plural(one.count, { one: "# payment", other: "# payments" })}</p>
                 </div>
@@ -251,7 +251,7 @@ function Expected({ household, expected }: { household: Household; expected: Exp
           <table className="report-view-table">
             <thead>
               <tr>
-                {heading(t({ message: "About", comment: "Column heading on Recurring payments: the estimated date, so around then" }), "date")}
+                {heading(t({ message: "Around", comment: "Column heading on Recurring payments: the estimated date a payment is expected, so on or near it" }), "date")}
                 {heading(t({ message: "Payee", comment: "Column heading on Recurring payments: noun, who is paid. See GLOSSARY.md" }), "payee")}
                 {heading(t({ message: "Amount", comment: "Column heading on a report's table: noun, a sum of money. See GLOSSARY.md" }), "amount", true)}
               </tr>
