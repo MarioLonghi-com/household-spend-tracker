@@ -12,7 +12,7 @@ fastapi>=0.168.1
 # lacked something hosts.py used. The ceiling is the next major, because a
 # subclass is the tightest coupling there is.
 starlette>=1.7.0,<2
-uvicorn[standard]>=0.54.0
+uvicorn[standard]>=0.58.0
 SQLAlchemy>=2.1.10
 alembic>=1.20.0
 pydantic>=2.13.5
