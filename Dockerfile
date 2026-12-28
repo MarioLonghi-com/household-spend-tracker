@@ -43,8 +43,8 @@ ARG PY_RUN=chainguard-run
 # from the registry's manifest endpoint and checked against the SHA-256 of the
 # index itself. The tag stays beside the digest so Dependabot knows what to
 # look up; the digest is what is pulled.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:d810424026be55b9c07a3fa366a0910c3c2d27a90e8c81b4cd1f64c80b8d037d AS chainguard-dev
-FROM cgr.dev/chainguard/python:latest@sha256:e4f5806c31dcca9ad007ed4a938c2631db164e0e8947a20e086607ca772c668f AS chainguard-run
+FROM cgr.dev/chainguard/python:latest-dev@sha256:5e91a3834913ff4e251b9ed79c1a9bb80e8bfb85c1a931a7f6955c49bdbb704b AS chainguard-dev
+FROM cgr.dev/chainguard/python:latest@sha256:5e04c143c732c2d329d4602ecda2a8939ec5f4928109e55e4f468fb45ec3fa5b AS chainguard-run
 
 # --------------------------------------------------------------------------- #
 # **Pinned by digest.** This stage builds the JavaScript that ships, so a tag
